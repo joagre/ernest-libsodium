@@ -1,6 +1,6 @@
 # Box and sealed box
 
-Status: drafted on 2026-12-19, for milestone 2's first item. Its seven decisions are open, each with a recommendation. Once they are decided, the rule of keys and nonces and the two modules enter `design.md` with their tests.
+Status: drafted on 2026-12-19, for milestone 2's first item, and its seven decisions taken as recommended with the user the same day. Once they are decided, the rule of keys and nonces and the two modules enter `design.md` with their tests.
 
 ## What libsodium documents
 

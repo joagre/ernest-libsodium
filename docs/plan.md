@@ -12,7 +12,7 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 2: what a program reaches for first
 
-1. **Box and sealed box**: `libsodium_crypto_box`, and the two primitives beside it, `libsodium_crypto_box_curve25519xsalsa20poly1305` and `libsodium_crypto_box_curve25519xchacha20poly1305`, a nonce drawn at random among them. Design gains the rule of keys and nonces for every section, with box's types its first test.
+1. **Box and sealed box**: `libsodium_crypto_box` as `Libsodium.Box` and `Libsodium.SealedBox`, as [`proposals/box/`](proposals/box/README.md) decides, a nonce drawn at random among them. Design gains the rule of keys and nonces for every section, with box's types its first test.
 2. **Secretbox**: `libsodium_crypto_secretbox`, `libsodium_crypto_secretbox_xsalsa20poly1305` and `libsodium_crypto_secretbox_xchacha20poly1305`.
 3. **Password hashing**, Argon2id first: `libsodium_crypto_pwhash`, `libsodium_crypto_pwhash_argon2id`, `libsodium_crypto_pwhash_argon2i` and `libsodium_crypto_pwhash_scryptsalsa208sha256`.
 4. **Random data**: `libsodium_randombytes`.
