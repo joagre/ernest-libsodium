@@ -1,0 +1,43 @@
+#!/bin/sh
+# The launcher: ern run on the program named as this file is. The path it is
+# run by is followed through its links first, by realpath (POSIX.1-2024), so
+# that a link to it runs it as the file itself does, under the file's name.
+# Its root is ../lib/NAME/ where NAME's compiled form stands there, beside an
+# installed launcher, and .. otherwise, a checkout or an unpacked release.
+# The root is the run's root package, so the packages its package.conf names
+# are on the load path (report §11.9), and so is the program's Erlang:
+# its ebin/ in an installation and an unpacked release, and each application
+# under erl/ in a checkout, through --libs-dir. A leading --config-dir and
+# the directory after it, the one option an operator gives, go to ern run
+# (report §11.2, §8.3); a --config-dir with nothing after it or with an
+# empty argument is refused here, with status 2. Everything after them
+# goes to the program. An ern that cannot be run, ERN's or the one on PATH,
+# is said before the run, with status 127 and the remedy, and then a
+# program not built, with status 1, naming the make that builds it. The
+# working directory stays the caller's.
+self=$(realpath -- "$0") || exit 1
+here=$(cd -- "$(dirname -- "$self")/.." && pwd) || exit 1
+name=$(basename -- "$self")
+root=$here
+[ -f "$here/lib/$name/build/$name.erc" ] && root=$here/lib/$name
+program=$root/build/$name.erc
+if [ "$1" = "--config-dir" ]; then
+    if [ $# -lt 2 ] || [ -z "$2" ]; then
+        echo "$name: --config-dir takes a directory: $name --config-dir dir [argument]..." >&2
+        exit 2
+    fi
+    dir=$2
+    shift 2
+    set -- --config-dir "$dir" --package-dir "$root" "$program" "$@"
+else
+    set -- --package-dir "$root" "$program" "$@"
+fi
+ern=${ERN:-ern}
+case $ern in
+    */*) [ -f "$ern" ] && [ -x "$ern" ] ;;
+    *) command -v "$ern" > /dev/null 2>&1 ;;
+esac || { echo "$name: cannot run $ern: put ern on PATH, or name it with ERN=" >&2; exit 127; }
+[ -f "$program" ] || { echo "$name: not built: make -C $here" >&2; exit 1; }
+[ -d "$root/erl" ] && set -- --libs-dir "$root/erl" "$@"
+[ -d "$root/ebin" ] && set -- --load-path "$root/ebin" "$@"
+exec "$ern" run "$@"

@@ -1,0 +1,2476 @@
+//
+// Docs: the documents held to what they name
+//
+// The documents, the tracked files whose names end in .md, and the modules,
+// those that end in .ern, are the files git tracks, each name read as
+// written. Where git cannot list them or tracks none, and where a tracked
+// file the program reads cannot be read, is not UTF-8 or holds a line that
+// ends in a carriage return alone, the program says so on standard error and
+// ends with status 1.
+//
+// A document's blocks, their lines and their code spans are Ernest's
+// Markdown.located's (report Appendix G.2), and a block's line is its first.
+// A heading is a heading block whose line, as written, opens with one to six
+// `#` and a space, and its text is the line's after them, trimmed; one in a
+// block quote or a list item, an indented one and an underlined one are none.
+// A code block's language is the first word of its info string, empty where
+// there is none, and an Ernest block is a code block whose language is
+// `ernest`.
+//
+// The log is docs/log.md, or, once split by day, the files under docs/log/,
+// and git tracks one form, not both. No file of the log holds more than
+// 262,144 bytes. Under docs/log/, every file but README.md is named for a day,
+// YYYY-MM-DD.md, and each entry in it, a heading `## `, opens the first line
+// after it that is not blank with `*` and the file's day, then a period or a
+// comma. README.md holds the heading `## Index`, and under it nothing but a
+// paragraph a day of one line, `**YYYY-MM-DD.**` and its links, each
+// `[Title](YYYY-MM-DD.md#anchor)` and the next after `; `, the days newest
+// first, each once and a blank line apart: every entry of a day's file is
+// linked on its day's line once, by its heading's text and its anchor, and
+// every link names an entry of its line's day. An anchor is GitHub's: the
+// heading in lower case, every character dropped but a letter, a combining
+// mark, a digit, `_`, `-` and a space, and each space a hyphen; a heading
+// whose anchor an earlier heading of the file took gets it with the first of
+// `-1`, `-2` and on that no heading took. A backticked docs/log.md or
+// docs/log/README.md names the log in either form. Each that does not hold is
+// a line on standard error naming the file and, where there is one, the line,
+// and the program ends with status 1.
+//
+// Every backticked path in a tracked document that begins with a directory
+// holding a tracked file, or with examples/, deploy/, erl/ or test/, names a
+// tracked file or a directory that holds one, or a line on standard error
+// names the file, the line and the path, once, and the program ends with
+// status 1. A backticked path is the text of a code span of a paragraph, a
+// table or a heading block, within emphasis, strong emphasis or a link's text
+// too, and its line is its block's. A path with a wildcard or a metavariable,
+// `*` or `<name>`, one holding a space, which is a command line, one that ends
+// in "/", and one under docs/man/ or docs/modules/, which a library's archive
+// alone holds, are passed over; the plan, the findings, the log, the
+// template's own template/log.md, which a copy removes, and the proposals are
+// left out. Of CHANGES.md, the lines above its first release section, a
+// heading `## version, date`, or `## version, unreleased` before the release
+// dates it, are held, and the first section's only while its version is not
+// the tracked VERSION's, trimmed; every other section is left out. Where git
+// does not track VERSION, the first section is held. Every paragraph past
+// 150 words, which no reader takes in whole, its words those of its text, a
+// link's URL aside, is listed on standard error for its writer to split at
+// its turn, and the program ends with status 1; the log and the proposals
+// are left out. A paragraph of a list item is a paragraph of its own; a
+// heading block, a table, an HTML block and a code block are none.
+//
+// Every sentence of a first reader's page past 35 words is listed on
+// standard error for its writer to cut at its joint, and the program ends
+// with status 1. A first reader's pages are README.md, the tracked documents
+// under examples/ and deploy/, and, in a library, the doc blocks of the
+// modules under src/, which `make doc` makes its pages from. A library is a
+// repository where git tracks no file under bin/, since an application's
+// launcher stands there. A sentence ends at a `.`, `?` or `!` outside a code
+// span, after any closing quote, parenthesis or bracket, where whitespace or
+// the paragraph's end follows. A colon, a semicolon and a dash end none, and
+// nor does a stop inside a word, a version's or a file name's. Its words are
+// counted as its paragraph's, and a doc block's last line is left out where
+// it is `since` and a version.
+//
+// A command in a code block, an Ernest block aside, gives its description
+// after `#`, so that the block pastes as shell: a line that begins with make,
+// or with ern or a launcher under bin/ and a word, after any sudo and words
+// VAR=value, holds no two spaces within the command, its text before its
+// first ` #` or the whole line where it has none, and a line indented under
+// it, or under another such line, begins with `#`; the run of spaces before
+// ` #` is let through. A command that ends in `\` runs on to the next line
+// of its block. Each line that does not is a line on standard error naming
+// the file and the line, and the program ends with status 1; the log and the
+// proposals are left out.
+//
+// An Ernest block of the README is quoted from the program and never written
+// for the page. Each part of an Ernest block of README.md, a run of the
+// block's lines with no blank one, stands as consecutive lines in one
+// tracked module under src/, test/ or examples/, as the module is written or
+// once its comment lines, each that begins with `//`, its indentation aside,
+// are taken out; lines are compared whole, indentation and all. Each part
+// that does not is a line on standard error naming the file and the line the
+// part begins on, and the program ends with status 1. Where the README is not
+// tracked, nothing is held.
+//
+// The design's sections are held both ways, as CLAUDE.md's *The work* asks. A
+// section is a heading of docs/design.md, `## n. Title`; a citation is a `§n`
+// in a comment of a tracked module under src/, test/ or examples/ that
+// follows the word design or `(design` on its line or the next, `design §9`,
+// or follows a citation that ends in a comma on its line or the next,
+// `design §11, §12`, and `§n.m` cites section n. A comment is read as a line
+// that begins with `//`, its indentation aside. Every citation names a
+// section, and every section is cited by a test's comment, the `//` lines
+// directly above a top-level `let` of a `Test.Case`, exported or not, the
+// `Test.Case` on the let's line or, where the let ends in `=`, on the next, a
+// doc block not among them; a line on standard error names each that does
+// not, and the program ends with status 1. Where no design is tracked,
+// nothing is held.
+//
+// The project's history stays out of the code and of what a user reads, read
+// by the project's own forms, a bare word let through, each word read as
+// written and without the punctuation around it. A comment, a line of a
+// tracked module under src/, test/, examples/ or tools/ that begins with
+// `//`, names no milestone, step or item of the plan by the word, lowercase or
+// capitalized and singular or plural, and a word after it that begins with a
+// digit, MVP among the words and its number written with the space or
+// without; no finding by its name after the word finding, one capital or two,
+// a dash or none, and a number; neither the plan's file nor the findings', at
+// the top or under a directory; and no date of this century, four digits, two
+// and two joined by dashes. A log entry's title, `the log's *Title*`, is cut
+// out first, and a comment after code or a block comment is not read. A line
+// of the README, of CHANGES.md or of a module under src/, a comment aside,
+// names no milestone, step or item with its number. A line of CHANGES.md
+// from its first `## ` heading on, each such heading aside, holds no date;
+// names no log entry, by `; *Title*`, by `the log's *Title*`, any case of
+// the, or by a file of the log, log.md or a file under a directory log/, at
+// the top or under a directory, a trailing 's aside; and names no finding by
+// its name, neither the plan's file nor the findings', and no reader of a
+// review by its kind, a cold, code, document, documents, independent or
+// security reader. Each kind a line names is a line on standard error naming
+// the file and the line, once, and the program ends with status 1.
+//
+//     make test    runs it, as ern run tools/build/docs.erc
+//
+
+// A paragraph or a sentence past its measure: its file, the number of the
+// line it begins on, a sentence's its paragraph's, the count of its words,
+// and its first characters.
+type Passage = Passage(file : String, lineNumber : Int, count : Int, beginning : String)
+
+// A character of a paragraph's text: a stop of its prose, `.`, `?` or `!`,
+// which may end a sentence, or another, a code span's stop among them.
+type Letter = Stop(Char) | Plain(Char)
+
+// What git tracks, as a backticked path is held to it: the tops, the
+// directories at the top that hold a tracked file and the copy's, each once
+// with its "/", and the tracked files with the directories that hold them.
+type Held = Held(tops : List(String), paths : Set(String))
+
+// A tracked file as read: its name and its lines.
+type alias FileLines = #(String, List(String))
+
+// A word of a comment and the number of the line it stands on.
+type Word = Word(lineNumber : Int, text : String)
+
+// A section a comment cites, and the number of the line the citation stands
+// on.
+type Citation = Citation(lineNumber : Int, section : Int)
+
+// A line's words from one of them on, each as written and bare, the
+// punctuation around it left out, as the history's checks read them.
+type alias Tail = List(#(String, String))
+
+// A code block of a document: the number of its first line, its language,
+// the first word of its info string, empty where there is none, and its
+// lines, the first on its first line and each after on the next.
+type CodeBlock = CodeBlock(lineNumber : Int, language : String, lines : List(String))
+
+// Where the reading of a code block's commands stands as its lines go by:
+// whether the line before was a command or a line under one, whether that
+// command runs on, and the lines found.
+type CommandReading = CommandReading(under : Bool, runsOn : Bool, found : List(String))
+
+// A part of an Ernest block: the number of the line it begins on, from 1, and
+// its lines.
+type Part = Part(lineNumber : Int, lines : List(String))
+
+// A heading of a document: the number of its line, its level, the count of
+// its "#", and its text.
+type Heading = Heading(lineNumber : Int, level : Int, text : String)
+
+// An entry of a day's file of the log: the number of its heading's line, its
+// heading's text, its anchor, and the first line after the heading that is
+// not blank, empty where there is none.
+type Entry = Entry(lineNumber : Int, title : String, anchor : String, opening : String)
+
+// A day's file of the log: its name, its day and its entries.
+type DayFile = DayFile(file : String, day : String, entries : List(Entry))
+
+// A link of the log's index: the title it shows, and the file and the anchor
+// it names.
+type Link = Link(title : String, file : String, anchor : String)
+
+// A line of the log's index: the number of its line, its day and its links.
+type IndexLine = IndexLine(lineNumber : Int, day : String, links : List(Link))
+
+let readme : String = "README.md"
+
+let design : String = "docs/design.md"
+
+let changes : String = "CHANGES.md"
+
+let versionFile : String = "VERSION"
+
+let plan : String = "docs/plan.md"
+
+let findings : String = "docs/findings.md"
+
+let logFile : String = "docs/log.md"
+
+let logDirectory : String = "docs/log/"
+
+let logIndex : String = "docs/log/README.md"
+
+// The template's own log, which a copy removes; in a copy it names nothing
+// and leaves nothing out.
+let templateLog : String = "template/log.md"
+
+let proposals : String = "docs/proposals/"
+
+let manPages : String = "docs/man/"
+
+let modulePages : String = "docs/modules/"
+
+// The directories the template's design, §3, names as a copy's when needed,
+// each a top whether git tracks a file under it or not; a directory added
+// there is added here.
+let copyTops : List(String) = ["examples/", "deploy/", "erl/", "test/"]
+
+// The most bytes a file of the log holds.
+let logCeiling : Int = 262144
+
+let measure : Int = 150
+
+let sentenceMeasure : Int = 35
+
+// The marks that may close a sentence after its stop: a closing quote, a
+// parenthesis or a bracket.
+let closingMarks : List(Char) = ['"', '\'', ')', ']', '\u{201d}', '\u{2019}']
+
+// The time git's listing and a file's reading are given, which no other
+// party bounds.
+let ms : Int = 5000
+
+// The bytes of a passage's beginning shown, its last character whole.
+let shownBytes : Int = 60
+
+let paragraphNotice : String =
+    "paragraphs past \{measure} words, which no reader takes in whole; split each at its turn:"
+
+let sentenceNotice : String =
+    "a first reader's sentences past \{sentenceMeasure} words; cut each at its joint:"
+
+let nothingTracked : String = "docs: git tracks no file here; git add the repository's files first"
+
+export fn main() : Unit = {
+    let names = readTracked();
+    let files = List.filter(names, fn(name) = String.endsWith(name, ".md"));
+    let modules =
+        List.map(List.filter(names, fn(name) = String.endsWith(name, ".ern")),
+                 fn(module) = #(module, String.lines(readText(module))));
+    let long = findLongParagraphs(files);
+    let longSentences = findLongSentences(names, files, modules);
+    printLong(long, paragraphNotice);
+    printLong(longSentences, sentenceNotice);
+    let failures =
+        findMissing(files, heldOf(names))
+            <> findBareDescriptions(files)
+            <> findUnquoted(files, modules)
+            <> findUncited(files, modules)
+            <> findHistory(files, modules)
+            <> findLog(names);
+    List.forEach(failures, Io.printlnError);
+    if List.isEmpty(failures) && List.isEmpty(long) && List.isEmpty(longSentences) then
+        Unit
+    else
+        Os.exit(1)
+}
+
+// The passages past their measure on standard error, under the notice,
+// where there are any.
+fn printLong(passages : List(Passage), notice : String) : Unit =
+    if List.isEmpty(passages) then
+        Unit
+    else {
+        Io.printlnError(notice);
+        List.forEach(passages, fn(passage) = Io.printlnError(shown(passage)))
+    }
+
+//
+// The repository
+//
+
+// The files git tracks, each name as written, past ASCII too; the program
+// ends where git cannot list them or tracks none.
+fn readTracked() : List(String) = {
+    let command = Os.command("git", ["-c", "core.quotePath=false", "ls-files", "-z"]);
+    let names = match Os.run(command, ms) {
+        Right(finished) when finished.status == 0 -> trackedOf(finished.stdout)
+      | _ -> Left("docs: git ls-files failed")
+    };
+    match names {
+        Right(names) ->
+            names
+      | Left(cause) -> {
+            Io.printlnError(cause);
+            Os.exit(1)
+        }
+    }
+}
+
+// The names git's output holds, each ended by a NUL, or the line for
+// standard error where it holds none or is not UTF-8.
+fn trackedOf(output : Bytes) : Either(String, List(String)) =
+    Either.andThen(decoded("git ls-files", output), fn(text) = {
+        let names = List.filter(String.split(text, "\u{0}"), fn(name) = !String.isEmpty(name));
+        if List.isEmpty(names) then Left(nothingTracked) else Right(names)
+    })
+
+// The directories at the top of the repository that hold a tracked file and
+// the copy's, each once with its "/", and every tracked file with each
+// directory that holds it, "a" and "a/b" for "a/b/c.md"; where git tracks the
+// log in either form, docs/log.md and docs/log/README.md both name it.
+fn heldOf(names : List(String)) : Held = {
+    let tops =
+        List.filterMap(names,
+                       fn(name) =
+                           Option.map(String.splitOnce(name, "/"), fn(#(top, _)) = "\{top}/"));
+    let logs = if List.any(names, isLog) then [logFile, logIndex] else [];
+    Held(tops = List.unique(tops <> copyTops),
+         paths = Set.fromList(names <> List.flatMap(names, holdersOf) <> logs))
+}
+
+fn holdersOf(name : String) : List(String) = {
+    let parts = String.split(name, "/");
+    List.map(List.range(1, List.size(parts) - 1),
+             fn(count) = String.join(List.take(parts, count), "/"))
+}
+
+// The file's text; the program ends where it cannot be read, is not UTF-8
+// or holds a line that ends in a carriage return alone.
+fn readText(file : String) : String =
+    textOf(file, readBytes(file))
+
+// The file's bytes; the program ends where it cannot be read.
+fn readBytes(file : String) : Bytes =
+    match Fs.read(Path(file), ms) {
+        Right(bytes) ->
+            bytes
+      | Left(error) -> {
+            let errorText = Io.errorText(error);
+            Io.printlnError("docs: cannot read \{file}: \{errorText}");
+            Os.exit(1)
+        }
+    }
+
+// The bytes read from the file as text; the program ends where they are not
+// UTF-8 or a line of them ends in a carriage return alone.
+fn textOf(file : String, bytes : Bytes) : String =
+    match fileText(file, bytes) {
+        Right(text) ->
+            text
+      | Left(cause) -> {
+            Io.printlnError(cause);
+            Os.exit(1)
+        }
+    }
+
+// The bytes read from the file as text, or the line for standard error,
+// which names the file, where they are not UTF-8 or a line of them ends in a
+// carriage return alone, where Markdown.located's lines and String.lines's
+// would part.
+fn fileText(file : String, bytes : Bytes) : Either(String, String) =
+    Either.andThen(decoded(file, bytes), fn(text) = {
+        // A carriage return and a line feed are one grapheme, which a search
+        // for "\r" does not find (report Appendix E.5): it finds one alone.
+        if String.contains(text, "\r") then
+            Left("docs: \{file}: a line ends in a carriage return alone; end it with a line feed")
+        else
+            Right(text)
+    })
+
+// The bytes as text, or the line for standard error, which names what they
+// were read from, where they are not UTF-8.
+fn decoded(source : String, bytes : Bytes) : Either(String, String) =
+    Either.fromOption(String.fromUtf8(bytes), "docs: \{source}: not UTF-8")
+
+//
+// The paths
+//
+
+// Each backticked path of the files that name the tree that git does not
+// hold, once, as a line for standard error; of the changes, those of the
+// lines that name it alone.
+fn findMissing(files : List(String), held : Held) : List(String) = {
+    let missing = fn(file : String) = {
+        let text = readText(file);
+        if file == changes then
+            missingInChanges(text, readVersion(held), held)
+        else
+            missingIn(file, text, held)
+    };
+    List.unique(List.flatMap(List.filter(files, namesTheTree), missing))
+}
+
+// The release VERSION holds, trimmed, or `None` where git does not track it;
+// the program ends where it cannot be read or is not UTF-8.
+fn readVersion(held : Held) : Option(String) =
+    if Set.contains(held.paths, versionFile) then Some(String.trim(readText(versionFile))) else None
+
+// Whether a file's paths name the tree as it stands, and so are checked: the
+// plan and a proposal name paths not yet written, the findings the paths of
+// the tree their readers read, and a log the paths there when its entry was
+// written.
+fn namesTheTree(file : String) : Bool =
+    !List.contains([plan, findings, templateLog], file)
+        && !isLog(file)
+        && !String.startsWith(file, proposals)
+
+// Each backticked path of the file's text that git does not hold, as a line
+// for standard error.
+fn missingIn(file : String, text : String, held : Held) : List(String) =
+    unheldOf(file, pathsIn(text, held.tops), held)
+
+// Each backticked path of the changes' text that git does not hold, as a line
+// for standard error, of the lines that name the tree alone: those above the
+// first release section, and the first section's while its version is not
+// the release given.
+fn missingInChanges(text : String, version : Option(String), held : Held) : List(String) = {
+    let count = currentLineCount(String.lines(text), version);
+    unheldOf(changes,
+             List.filter(pathsIn(text, held.tops), fn(#(lineNumber, _)) = lineNumber <= count),
+             held)
+}
+
+// The count of the changes' lines, from the first, that name the tree: a
+// released note names the files of its release, and the note being written,
+// the first, those of the tree.
+fn currentLineCount(lines : List(String), version : Option(String)) : Int = {
+    let #(preamble, sections) = List.splitWhile(lines, fn(line) = !isNoteHeading(line));
+    match sections {
+        heading :: rest when Some(headingVersion(heading)) != version -> {
+            let #(section, _) = List.splitWhile(rest, fn(line) = !isNoteHeading(line));
+            List.size(preamble) + 1 + List.size(section)
+        }
+      | _ ->
+            List.size(preamble)
+    }
+}
+
+// The version a release section's heading, "## version, date" or
+// "## version, unreleased", names.
+fn headingVersion(heading : String) : String = {
+    let title = Option.withDefault(String.stripPrefix(heading, "## "), heading);
+    match String.splitOnce(title, ",") {
+        Some(#(version, _)) -> String.trim(version)
+      | None -> String.trim(title)
+    }
+}
+
+// Each of the paths, with the number of its block's line, that git does not
+// hold, as a line for standard error naming the file.
+fn unheldOf(file : String, paths : List(#(Int, String)), held : Held) : List(String) =
+    List.filterMap(paths,
+                   fn(#(lineNumber, path)) =
+                       if Set.contains(held.paths, path) then
+                           None
+                       else {
+                           let place = placeOf(file, lineNumber);
+                           Some("\{place}`\{path}` names nothing")
+                       })
+
+// The place a finding's line on standard error begins with: the file, the
+// line's number, from 1, and ": ".
+fn placeOf(file : String, lineNumber : Int) : String =
+    "\{file}:\{lineNumber}: "
+
+// The code spans of the text whose text begins with one of the tops, each
+// with its block's line; a wildcard or a metavariable, `<name>`, names no one
+// file, a span that ends with "/" names a directory the writer did not mean
+// to pin, one that holds a space is a command line, whose first word is the
+// program the line runs and not a path the document pins, and a manual page
+// or a module page is there only in a library's archive.
+fn pathsIn(text : String, tops : List(String)) : List(#(Int, String)) =
+    List.filter(spansIn(text), fn(#(_, span)) = isPath(span, tops))
+
+// The code spans of the text's paragraphs, tables and heading blocks, each as
+// its text with the number of its block's first line.
+fn spansIn(text : String) : List(#(Int, String)) =
+    List.flatMap(Markdown.located(text),
+                 fn(#(lineNumber, block)) =
+                     List.map(spansOf(inlinesOf(block)), fn(span) = #(lineNumber, span)))
+
+// The inlines of a block that holds text: a heading block's, a paragraph's,
+// and a table's, its columns' and then its rows' cells; a code block and an
+// HTML block hold none.
+fn inlinesOf(block : Markdown.Block) : List(Markdown.Inline) =
+    match block {
+        Markdown.Heading(=text) ->
+            text
+      | Markdown.Paragraph(inlines) ->
+            inlines
+      | Markdown.Table(=columns, =rows) ->
+            List.flatMap(columns, fn(column) = column.text)
+                <> List.flatMap(rows, fn(row) = List.flatMap(row, fn(cell) = cell))
+      | _ ->
+            []
+    }
+
+// The texts of the inlines' code spans, in order, those within emphasis,
+// strong emphasis and a link's text among them.
+fn spansOf(inlines : List(Markdown.Inline)) : List(String) =
+    List.flatMap(inlines, fn(inline) = match inline {
+        Markdown.CodeSpan(text) -> [text]
+      | Markdown.Emphasis(inner) -> spansOf(inner)
+      | Markdown.Strong(inner) -> spansOf(inner)
+      | Markdown.Link(=text) -> spansOf(text)
+      | _ -> []
+    })
+
+fn isPath(piece : String, tops : List(String)) : Bool =
+    List.any(tops, fn(top) = String.startsWith(piece, top))
+        && !String.startsWith(piece, manPages)
+        && !String.startsWith(piece, modulePages)
+        && !String.contains(piece, "*")
+        && !String.contains(piece, "<")
+        && !String.contains(piece, " ")
+        && !String.endsWith(piece, "/")
+
+//
+// The paragraphs
+//
+
+// The paragraphs past the measure of the files that state what holds now.
+fn findLongParagraphs(files : List(String)) : List(Passage) =
+    List.flatMap(List.filter(files, isCurrent), fn(file) = paragraphsOf(file, readText(file)))
+
+// Whether a file states what holds now, and so has its paragraphs measured
+// and its commands read: the log is history and a proposal is thinking.
+fn isCurrent(file : String) : Bool =
+    !isLog(file) && !String.startsWith(file, proposals)
+
+// The paragraphs of the text past the measure, each counted by the words of
+// its text and shown from its first line as written; a paragraph of a list
+// item or a block quote is one too.
+fn paragraphsOf(file : String, text : String) : List(Passage) = {
+    let lines = String.lines(text);
+    List.filterMap(Markdown.located(text), fn(#(lineNumber, block)) = match block {
+        Markdown.Paragraph(inlines) -> {
+            let count = List.size(String.words(Markdown.text(inlines)));
+            if count > measure then
+                Some(Passage(=file,
+                             =lineNumber,
+                             =count,
+                             beginning = beginning(lineAt(lines, lineNumber))))
+            else
+                None
+        }
+      | _ ->
+            None
+    })
+}
+
+fn indentation(line : String) : Int =
+    String.size(line) - String.size(String.trimStart(line))
+
+// The line's first bytes as a finding shows them, a character they cut short
+// left out.
+fn beginning(line : String) : String = {
+    let #(text, _) = String.fromUtf8Piece(Bytes.slice(String.toUtf8(line), 0, shownBytes));
+    text
+}
+
+fn shown(passage : Passage) : String = {
+    let place = placeOf(passage.file, passage.lineNumber);
+    "\{place}\{passage.count} words  \{passage.beginning}"
+}
+
+//
+// The sentences
+//
+
+// The sentences past their measure of a first reader's pages: README.md,
+// the documents under examples/ and deploy/, and, in a library, the doc
+// blocks of the modules under src/.
+fn findLongSentences(names : List(String),
+                     files : List(String),
+                     modules : List(FileLines)) : List(Passage) = {
+    let sources = if isLibrary(names) then
+        List.filter(modules, fn(#(module, _)) = String.startsWith(module, "src/"))
+    else
+        [];
+    List.flatMap(List.filter(files, isFirstReadersPage),
+                 fn(file) = longSentencesOf(file, Markdown.located(readText(file))))
+        <> List.flatMap(sources, fn(#(module, lines)) = longSentencesOf(module, docBlocksOf(lines)))
+}
+
+// Whether a document is a first reader's page: README.md, or one under
+// examples/ or deploy/.
+fn isFirstReadersPage(file : String) : Bool =
+    file == readme || String.startsWith(file, "examples/") || String.startsWith(file, "deploy/")
+
+// Whether the repository is a library: git tracks no file under bin/, where
+// an application's launcher stands.
+fn isLibrary(names : List(String)) : Bool =
+    !List.any(names, fn(name) = String.startsWith(name, "bin/"))
+
+// The sentences of the blocks' paragraphs past their measure, each at its
+// paragraph's line, since a paragraph's inlines tell no line of their own.
+fn longSentencesOf(file : String, blocks : List(#(Int, Markdown.Block))) : List(Passage) =
+    List.flatMap(blocks, fn(#(lineNumber, block)) = match block {
+        Markdown.Paragraph(inlines) ->
+            List.filterMap(sentencesIn(lettersOf(inlines)),
+                           fn(sentence) = longSentence(file, lineNumber, sentence))
+      | _ ->
+            []
+    })
+
+fn longSentence(file : String, lineNumber : Int, sentence : String) : Option(Passage) = {
+    let count = List.size(String.words(sentence));
+    if count > sentenceMeasure then
+        Some(Passage(=file, =lineNumber, =count, beginning = beginning(String.trim(sentence))))
+    else
+        None
+}
+
+// The letters of the inlines' text, as Markdown.text reads it: a code
+// span's text as it stands, what emphasis and strong emphasis hold, a link's
+// text without its URL, and a space for a hard line break.
+fn lettersOf(inlines : List(Markdown.Inline)) : List(Letter) =
+    List.flatMap(inlines, fn(inline) = match inline {
+        Markdown.Text(text) -> List.map(String.toList(text), proseLetter)
+      | Markdown.CodeSpan(text) -> List.map(String.toList(text), fn(char) = Plain(char))
+      | Markdown.Emphasis(inner) -> lettersOf(inner)
+      | Markdown.Strong(inner) -> lettersOf(inner)
+      | Markdown.Link(=text) -> lettersOf(text)
+      | Markdown.Break -> [Plain(' ')]
+    })
+
+fn proseLetter(char : Char) : Letter =
+    if char == '.' || char == '?' || char == '!' then Stop(char) else Plain(char)
+
+// The sentences of the letters, in order: each ends at a stop of prose, with
+// the closing marks after it, where whitespace or the letters' end follows
+// them, and the last runs to the letters' end. The letters of a sentence
+// not yet ended are carried in reverse.
+fn sentencesIn(letters : List(Letter)) : List(String) =
+    sentencesFrom(letters, [])
+
+fn sentencesFrom(letters : List(Letter), acc : List(Char)) : List(String) =
+    match letters {
+        Stop(char) :: rest -> {
+            let #(marks, beyond) = List.splitWhile(rest, isClosing);
+            if endsSentence(beyond) then {
+                let ended = List.reverse(List.reverse(List.map(marks, charOf)) <> (char :: acc));
+                String.fromList(ended) :: sentencesFrom(beyond, [])
+            } else
+                sentencesFrom(rest, char :: acc)
+        }
+      | Plain(char) :: rest ->
+            sentencesFrom(rest, char :: acc)
+      | [] ->
+            if List.isEmpty(acc) then [] else [String.fromList(List.reverse(acc))]
+    }
+
+// Whether the letters after a stop and its closing marks end its sentence:
+// none follow, or whitespace does.
+fn endsSentence(beyond : List(Letter)) : Bool =
+    match beyond {
+        Plain(char) :: _ -> Char.isSpace(char)
+      | Stop(_) :: _ -> false
+      | [] -> true
+    }
+
+fn isClosing(letter : Letter) : Bool =
+    match letter {
+        Plain(char) -> List.contains(closingMarks, char)
+      | Stop(_) -> false
+    }
+
+fn charOf(letter : Letter) : Char =
+    match letter {
+        Stop(char) -> char
+      | Plain(char) -> char
+    }
+
+// The blocks of the module's doc blocks, each with the number of its first
+// line in the module. A doc block is a run of doc lines, its text theirs
+// after "///" and a space, its last line left out where it is `since` and a
+// version.
+fn docBlocksOf(lines : List(String)) : List(#(Int, Markdown.Block)) =
+    List.flatMap(docTextsOf(numberedFrom(1, List.map(lines, docLineOf))),
+                 fn(#(lineNumber, text)) =
+                     List.map(Markdown.located(text),
+                              fn(#(line, block)) = #(lineNumber + line - 1, block)))
+
+// The text of each run of doc lines, with the number of its first line.
+fn docTextsOf(lines : List(#(Int, Option(String)))) : List(#(Int, String)) = {
+    let #(_, rest) = List.splitWhile(lines, fn(#(_, text)) = Option.isNone(text));
+    let #(block, beyond) = List.splitWhile(rest, fn(#(_, text)) = Option.isSome(text));
+    match block {
+        #(lineNumber, _) :: _ ->
+            #(lineNumber, docText(List.filterMap(block, fn(#(_, text)) = text)))
+                :: docTextsOf(beyond)
+      | [] ->
+            []
+    }
+}
+
+// A doc block's text, its last line left out where it is `since` and a
+// version, as `since 0.2.0`.
+fn docText(texts : List(String)) : String = {
+    let kept = match List.last(texts) {
+        Some(last) when isSince(last) -> List.take(texts, List.size(texts) - 1)
+      | _ -> texts
+    };
+    String.join(kept, "\n")
+}
+
+fn isSince(text : String) : Bool =
+    match String.words(text) {
+        "since" :: version :: [] -> beginsWithDigit(version)
+      | _ -> false
+    }
+
+// The text of a doc line, "///" that no fourth "/" follows on a line of its
+// own, after the "///" and a space, or `None` where the line is no doc line.
+fn docLineOf(line : String) : Option(String) = {
+    let trimmed = String.trimStart(line);
+    if String.startsWith(trimmed, "////") then
+        None
+    else
+        Option.map(String.stripPrefix(trimmed, "///"),
+                   fn(text) = Option.withDefault(String.stripPrefix(text, " "), text))
+}
+
+//
+// The commands
+//
+
+// Each line of a block of commands whose description is not after "#", in
+// the files that state what holds now, as a line for standard error.
+fn findBareDescriptions(files : List(String)) : List(String) =
+    List.flatMap(List.filter(files, isCurrent), fn(file) = bareDescriptionsIn(file, readText(file)))
+
+// The lines of every code block of the text but an Ernest one that give a
+// description not after "#", each block read afresh.
+fn bareDescriptionsIn(file : String, text : String) : List(String) =
+    List.flatMap(List.filter(codeBlocksOf(text), fn(block) = !isErnest(block)),
+                 fn(block) = bareDescriptionsOf(file, block))
+
+// The lines of the code block that give a description not after "#": a
+// command with two spaces within it, the run of spaces before its " #"
+// aside, and a line indented under a command, or under another such line,
+// that does not begin with "#". A command that ends in "\" runs on to the
+// next line, which is read as the command.
+fn bareDescriptionsOf(file : String, block : CodeBlock) : List(String) = {
+    let begun = CommandReading(under = false, runsOn = false, found = []);
+    let last =
+        List.foldLeft(numberedFrom(block.lineNumber, block.lines),
+                      begun,
+                      fn(reading, #(lineNumber, line)) =
+                          commandStep(placeOf(file, lineNumber), reading, line));
+    List.reverse(last.found)
+}
+
+// The reading once the line is read, its place what a line it finds begins
+// with.
+fn commandStep(place : String, reading : CommandReading, line : String) : CommandReading = {
+    let trimmed = String.trim(line);
+    if reading.runsOn || isCommand(trimmed) then {
+        let found = if isBare(trimmed) then
+            "\{place}a description beside a command does not begin with `#`" :: reading.found
+        else
+            reading.found;
+        CommandReading(under = true, runsOn = String.endsWith(trimmed, "\\"), =found)
+    } else if reading.under && indentation(line) > 0 && !String.isEmpty(trimmed) then {
+        let found = if String.startsWith(trimmed, "#") then
+            reading.found
+        else
+            "\{place}a line under a command does not begin with `#`" :: reading.found;
+        CommandReading(..reading, =found)
+    } else
+        CommandReading(..reading, under = false, runsOn = false)
+}
+
+// Whether the code block names Ernest as its language.
+fn isErnest(block : CodeBlock) : Bool =
+    block.language == "ernest"
+
+// A command: make and its words, or ern or a launcher under bin/ and a word
+// at least, after any sudo and words VAR=value.
+fn isCommand(trimmed : String) : Bool = {
+    let #(_, words) =
+        List.splitWhile(String.words(trimmed), fn(word) = word == "sudo" || isAssignment(word));
+    match words {
+        "make" :: _ -> true
+      | program :: _ :: _ -> program == "ern" || String.startsWith(program, "bin/")
+      | _ -> false
+    }
+}
+
+fn isAssignment(word : String) : Bool =
+    String.contains(word, "=") && !String.startsWith(word, "-")
+
+// Whether a command's description is bare: two spaces stand within the
+// command, its text before its first " #", the spaces before that cut, or
+// the whole line where it has none.
+fn isBare(trimmed : String) : Bool = {
+    let command = match String.splitOnce(trimmed, " #") {
+        Some(#(before, _)) -> before
+      | None -> trimmed
+    };
+    String.contains(String.trimEnd(command), "  ")
+}
+
+//
+// The README's Ernest blocks
+//
+
+// Each part of the README's Ernest blocks that stands in no module of the
+// program, as a line for standard error; none where the README is not
+// tracked.
+fn findUnquoted(files : List(String), modules : List(FileLines)) : List(String) =
+    if List.contains(files, readme) then {
+        let programs = List.filter(modules, fn(#(module, _)) = isProgram(module));
+        unquoted(readme, readText(readme), List.map(programs, fn(#(_, lines)) = lines))
+    } else
+        []
+
+// Whether a module is the program's, whose comments cite the design: one
+// under src/, test/ or examples/, and not the checker's own under tools/.
+fn isProgram(file : String) : Bool =
+    List.any(["src/", "test/", "examples/"], fn(root) = String.startsWith(file, root))
+
+// Each part of the Ernest blocks of the file's text that stands as
+// consecutive lines in none of the modules, as each is written or once its
+// comment lines are taken out, as a line for standard error.
+fn unquoted(file : String, text : String, modules : List(List(String))) : List(String) = {
+    let sources = List.flatMap(modules, fn(module) = [framed(module), framed(uncommented(module))]);
+    let parts =
+        List.flatMap(List.filter(codeBlocksOf(text), isErnest),
+                     fn(block) = partsOf(numberedFrom(block.lineNumber, block.lines)));
+    List.filterMap(parts, fn(part) = unquotedPart(file, part, sources))
+}
+
+fn unquotedPart(file : String, part : Part, sources : List(String)) : Option(String) =
+    if List.any(sources, fn(source) = String.contains(source, framed(part.lines))) then
+        None
+    else
+        Some(placeOf(file, part.lineNumber)
+                 <> "a part of an Ernest block stands in no tracked module")
+
+// The lines as one text with a line break before and after, so that one
+// framed text holds another only where the other's lines stand whole and
+// consecutive among its own.
+fn framed(lines : List(String)) : String =
+    "\n" <> String.join(lines, "\n") <> "\n"
+
+fn uncommented(lines : List(String)) : List(String) =
+    List.filter(lines, fn(line) = !isComment(line))
+
+// A comment line: one that begins with "//", its indentation aside.
+fn isComment(line : String) : Bool =
+    String.startsWith(String.trimStart(line), "//")
+
+// The parts of an Ernest block's lines, each with its number: each run of
+// them with no blank one.
+fn partsOf(lines : List(#(Int, String))) : List(Part) = {
+    let isBlank = fn(#(_, line) : #(Int, String)) = String.isEmpty(String.trim(line));
+    let #(_, rest) = List.splitWhile(lines, isBlank);
+    let #(part, beyond) = List.splitWhile(rest, fn(numbered) = !isBlank(numbered));
+    match part {
+        #(lineNumber, _) :: _ ->
+            Part(=lineNumber, lines = List.map(part, fn(#(_, line)) = line)) :: partsOf(beyond)
+      | [] ->
+            []
+    }
+}
+
+//
+// The design's citations
+//
+
+// Each citation that names no section of the design, and each section no
+// test cites, as lines for standard error; none where there is no design.
+fn findUncited(files : List(String), modules : List(FileLines)) : List(String) =
+    if List.contains(files, design) then {
+        let sections = sectionsOf(readText(design));
+        let programs = List.filter(modules, fn(#(module, _)) = isProgram(module));
+        let tested = List.flatMap(programs, fn(#(_, lines)) = testedIn(lines));
+        List.flatMap(programs, fn(#(module, lines)) = unknownIn(module, lines, sections))
+            <> List.filterMap(sections, fn(section) = untested(section, tested))
+    } else
+        []
+
+// The sections of the design: each heading "## n. Title", by its number.
+fn sectionsOf(text : String) : List(Int) =
+    List.filterMap(headingsOf(text), fn(heading) = match String.words(heading.text) {
+        word :: _ :: _ when heading.level == 2 ->
+            Option.andThen(String.stripSuffix(word, "."), String.toInt)
+      | _ ->
+            None
+    })
+
+// Each citation of the module that names no section, as a line for standard
+// error.
+fn unknownIn(module : String, lines : List(String), sections : List(Int)) : List(String) = {
+    let unknown =
+        List.filter(citationsIn(commentWords(lines)),
+                    fn(citation) = !List.contains(sections, citation.section));
+    List.map(unknown, fn(citation) = shownUnknown(module, citation))
+}
+
+fn shownUnknown(module : String, citation : Citation) : String = {
+    let place = placeOf(module, citation.lineNumber);
+    "\{place}design §\{citation.section} is no section of \{design}"
+}
+
+fn untested(section : Int, tested : List(Int)) : Option(String) =
+    if List.contains(tested, section) then
+        None
+    else
+        Some("\{design}: §\{section} has no test naming it")
+
+// The sections the module's tests cite: the citations of each test's
+// comment, the lines of "//" directly above it, a doc block's "///" not
+// among them, since a doc block puts the test on the module's page.
+fn testedIn(lines : List(String)) : List(Int) = {
+    let withNext = List.indexed(List.zip(lines, List.drop(lines, 1) <> [""]));
+    let #(_, tested) = List.foldLeft(withNext, #([], []), testedStep);
+    tested
+}
+
+// A step of the reading, each line with its index and the line after it:
+// the words of the comment directly above carried while its lines go by,
+// and its sections kept where a test's let ends it.
+fn testedStep(#(above, tested) : #(List(Word), List(Int)),
+              #(index, #(line, next)) : #(Int, #(String, String))) : #(List(Word), List(Int)) =
+    if isTestComment(line) then
+        #(above <> wordsAt(index, line), tested)
+    else if isTest(line, next) then
+        #([], tested <> List.map(citationsIn(above), fn(citation) = citation.section))
+    else
+        #([], tested)
+
+// A line of a test's comment: "//", or "////", which begins an ordinary
+// comment (report §2.2), and not a doc block's "///".
+fn isTestComment(line : String) : Bool = {
+    let trimmed = String.trimStart(line);
+    String.startsWith(trimmed, "//")
+        && (!String.startsWith(trimmed, "///") || String.startsWith(trimmed, "////"))
+}
+
+// A top-level let of a Test.Case, exported or not, the Test.Case on its line
+// or, where the formatter split the let after its "=", on the next.
+fn isTest(line : String, next : String) : Bool =
+    String.startsWith(Option.withDefault(String.stripPrefix(line, "export "), line), "let ")
+        && (String.contains(line, "Test.Case(")
+                || (String.endsWith(line, "=")
+                        && String.startsWith(String.trimStart(next), "Test.Case(")))
+
+// The words of the module's comments, each with its line's number.
+fn commentWords(lines : List(String)) : List(Word) =
+    List.flatMap(List.indexed(lines), fn(#(index, line)) = wordsAt(index, line))
+
+// The words of the line at the index, from 0, where it is a comment, the
+// slashes that begin it left out; none where it is not.
+fn wordsAt(index : Int, line : String) : List(Word) = {
+    let trimmed = String.trimStart(line);
+    if String.startsWith(trimmed, "//") then {
+        let #(_, comment) = List.splitWhile(String.toList(trimmed), fn(char) = char == '/');
+        List.map(String.words(String.fromList(comment)),
+                 fn(word) = Word(lineNumber = index + 1, text = word))
+    } else
+        []
+}
+
+// The citations among the words: each "§n" after the word design, or
+// "(design", on its line or the next, and each after a citation and its
+// comma.
+fn citationsIn(words : List(Word)) : List(Citation) =
+    match words {
+        word :: rest when word.text == "design" || word.text == "(design" -> listed(word, rest)
+      | _ :: rest -> citationsIn(rest)
+      | [] -> []
+    }
+
+// The citations from the word after the previous one, where it stands on
+// the previous one's line or the next and cites a section, and on through
+// a list while each ends with a comma; then the rest are read again.
+fn listed(previous : Word, words : List(Word)) : List(Citation) =
+    match words {
+        word :: rest when word.lineNumber <= previous.lineNumber + 1 ->
+            match cited(word.text) {
+                Some(section) ->
+                    Citation(lineNumber = word.lineNumber, =section)
+                        :: (if String.endsWith(word.text, ",") then
+                                listed(word, rest)
+                            else
+                                citationsIn(rest))
+              | None ->
+                    citationsIn(words)
+            }
+      | _ ->
+            citationsIn(words)
+    }
+
+let citedSection : Regex.Pattern = compiled(`(?<=\A§)\d+`)
+
+// The section a word "§n" or "§n.m" cites, whatever follows its digits.
+fn cited(text : String) : Option(Int) =
+    Option.andThen(Regex.find(text, citedSection), fn(found) = String.toInt(found.text))
+
+//
+// The project's history
+//
+
+// What the history's checks find in the README, the changes and the
+// modules, as lines for standard error.
+fn findHistory(files : List(String), modules : List(FileLines)) : List(String) = {
+    let documents =
+        List.map(List.filter([readme, changes], fn(file) = List.contains(files, file)),
+                 fn(file) = #(file, String.lines(readText(file))));
+    historyIn(documents, modules)
+}
+
+// What the history's checks find in the documents and the modules, each with
+// its lines: a module's comments under src/, test/, examples/ and tools/,
+// the documents' lines and a module's code under src/, and the notes of the
+// changes.
+fn historyIn(documents : List(FileLines), modules : List(FileLines)) : List(String) = {
+    let documentLines = List.map(documents, fn(#(file, lines)) = #(file, List.indexed(lines)));
+    let sources =
+        List.filter(modules,
+                    fn(#(module, _)) = isProgram(module) || String.startsWith(module, "tools/"));
+    let codeLines =
+        List.filterMap(modules,
+                       fn(#(module, lines)) =
+                           if String.startsWith(module, "src/") then
+                               Some(#(module, codeOf(lines)))
+                           else
+                               None);
+    List.flatMap(sources,
+                 fn(#(module, lines)) = naming(module, commentsOf(lines), "a comment", historyAt))
+        <> List.flatMap(codeLines <> documentLines,
+                        fn(#(file, lines)) = naming(file, lines, "the line", stepAt))
+        <> List.flatMap(List.filter(documentLines, fn(#(file, _)) = file == changes),
+                        fn(#(_, lines)) = naming(changes, notesIn(lines), "the note", noteAt))
+}
+
+// Each kind a line names, once, as a line for standard error, which says
+// the namer, what names it: what its words name from each word on, each word
+// as written and bare.
+fn naming(file : String,
+          lines : List(#(Int, String)),
+          namer : String,
+          kindAt : (Tail) -> Option(String)) : List(String) =
+    List.flatMap(lines, fn(#(index, line)) = {
+        let words = List.map(String.words(line), fn(word) = #(word, bare(word)));
+        let place = placeOf(file, index + 1);
+        let place = "\{place}\{namer} names ";
+        List.map(List.unique(List.filterMap(tailsOf(words), kindAt)), fn(kind) = place <> kind)
+    })
+
+fn tailsOf(words : Tail) : List(Tail) =
+    match words {
+        _ :: rest -> words :: tailsOf(rest)
+      | [] -> []
+    }
+
+// The module's comment lines by index, each without `the log's *Title*`, a
+// title that runs on cut to the line's end.
+fn commentsOf(lines : List(String)) : List(#(Int, String)) =
+    List.map(List.filter(List.indexed(lines), fn(#(_, line)) = isComment(line)),
+             fn(#(index, line)) = #(index, untitled(line)))
+
+// The module's lines by index but its comment lines, which the comments'
+// check reads.
+fn codeOf(lines : List(String)) : List(#(Int, String)) =
+    List.filter(List.indexed(lines), fn(#(_, line)) = !isComment(line))
+
+fn untitled(line : String) : String =
+    match String.splitOnce(line, "the log's *") {
+        Some(#(before, title)) ->
+            before
+                <> match String.splitOnce(title, "*") {
+                    Some(#(_, rest)) -> untitled(rest)
+                  | None -> ""
+                }
+      | None ->
+            line
+    }
+
+// The notes' lines by index: the lines from the first heading "## " on, the
+// headings left out.
+fn notesIn(lines : List(#(Int, String))) : List(#(Int, String)) = {
+    let #(_, notes) = List.splitWhile(lines, fn(#(_, line)) = !isNoteHeading(line));
+    List.filter(notes, fn(#(_, line)) = !isNoteHeading(line))
+}
+
+// Whether the line of the changes is a release section's heading.
+fn isNoteHeading(line : String) : Bool =
+    String.startsWith(line, "## ")
+
+// What a comment names from its word on: a milestone, a step or an item with
+// its number, a finding by its name, the plan's file or the findings', or a
+// date.
+fn historyAt(words : Tail) : Option(String) =
+    match #(stepAt(words), recordAt(words), words) {
+        #(Some(kind), _, _) -> Some(kind)
+      | #(_, Some(kind), _) -> Some(kind)
+      | #(_, _, #(_, word) :: _) when isDate(word) -> Some("a date")
+      | _ -> None
+    }
+
+// What a user reads names of the plan from a word on: a milestone, a step or
+// an item by the word and a word after it that begins with a digit, "MVP"
+// among the words and its number written with the space or without.
+fn stepAt(words : Tail) : Option(String) =
+    match words {
+        #(_, word) :: #(_, number) :: _ when beginsWithDigit(number) -> numberedKind(word)
+      | #(_, word) :: _ when isJoinedMvp(word) -> Some("a milestone")
+      | _ -> None
+    }
+
+let joinedMvp : Regex.Pattern = compiled(`\AMVP\d`)
+
+// Whether the word is "MVP" with its number joined to it, no space between.
+fn isJoinedMvp(word : String) : Bool =
+    Regex.contains(word, joinedMvp)
+
+// The kind of a step the word names where a number follows it.
+fn numberedKind(word : String) : Option(String) =
+    if word == "MVP"
+        || List.contains(["milestone", "milestones", "Milestone", "Milestones"], word) then
+        Some("a milestone")
+    else if List.contains(["step", "steps", "Step", "Steps"], word) then
+        Some("a step")
+    else if List.contains(["item", "items", "Item", "Items"], word) then
+        Some("an item")
+    else
+        None
+
+// What the review's and the plan's records are named by from a word on: a
+// finding's name after the word finding, and the plan's file or the
+// findings'.
+fn recordAt(words : Tail) : Option(String) =
+    match words {
+        #(_, word) :: #(_, name) :: _ when isFindingWord(word) && isFindingName(name) ->
+            Some("a finding")
+      | #(raw, _) :: _ when namesFile(raw, "plan.md") ->
+            Some("the plan's file")
+      | #(raw, _) :: _ when namesFile(raw, "findings.md") ->
+            Some("the findings' file")
+      | _ ->
+            None
+    }
+
+fn isFindingWord(word : String) : Bool =
+    List.contains(["finding", "findings", "Finding", "Findings"], word)
+
+// Whether the word as written names the file at the top or under a
+// directory, the punctuation around it and a trailing "'s" aside.
+fn namesFile(raw : String, file : String) : Bool = {
+    let name = nameOf(raw);
+    name == file || String.endsWith(name, "/\{file}")
+}
+
+// The name a word as written gives, the punctuation around it and a trailing
+// "'s" aside.
+fn nameOf(raw : String) : String = {
+    let word = bare(raw);
+    bare(Option.withDefault(String.stripSuffix(word, "'s"), word))
+}
+
+// Whether the word as written names a file under a directory log/, at the
+// top or under a directory, the punctuation around it and a trailing "'s"
+// aside.
+fn namesUnderLog(raw : String) : Bool =
+    match String.splitOnce("/" <> nameOf(raw), "/log/") {
+        Some(#(_, file)) -> !String.isEmpty(file)
+      | None -> false
+    }
+
+// What a release's note names from a word on that it leaves out, since its
+// reader is a user.
+fn noteAt(words : Tail) : Option(String) =
+    match #(recordAt(words), words) {
+        #(Some(kind), _) -> Some(kind)
+      | #(_, #(_, word) :: _) when isDate(word) -> Some("a date outside its heading")
+      | _ when namesLogEntry(words) -> Some("a log entry")
+      | #(_, #(_, word) :: #(_, next) :: _) when isReader(word, next) -> Some("a reader")
+      | _ -> None
+    }
+
+// Whether the words name a log entry from their first on: a title after
+// ";", "; *Title*", a title after "the log's", any case of "the", and a file
+// of the log, log.md or a file under a directory log/, at the top or under a
+// directory.
+fn namesLogEntry(words : Tail) : Bool =
+    match words {
+        #(raw, _) :: #(next, _) :: _ when String.endsWith(raw, ";")
+            && String.startsWith(next, "*") -> true
+      | #(_, the) :: #(_, log) :: #(next, _) :: _ when String.toAsciiLower(the) == "the"
+            && log == "log's"
+            && String.startsWith(next, "*") -> true
+      | #(raw, _) :: _ -> namesFile(raw, "log.md") || namesUnderLog(raw)
+      | [] -> false
+    }
+
+// Whether the two words name a review's reader by its kind, as "a cold
+// reader" does.
+fn isReader(word : String, next : String) : Bool =
+    List.contains(["cold", "code", "document", "documents", "independent", "security"], word)
+        && List.contains(["reader", "readers"], next)
+
+// The punctuation at a word's start or its end; \x60 is the backtick, which a
+// raw string cannot hold.
+let outerPunctuation : Regex.Pattern = compiled(`\A[(),;:.*\x60"]+|[(),;:.*\x60"]+\z`)
+
+// The word without the punctuation around it, a quotation mark among it.
+fn bare(word : String) : String =
+    Regex.replace(word, outerPunctuation, "")
+
+let findingName : Regex.Pattern = compiled(`\A[A-Z]{1,2}-?\d+\z`)
+
+// A finding's name: one capital or two, a dash or none, and a number, as E4
+// and S-2 are.
+fn isFindingName(word : String) : Bool =
+    Regex.contains(word, findingName)
+
+// A date of this century: four digits beginning 20, two and two, joined by
+// dashes.
+fn isDate(word : String) : Bool =
+    String.startsWith(word, "20") && isDay(word)
+
+let wholeDay : Regex.Pattern = compiled(`\A\d{4}-\d{2}-\d{2}\z`)
+
+// A day as the log writes it, YYYY-MM-DD: four digits, two and two, joined
+// by dashes.
+fn isDay(word : String) : Bool =
+    Regex.contains(word, wholeDay)
+
+fn beginsWithDigit(word : String) : Bool =
+    match String.toList(word) {
+        char :: _ -> Char.isAsciiDigit(char)
+      | [] -> false
+    }
+
+//
+// The log
+//
+
+// What the log's checks find, as lines for standard error: a file of the
+// log past the ceiling, both forms tracked, and what the files under
+// docs/log/ break of the split.
+fn findLog(names : List(String)) : List(String) = {
+    let logs = List.map(List.filter(names, isLog), fn(file) = #(file, readBytes(file)));
+    let texts =
+        List.filterMap(logs,
+                       fn(#(file, bytes)) =
+                           if file == logIndex || Option.isSome(dayOf(file)) then
+                               Some(#(file, textOf(file, bytes)))
+                           else
+                               None);
+    List.filterMap(logs, fn(#(file, bytes)) = oversized(file, Bytes.size(bytes)))
+        <> bothForms(names)
+        <> splitIn(List.filter(names, fn(name) = String.startsWith(name, logDirectory)), texts)
+}
+
+// Whether a file is of the log, in either form: docs/log.md, or a file under
+// docs/log/ once the log is split by day.
+fn isLog(file : String) : Bool =
+    file == logFile || String.startsWith(file, logDirectory)
+
+// The line for standard error where a file of the log holds more bytes than
+// the ceiling, which for docs/log.md says to split it.
+fn oversized(file : String, count : Int) : Option(String) =
+    if count <= logCeiling then
+        None
+    else {
+        let past = "\{file}: \{count} bytes, past \{logCeiling}";
+        Some(if file == logFile then "\{past}: split the log by day under docs/log/" else past)
+    }
+
+// The line for standard error where git tracks the log in both forms.
+fn bothForms(names : List(String)) : List(String) =
+    if List.contains(names, logFile)
+        && List.any(names, fn(name) = String.startsWith(name, logDirectory)) then
+        ["docs: git tracks docs/log.md and docs/log/; the log is one or the other"]
+    else
+        []
+
+// The day a file under docs/log/ is named for, or `None` where it is no
+// day's file.
+fn dayOf(file : String) : Option(String) = {
+    let name <- String.stripPrefix(file, logDirectory);
+    let day <- String.stripSuffix(name, ".md");
+    if isDay(day) then Some(day) else None
+}
+
+// What the files under docs/log/ break of the split, as lines for standard
+// error: a file misnamed, an entry that opens with no date of its day, and
+// what the index lacks or holds wrongly; none where no file is there. The
+// texts are the index's, where it is tracked, and each day's file's.
+fn splitIn(under : List(String), texts : List(#(String, String))) : List(String) =
+    if List.isEmpty(under) then
+        []
+    else {
+        let days =
+            List.filterMap(texts,
+                           fn(#(file, text)) =
+                               Option.map(dayOf(file),
+                                          fn(day) =
+                                              DayFile(=file, =day, entries = entriesOf(text))));
+        let index =
+            Option.andThen(List.find(texts, fn(#(file, _)) = file == logIndex),
+                           fn(#(_, text)) = indexOf(text));
+        List.filterMap(under, misnamed)
+            <> List.flatMap(days, undated)
+            <> match index {
+                Some(lines) -> indexFaults(lines, days)
+              | None -> ["\{logIndex}: no ## Index"]
+            }
+    }
+
+fn misnamed(file : String) : Option(String) =
+    if file == logIndex || Option.isSome(dayOf(file)) then
+        None
+    else
+        Some("\{file}: a day's file is named YYYY-MM-DD.md")
+
+// Each entry of the day's file whose first line that is not blank opens with
+// no "*" and its day, then "." or ",", as a line for standard error.
+fn undated(day : DayFile) : List(String) =
+    List.filterMap(day.entries,
+                   fn(entry) =
+                       if String.startsWith(entry.opening, "*\{day.day}.")
+                           || String.startsWith(entry.opening, "*\{day.day},") then
+                           None
+                       else {
+                           let place = placeOf(day.file, entry.lineNumber);
+                           Some("\{place}the entry opens with no *\{day.day}.*")
+                       })
+
+// The entries of a day's file: each heading "## ", with its anchor among the
+// file's headings and the first line after it that is not blank.
+fn entriesOf(text : String) : List(Entry) = {
+    let lines = String.lines(text);
+    let headings = headingsOf(text);
+    let anchored = List.zip(headings, anchorsOf(List.map(headings, fn(heading) = heading.text)));
+    List.filterMap(anchored,
+                   fn(#(heading, anchor)) =
+                       if heading.level == 2 then
+                           Some(Entry(lineNumber = heading.lineNumber,
+                                      title = heading.text,
+                                      =anchor,
+                                      opening = openingAfter(lines, heading.lineNumber)))
+                       else
+                           None)
+}
+
+// The first line after the line of the number given that is not blank, or
+// "" where there is none.
+fn openingAfter(lines : List(String), lineNumber : Int) : String =
+    Option.withDefault(List.find(List.drop(lines, lineNumber),
+                                 fn(line) = !String.isEmpty(String.trim(line))),
+                       "")
+
+// The anchors GitHub gives the headings of a file, in order: each slug as it
+// first comes, and a repeat's slug with the first of "-1", "-2" and on that
+// no heading before took.
+fn anchorsOf(titles : List(String)) : List(String) = {
+    let #(_, anchors) =
+        List.mapFold(titles, Map.empty, fn(taken, title) = anchorAmong(taken, slugOf(title)));
+    anchors
+}
+
+// The anchors taken with the slug's, and the slug's anchor: the slug where
+// no heading took it, and else the slug numbered. Each anchor taken holds the
+// count of the repeats numbered after it.
+fn anchorAmong(taken : Map(String, Int), slug : String) : #(Map(String, Int), String) =
+    if Map.contains(taken, slug) then numbered(taken, slug) else #(Map.put(taken, slug, 0), slug)
+
+fn numbered(taken : Map(String, Int), slug : String) : #(Map(String, Int), String) = {
+    let count = Option.withDefault(Map.get(taken, slug), 0) + 1;
+    let counted = Map.put(taken, slug, count);
+    let anchor = "\{slug}-\{count}";
+    if Map.contains(counted, anchor) then
+        numbered(counted, slug)
+    else
+        #(Map.put(counted, anchor, 0), anchor)
+}
+
+// A heading's slug as GitHub writes it: its text in lower case, every
+// character dropped but a letter, a combining mark, a digit, "_", "-" and a
+// space, and each space a hyphen.
+fn slugOf(title : String) : String =
+    String.fromList(List.filterMap(String.toList(String.toLower(title)),
+                                   fn(char) =
+                                       if char == ' ' then
+                                           Some('-')
+                                       else if Char.isAlpha(char)
+                                           || Char.isMark(char)
+                                           || Char.isDigit(char)
+                                           || char == '_'
+                                           || char == '-' then
+                                           Some(char)
+                                       else
+                                           None))
+
+// The lines under the index's heading, the first whose line is "## Index",
+// its end trimmed, each with its index, or `None` where the text holds no
+// such heading.
+fn indexOf(text : String) : Option(List(#(Int, String))) = {
+    let lines = String.lines(text);
+    let heading <-
+        List.find(headingsOf(text),
+                  fn(heading) = String.trimEnd(lineAt(lines, heading.lineNumber)) == "## Index");
+    Some(List.drop(List.indexed(lines), heading.lineNumber))
+}
+
+// What the index breaks, as lines for standard error: an entry of a day's
+// file its day's line does not link, a link that names no entry of its
+// line's day or one its line named before, a day that stands after a day as
+// old or older, a day on the line after another day's, with no blank line
+// between, and a line that is not blank and is no index line.
+fn indexFaults(lines : List(#(Int, String)), days : List(DayFile)) : List(String) = {
+    let read =
+        List.map(List.filter(lines, fn(#(_, line)) = !String.isEmpty(String.trim(line))),
+                 fn(#(index, line)) = #(index + 1, indexLineOf(index + 1, String.trimEnd(line))));
+    let indexLines = List.filterMap(read, fn(#(_, indexLine)) = indexLine);
+    let unread = List.filterMap(read, fn(#(lineNumber, indexLine)) = match indexLine {
+        Some(_) ->
+            None
+      | None ->
+            Some(placeOf(logIndex, lineNumber)
+                     <> "the line is no index line, **YYYY-MM-DD.** [Title](YYYY-MM-DD.md#anchor); "
+                     <> "…")
+    });
+    List.flatMap(days, fn(day) = unindexed(day, indexLines))
+        <> List.flatMap(indexLines, fn(indexLine) = linkFaults(indexLine, days))
+        <> disordered(indexLines)
+        <> adjacent(indexLines)
+        <> unread
+}
+
+// The index line a line is, "**YYYY-MM-DD.** " and its links, or `None`
+// where it is none.
+fn indexLineOf(lineNumber : Int, line : String) : Option(IndexLine) = {
+    let rest <- String.stripPrefix(line, "**");
+    let #(day, text) <- String.splitOnce(rest, ".** ");
+    let links <- if isDay(day) then linksOf(text) else None;
+    Some(IndexLine(=lineNumber, =day, =links))
+}
+
+// The links of an index line, "[Title](YYYY-MM-DD.md#anchor)" and the next
+// after "; ", or `None` where the text is not one such link or more.
+fn linksOf(text : String) : Option(List(Link)) = {
+    let shown <- String.stripPrefix(text, "[");
+    let #(title, named) <- String.splitOnce(shown, "](");
+    let #(target, rest) <- String.splitOnce(named, ")");
+    let #(file, anchor) <- String.splitOnce(target, "#");
+    let link = Link(=title, =file, =anchor);
+    if String.isEmpty(rest) then
+        Some([link])
+    else {
+        let next <- String.stripPrefix(rest, "; ");
+        let links <- linksOf(next);
+        Some(link :: links)
+    }
+}
+
+// Whether the link names the entry of the day's file: its title the entry's
+// heading's text, its file the day's and its anchor the entry's.
+fn linksTo(link : Link, day : DayFile, entry : Entry) : Bool =
+    link.file == "\{day.day}.md" && link.title == entry.title && link.anchor == entry.anchor
+
+// Each entry of the day's file that no link on its day's line names, as a
+// line for standard error.
+fn unindexed(day : DayFile, indexLines : List(IndexLine)) : List(String) = {
+    let links =
+        List.flatMap(List.filter(indexLines, fn(indexLine) = indexLine.day == day.day),
+                     fn(indexLine) = indexLine.links);
+    List.filterMap(day.entries,
+                   fn(entry) =
+                       if List.any(links, fn(link) = linksTo(link, day, entry)) then
+                           None
+                       else {
+                           let place = placeOf(day.file, entry.lineNumber);
+                           Some("\{place}*\{entry.title}* is not in the index on \{day.day}'s line")
+                       })
+}
+
+// Each link of the index line that names no entry of its day's file, and
+// each that names an entry an earlier link of the line named, as a line for
+// standard error.
+fn linkFaults(indexLine : IndexLine, days : List(DayFile)) : List(String) = {
+    let named =
+        fn(link : Link) =
+            List.any(days,
+                     fn(day) =
+                         day.day == indexLine.day
+                             && List.any(day.entries, fn(entry) = linksTo(link, day, entry)));
+    let shown = fn(link : Link, what : String) = {
+        let place = placeOf(logIndex, indexLine.lineNumber);
+        "\{place}[\{link.title}](\{link.file}#\{link.anchor}) \{what}"
+    };
+    List.filterMap(List.indexed(indexLine.links),
+                   fn(#(index, link)) =
+                       if !named(link) then
+                           Some(shown(link, "names no entry of \{indexLine.day}.md"))
+                       else if List.contains(List.take(indexLine.links, index), link) then
+                           Some(shown(link, "stands twice on \{indexLine.day}'s line"))
+                       else
+                           None)
+}
+
+// Each index line whose day is not older than the day of the line before
+// it, as a line for standard error.
+fn disordered(indexLines : List(IndexLine)) : List(String) =
+    List.filterMap(List.zip(List.drop(indexLines, 1), indexLines),
+                   fn(#(indexLine, before)) =
+                       if indexLine.day < before.day then
+                           None
+                       else
+                           Some(placeOf(logIndex, indexLine.lineNumber)
+                                    <> "the index's days stand newest first, each once"))
+
+// Each index line that stands on the line after another index line, with no
+// blank line between, as a line for standard error.
+fn adjacent(indexLines : List(IndexLine)) : List(String) =
+    List.filterMap(List.zip(List.drop(indexLines, 1), indexLines),
+                   fn(#(indexLine, before)) =
+                       if indexLine.lineNumber == before.lineNumber + 1 then
+                           Some(placeOf(logIndex, indexLine.lineNumber)
+                                    <> "the index's days stand a blank line apart")
+                       else
+                           None)
+
+//
+// The blocks
+//
+
+// The headings of the text: each heading block whose line, as written, is a
+// heading as headingOf reads it; one in a block quote or a list item, an
+// indented one and an underlined one are none.
+fn headingsOf(text : String) : List(Heading) = {
+    let lines = String.lines(text);
+    List.filterMap(Markdown.located(text), fn(#(lineNumber, block)) = match block {
+        Markdown.Heading() -> headingOf(lineNumber, lineAt(lines, lineNumber))
+      | _ -> None
+    })
+}
+
+let headingLine : Regex.Pattern = compiled(`(?s)\A(#{1,6}) (.*)`)
+
+// The heading a line is, one to six "#" and a space before its text, or
+// `None` where it is none.
+fn headingOf(lineNumber : Int, line : String) : Option(Heading) =
+    Option.map(Regex.find(line, headingLine), fn(found) = match found.groups {
+        [Some(marks), Some(text)] ->
+            Heading(=lineNumber, level = String.size(marks), text = String.trim(text))
+      | _ ->
+            fault("both groups of a heading's pattern take part in every match")
+    })
+
+// The line of the number given, from 1, as written, or "" past the text's
+// last line.
+fn lineAt(lines : List(String), lineNumber : Int) : String =
+    Option.withDefault(List.get(lines, lineNumber - 1), "")
+
+// The code blocks of the text.
+fn codeBlocksOf(text : String) : List(CodeBlock) =
+    List.filterMap(Markdown.located(text), fn(#(lineNumber, block)) = match block {
+        Markdown.Code(=info, =lines) ->
+            Some(CodeBlock(=lineNumber, language = languageOf(info), =lines))
+      | _ ->
+            None
+    })
+
+// A code block's language: the first word of its info string, empty where
+// there is none.
+fn languageOf(info : String) : String =
+    match String.words(info) {
+        word :: _ -> word
+      | [] -> ""
+    }
+
+// The lines, the first of the number given, each with its number.
+fn numberedFrom(lineNumber : Int, lines : List(a)) : List(#(Int, a)) =
+    List.map(List.indexed(lines), fn(#(index, line)) = #(lineNumber + index, line))
+
+//
+// Patterns
+//
+
+// The pattern a text writes, compiled once at a top-level let, so that a text
+// that is no pattern ends the program before main, under the let's name. A
+// pattern held to a whole word ends at \z, since $ also matches before a
+// final line feed.
+fn compiled(text : String) : Regex.Pattern =
+    match Regex.compile(text) {
+        Right(pattern) -> pattern
+      | Left(error) -> fault(error.message)
+    }
+
+//
+// Tests
+//
+
+let pastMeasure : String = String.trim(String.repeat("word ", 151))
+
+// A paragraph past the measure is listed at its line; one at the measure is not.
+let listsThePastMeasure = Test.Case(name = "lists a paragraph past the measure", run = fn() = {
+    let atMeasure = String.trim(String.repeat("w ", 150));
+    let text = "# Title\n\nshort\n\n\{pastMeasure}\n\n\{atMeasure}";
+    Test.equal(List.map(paragraphsOf("f.md", text),
+                        fn(paragraph) = #(paragraph.lineNumber, paragraph.count)),
+               [#(5, 151)])
+})
+
+// A heading, a table, an HTML block, fenced code and indented code are not
+// measured, and nor is a heading, a table or an HTML block in a list item.
+let leavesUnmeasured =
+    Test.Case(name = "leaves a heading, a table, an HTML block and code unmeasured", run = fn() = {
+        let text =
+            "# \{pastMeasure}\n\n"
+                <> "| \{pastMeasure} |\n|---|\n\n"
+                <> "<div>\n\{pastMeasure}\n</div>\n\n"
+                <> "```\n"
+                <> "\{pastMeasure}\n"
+                <> "```\n\n"
+                <> "    \{pastMeasure}\n\n"
+                <> "- item\n\n"
+                <> "  # \{pastMeasure}\n\n"
+                <> "  | \{pastMeasure} |\n  |---|\n\n"
+                <> "  <div>\n  \{pastMeasure}\n";
+        Test.equal(paragraphsOf("f.md", text), [])
+    })
+
+// A list item's paragraph is its own, which ends at the next item; a line not
+// indented under the item runs on in its paragraph, and an indented
+// paragraph after a blank line is another of the item's.
+let readsItems = Test.Case(name = "reads a list item's paragraph as its own", run = fn() = {
+    let text = "- \{pastMeasure}\n- short\n\{pastMeasure}\n\n  \{pastMeasure}\n";
+    Test.equal(List.map(paragraphsOf("f.md", text),
+                        fn(paragraph) = #(paragraph.lineNumber, paragraph.count)),
+               [#(1, 151), #(2, 152), #(5, 151)])
+})
+
+// An indented code block is no paragraph, and a command in it is read: one
+// whose description is not after "#" is found.
+let readsIndentedCode = Test.Case(name = "reads an indented code block as code", run = fn() = {
+    let text = "intro\n\n    \{pastMeasure}\n    make test  the layout\n";
+    Test.equal(#(paragraphsOf("f.md", text), bareDescriptionsIn("f.md", text)),
+               #([], ["f.md:4: a description beside a command does not begin with `#`"]))
+})
+
+// A paragraph is shown by its first 60 bytes, a character they cut short
+// left out.
+let showsTheBeginning = Test.Case(name = "shows a paragraph's first bytes", run = fn() = {
+    let letters = String.repeat("a", 59);
+    let line = "\{letters}§ \{pastMeasure}";
+    Test.equal(List.map(paragraphsOf("f.md", line), shown), ["f.md:1: 152 words  \{letters}"])
+})
+
+// The sentences of a text's paragraphs, each trimmed.
+fn sentencesOfText(text : String) : List(String) =
+    List.flatMap(Markdown.parse(text), fn(block) = match block {
+        Markdown.Paragraph(inlines) -> List.map(sentencesIn(lettersOf(inlines)), String.trim)
+      | _ -> []
+    })
+
+// A sentence ends at a stop of prose that whitespace or the paragraph's end
+// follows, after any closing mark; a stop in a version, a file name or a
+// code span ends none, nor do a colon, a semicolon and a dash.
+let splitsSentences = Test.Case(name = "splits a paragraph into its sentences", run = fn() = {
+    let text =
+        "Rise to 0.14.0 in docs.ern now. A `x. y` span holds. It ends (here.) Then \"so.\" "
+            <> "Next: one; two - three \u{2014} four? Yes!\nLast";
+    Test.equal(sentencesOfText(text),
+               ["Rise to 0.14.0 in docs.ern now.",
+                "A x. y span holds.",
+                "It ends (here.)",
+                "Then \"so.\"",
+                "Next: one; two - three \u{2014} four?",
+                "Yes!",
+                "Last"])
+})
+
+// Emphasis, strong emphasis and a link are read as their text, the link's
+// URL aside, and a stop at their end ends a sentence.
+let readsMarkedSentences = Test.Case(name = "reads a sentence through its marks", run = fn() = {
+    Test.equal(sentencesOfText("*Marked.* And **[a link.](https://x.org/a.b)** Then"),
+               ["Marked.", "And a link.", "Then"])
+})
+
+let words35 : String = String.trim(String.repeat("word ", 35))
+
+// A sentence of 36 words is listed at its paragraph's line, and one of 35 is
+// not, though its paragraph holds 71.
+let listsLongSentences = Test.Case(name = "lists a sentence past its measure", run = fn() = {
+    let text = "intro\n\n\{words35}. \{words35} more.\n\n\{words35} again?\n";
+    Test.equal(List.map(longSentencesOf("f.md", Markdown.located(text)), shown),
+               ["f.md:3: 36 words  word word word word word word word word word word word word ",
+                "f.md:5: 36 words  word word word word word word word word word word word word "])
+})
+
+// A doc block's sentences are read at its lines in the module, its last line
+// left out where it is `since` and a version; an ordinary comment is no doc
+// block, "////" among them.
+let readsDocBlocks = Test.Case(name = "reads the sentences of a module's doc blocks", run = fn() = {
+    let module =
+        "//// \{words35} more.\n"
+            <> "// \{words35} more.\n"
+            <> "fn a() = 1\n\n"
+            <> "/// \{words35}\n"
+            <> "/// since 0.2.0\n"
+            <> "fn b() = 1\n\n"
+            <> "/// One.\n"
+            <> "///\n"
+            <> "///  \{words35} more.\n"
+            <> "fn c() = 1\n";
+    Test.equal(List.map(longSentencesOf("src/m.ern", docBlocksOf(String.lines(module))),
+                        fn(passage) = #(passage.lineNumber, passage.count)),
+               [#(11, 36)])
+})
+
+// A first reader's pages are README.md and the documents under examples/
+// and deploy/; a library is a repository where git tracks nothing under
+// bin/.
+let readsFirstReadersPages = Test.Case(name = "reads a first reader's pages", run = fn() = {
+    let files =
+        ["README.md", "docs/design.md", "examples/README.md", "deploy/x.md", "src/README.md"];
+    Test.equal(#(List.filter(files, isFirstReadersPage),
+                 isLibrary(["bin/name", "src/a.ern"]),
+                 isLibrary(["src/a.ern", "binary/x"])),
+               #(["README.md", "examples/README.md", "deploy/x.md"], false, true))
+})
+
+// A backticked path under a top is found outside code, with its block's
+// line; one with a wildcard, a metavariable, a space, which makes it a
+// command line, or a trailing "/" is not, nor a manual page or a module
+// page, nor one under no top.
+let findsPaths = Test.Case(name = "finds the backticked paths", run = fn() = {
+    let text =
+        "see `src/a.ern` and `lib/*/build`, `bin/<name>`, `src/`, `other/x`\n"
+            <> "`bin/a --config-dir dir b.json`\n"
+            <> "```\n"
+            <> "`src/fenced.ern`\n"
+            <> "```\n"
+            <> "`docs/b.md`, `docs/man/m.md`, `docs/modules/m.md`";
+    Test.equal(pathsIn(text, ["src/", "docs/", "lib/", "bin/"]),
+               [#(1, "src/a.ern"), #(6, "docs/b.md")])
+})
+
+// A path in a paragraph's second line is found at the paragraph's first
+// line, and one in a table's row at the table's first line, its header row.
+let findsPathsByBlock = Test.Case(name = "finds a path at its block's line", run = fn() = {
+    let text = "first line\nsecond `src/a.ern`\n\n| a | b |\n|---|---|\n| `src/b.ern` | c |\n";
+    Test.equal(pathsIn(text, ["src/"]), [#(1, "src/a.ern"), #(4, "src/b.ern")])
+})
+
+// A backtick escaped by "\" opens no span, so the span after it is a path.
+let readsAnEscapedBacktick = Test.Case(name = "reads an escaped backtick as text", run = fn() = {
+    Test.equal(pathsIn("a \\`not a span and `src/x.ern`\n", ["src/"]), [#(1, "src/x.ern")])
+})
+
+// A backtick a span would close only on the next line, a heading, opens no
+// span: the heading is a block of its own, and its span is a path.
+let endsASpanAtAHeading = Test.Case(name = "runs no span on into a heading", run = fn() = {
+    Test.equal(pathsIn("a `src/a.ern\n## Heading `src/b.ern`\n", ["src/"]), [#(2, "src/b.ern")])
+})
+
+// A line of three backticks that holds another backtick after them opens no
+// code block, and the lines after it are prose.
+let readsABacktickedLine =
+    Test.Case(name = "opens no code block at a line holding a backtick", run = fn() = {
+        Test.equal(pathsIn("```foo`bar\n\n`src/x.ern`\n", ["src/"]), [#(3, "src/x.ern")])
+    })
+
+// A path is held to what git tracks: a tracked file and a directory that
+// holds one name something, and a file git does not track names nothing,
+// a line naming the file and the line; the tops are the directories at the
+// top that hold a tracked file and the copy's, each once. Where git tracks
+// the log in either form, docs/log.md and docs/log/README.md both name it,
+// and where in neither, neither does.
+let holdsPathsToGit = Test.Case(name = "holds a path to what git tracks", run = fn() = {
+    let held = heldOf(["README.md", "src/a.ern", "docs/sub/b.md", "test/a.ern"]);
+    let text = "`src/a.ern` and `docs/sub`, `docs/sub/b.md`\n\n`docs/notes.txt`, `README.md`\n";
+    let logs = "`docs/log.md` or `docs/log/README.md`\n";
+    let split = heldOf(["docs/log/README.md", "docs/log/2026-11-13.md"]);
+    let whole = heldOf(["docs/log.md"]);
+    Test.equal(#(held.tops,
+                 missingIn("f.md", text, held),
+                 missingIn("f.md", logs, held),
+                 missingIn("f.md", logs, split),
+                 missingIn("f.md", logs, whole)),
+               #(["src/", "docs/", "test/", "examples/", "deploy/", "erl/"],
+                 ["f.md:3: `docs/notes.txt` names nothing"],
+                 ["f.md:1: `docs/log.md` names nothing",
+                  "f.md:1: `docs/log/README.md` names nothing"],
+                 [],
+                 []))
+})
+
+// A path under a copy's top is held to what git tracks where git tracks
+// nothing under it: a path under deploy/ names nothing, and deploy/ itself,
+// which ends in "/", is passed over.
+let holdsTheCopyTops = Test.Case(name = "holds a path under a copy's top", run = fn() = {
+    let held = heldOf(["README.md", "src/a.ern"]);
+    Test.equal(missingIn("f.md", "`deploy/README.md` and `deploy/`\n", held),
+               ["f.md:1: `deploy/README.md` names nothing"])
+})
+
+// Of CHANGES.md, the lines above the first release section are held, and
+// the first section's while its version is not VERSION's, dated or
+// unreleased, or where git does not track VERSION; once it is, the first
+// section is passed over, and an older section always is. Another document
+// is held whole, and a CHANGES.md with no release section is held whole.
+let holdsTheNoteWritten =
+    Test.Case(name = "holds the paths of the note being written", run = fn() = {
+        let held = heldOf(["README.md", "src/a.ern"]);
+        let text =
+            "# Changes\n\n"
+                <> "As `test/gone.ern` says.\n\n"
+                <> "## 0.2.0, 2026-11-07\n\n"
+                <> "- `src/new.ern`\n\n"
+                <> "## 0.1.0, 2026-11-02\n\n"
+                <> "- `src/old.ern`\n";
+        let unreleased = String.replace(text, "## 0.2.0, 2026-11-07", "## 0.2.0, unreleased");
+        let preamble = "CHANGES.md:3: `test/gone.ern` names nothing";
+        let written = "CHANGES.md:7: `src/new.ern` names nothing";
+        Test.equal(#(missingInChanges(text, Some("0.1.0"), held),
+                     missingInChanges(unreleased, Some("0.1.0"), held),
+                     missingInChanges(text, None, held),
+                     missingInChanges(text, Some("0.2.0"), held),
+                     missingInChanges("# Changes\n\n`src/b.ern`\n", Some("0.2.0"), held),
+                     missingIn("f.md", text, held)),
+                   #([preamble, written],
+                     [preamble, written],
+                     [preamble, written],
+                     [preamble],
+                     ["CHANGES.md:3: `src/b.ern` names nothing"],
+                     ["f.md:3: `test/gone.ern` names nothing",
+                      "f.md:7: `src/new.ern` names nothing",
+                      "f.md:11: `src/old.ern` names nothing"]))
+    })
+
+// A release section's heading names its version before its comma, trimmed,
+// an unreleased one as a dated one, and a heading with no comma names its
+// text.
+let readsAHeadingsVersion = Test.Case(name = "reads a release heading's version", run = fn() = {
+    Test.equal(List.map(["## 0.2.0, 2026-11-07", "## 0.3.0 ,x", "## 0.4.0", "## 0.5.0, unreleased"],
+                        headingVersion),
+               ["0.2.0", "0.3.0", "0.4.0", "0.5.0"])
+})
+
+// The plan, the findings, the logs and the proposals have no path checked,
+// and the log, in either form, and the proposals no paragraph measured and
+// no command read.
+let leavesPathsUnchecked =
+    Test.Case(name = "leaves the plan, the logs and the proposals", run = fn() = {
+        let files =
+            ["README.md",
+             "docs/plan.md",
+             "docs/findings.md",
+             "docs/log.md",
+             "docs/log/README.md",
+             "docs/log/2026-11-13.md",
+             "template/log.md",
+             "docs/proposals/cache/proposal.md",
+             "docs/logbook.md",
+             "docs/design.md"];
+        Test.equal(#(List.filter(files, namesTheTree), List.filter(files, isCurrent)),
+                   #(["README.md", "docs/logbook.md", "docs/design.md"],
+                     ["README.md",
+                      "docs/plan.md",
+                      "docs/findings.md",
+                      "template/log.md",
+                      "docs/logbook.md",
+                      "docs/design.md"]))
+    })
+
+// git's output is read at each NUL, a name past ASCII as written; where it
+// holds no name, the line for standard error says to add the files.
+let readsTracked = Test.Case(name = "reads the names git tracks", run = fn() = {
+    let names = String.toUtf8("README.md\u{0}docs/caf\u{e9}.md\u{0}");
+    Test.equal(#(trackedOf(names), trackedOf(String.toUtf8(""))),
+               #(Right(["README.md", "docs/caf\u{e9}.md"]),
+                 Left("docs: git tracks no file here; git add the repository's files first")))
+})
+
+// A file that is not UTF-8 is named in the line for standard error.
+let namesTheUndecoded = Test.Case(name = "names a file that is not UTF-8", run = fn() = {
+    let cut = Bytes.slice(String.toUtf8("caf\u{e9}"), 0, 4);
+    Test.equal(decoded("docs/latin1.md", cut), Left("docs: docs/latin1.md: not UTF-8"))
+})
+
+// A file whose lines end in a carriage return and a line feed is taken whole.
+let takesCrLf = Test.Case(name = "takes lines that end in CR LF", run = fn() = {
+    let text = "# Title\r\n\r\nA line.\r\n";
+    Test.equal(fileText("docs/crlf.md", String.toUtf8(text)), Right(text))
+})
+
+// A file holding a carriage return alone is named in the line for standard
+// error.
+let refusesLoneCr =
+    Test.Case(name = "refuses a line that ends in a carriage return alone", run = fn() = {
+        let bytes = String.toUtf8("# Title\r\nA line.\rAnother.\n");
+        Test.equal(fileText("docs/cr.md", bytes),
+                   Left("docs: docs/cr.md: a line ends in a carriage return alone; end it with a "
+                            <> "line feed"))
+    })
+
+// A citation is a "§n" after the word design in a comment, on its line or
+// the next, or after a citation and its comma, "§n.m" citing section n;
+// one after another word, one after a citation with no comma, one two lines
+// after the word, and a comment after code on its line, cite nothing. A
+// citation of no section is a line naming the module and the line.
+let findsCitations = Test.Case(name = "finds the design's citations", run = fn() = {
+    let text =
+        "// a rule (design §2) and the\n"
+            <> "    // design §3.1, §4: what the formatter writes\n"
+            <> "let value = 1 // design §9\n"
+            <> "/// as the design\n"
+            <> "/// §5, report §6, says\n"
+            <> "// design §2 §3\n"
+            <> "// as the design\n"
+            <> "//\n"
+            <> "// §4 two lines on\n";
+    Test.equal(#(List.map(citationsIn(commentWords(String.lines(text))),
+                          fn(citation) = #(citation.lineNumber, citation.section)),
+                 unknownIn("src/a.ern", String.lines(text), [2, 3, 4])),
+               #([#(1, 2), #(2, 3), #(2, 4), #(5, 5), #(6, 2)],
+                 ["src/a.ern:5: design §5 is no section of docs/design.md"]))
+})
+
+// A word cites the section of the ASCII digits right after its "§", whatever
+// follows them; a word with no digits there, or none at its start, cites
+// none.
+let readsCited = Test.Case(name = "reads the section a word cites", run = fn() = {
+    let words = ["§9", "§3.1,", "§12)", "§", "§x", "x§1", "", "§-1", "§\u{663}"];
+    Test.equal(List.map(words, cited),
+               [Some(9), Some(3), Some(12), None, None, None, None, None, None])
+})
+
+// A section is a heading "## n. Title"; an unnumbered heading, a deeper one
+// and one in fenced code are none.
+let readsSections = Test.Case(name = "reads the design's sections", run = fn() = {
+    let text =
+        "# Design\n\n"
+            <> "## 1. What it does\n\n"
+            <> "## Glossary\n\n"
+            <> "### 2. A part\n\n"
+            <> "```\n"
+            <> "## 3. Fenced\n"
+            <> "```\n\n"
+            <> "## 12. Windows\n";
+    Test.equal(sectionsOf(text), [1, 12])
+})
+
+// A "## n. Title" in a block quote of the design is no section.
+let readsNoQuotedSection = Test.Case(name = "reads no section in a block quote", run = fn() = {
+    Test.equal(sectionsOf("## 1. One\n\n> ## 2. Quoted\n"), [1])
+})
+
+// A test cites what its comment cites, the lines of "//" directly above its
+// let, whether the formatter split the let or not and whether the let is
+// exported or not; a doc block cites nothing a test names, nor does the
+// comment of a let that is no test, nor a comment a blank line parts from
+// its test.
+let findsTested = Test.Case(name = "finds the sections the tests cite", run = fn() = {
+    let text =
+        "// design §1, §2: one test.\n"
+            <> "let first = Test.Case(name = \"a\", =run)\n\n"
+            <> "// The formatter's split,\n"
+            <> "// design §3: a second.\n"
+            <> "let second =\n"
+            <> "    Test.Case(name = \"b\", =run)\n\n"
+            <> "/// design §4: a doc block.\n"
+            <> "let third = Test.Case(name = \"c\", =run)\n\n"
+            <> "// design §5: no test.\n"
+            <> "let value = 5\n\n"
+            <> "// design §6: exported.\n"
+            <> "export let fourth = Test.Case(name = \"d\", =run)\n\n"
+            <> "// design §7: a blank line below.\n\n"
+            <> "let fifth = Test.Case(name = \"e\", =run)\n";
+    Test.equal(testedIn(String.lines(text)), [1, 2, 3, 6])
+})
+
+// A comment line names no milestone, step or item of the plan with its
+// number, no finding by its name after the word, neither the plan's file
+// nor the findings', and no date, one form a line; a string, a comment
+// after code, a bare word, a name with no word before it, a date a time
+// follows, the epoch and a log entry's title are let through.
+let findsHistory = Test.Case(name = "finds the history a comment names", run = fn() = {
+    let refused =
+        "// as Milestone 2 had it\n"
+            <> "// the MVP 4 of it\n"
+            <> "    /// built in MVP4.\n"
+            <> "// (step 3) of it\n"
+            <> "// items 4 and more\n"
+            <> "// as finding C7 says\n"
+            <> "// the findings S-2 and more\n"
+            <> "// in `docs/plan.md`'s order\n"
+            <> "// the findings.md file\n"
+            <> "// written 2026-11-07.\n";
+    let allowed =
+        "let y = \"Milestone 2, 2026-11-07\" // step 3\n"
+            <> "// type Milestone = the plan, the stops and the legs\n"
+            <> "// at 2026-11-07T10:00:00Z, the MVPs 4, (A4), the reader now\n"
+            <> "/// since the epoch, 1970-01-01, the log's *Milestone 2, 2026-11-07*, as said\n"
+            <> "// feedback line 4, a review's E4, the plan item, steps ahead, myplan.md\n";
+    Test.equal(#(naming("m.ern", commentsOf(String.lines(refused)), "a comment", historyAt),
+                 naming("m.ern", commentsOf(String.lines(allowed)), "a comment", historyAt)),
+               #(["m.ern:1: a comment names a milestone",
+                  "m.ern:2: a comment names a milestone",
+                  "m.ern:3: a comment names a milestone",
+                  "m.ern:4: a comment names a step",
+                  "m.ern:5: a comment names an item",
+                  "m.ern:6: a comment names a finding",
+                  "m.ern:7: a comment names a finding",
+                  "m.ern:8: a comment names the plan's file",
+                  "m.ern:9: a comment names the findings' file",
+                  "m.ern:10: a comment names a date"],
+                 []))
+})
+
+// A line a user reads names no milestone, step or item of the plan with its
+// number, a space between or not; the bare word is let through.
+let findsSteps = Test.Case(name = "finds a step of the plan a user reads", run = fn() = {
+    let text =
+        "as Milestone 2 has it\n"
+            <> "built in MVP4.\n"
+            <> "the steps 3 and more\n"
+            <> "Item 2 of it\n"
+            <> "the milestones, an MVP, the MVPs 4, type Milestone = x\n"
+            <> "as MVP 4 has it\n";
+    Test.equal(naming("README.md", List.indexed(String.lines(text)), "the line", stepAt),
+               ["README.md:1: the line names a milestone",
+                "README.md:2: the line names a milestone",
+                "README.md:3: the line names a step",
+                "README.md:4: the line names an item",
+                "README.md:6: the line names a milestone"])
+})
+
+// A word is read without the punctuation around it, a backtick and a
+// quotation mark among it, and keeps what stands within it; a word of
+// punctuation alone is left empty.
+let baresWords = Test.Case(name = "reads a word without its punctuation", run = fn() = {
+    let words =
+        ["(step", "3)", "`docs/plan.md`'s", "\"quoted\".", "...", "", "a.b", "*Title*,", "[x]"];
+    Test.equal(List.map(words, bare),
+               ["step", "3", "docs/plan.md`'s", "quoted", "", "", "a.b", "Title", "[x]"])
+})
+
+// A finding's name is the whole word: one ASCII capital or two, a dash or
+// none, and ASCII digits.
+let readsFindingNames = Test.Case(name = "reads a finding's name", run = fn() = {
+    let names = ["C7", "S-2", "AB12", "AB-3"];
+    let others = ["ABC1", "A-", "A--1", "c7", "7", "C7x", "\u{c9}7", "C\u{663}", ""];
+    Test.equal(List.filter(names <> others, isFindingName), names)
+})
+
+// MVP joined to its number is "MVP" and an ASCII digit at the word's start.
+let readsJoinedMvp = Test.Case(name = "reads MVP joined to its number", run = fn() = {
+    let joined = ["MVP4", "MVP12"];
+    let others = ["MVP", "MVPs", "xMVP4", "mvp4", "MVP\u{663}", ""];
+    Test.equal(List.filter(joined <> others, isJoinedMvp), joined)
+})
+
+// A day is the whole word, four ASCII digits, two and two, joined by dashes,
+// a line feed after it among what makes it none; a date is a day of this
+// century.
+let readsDays = Test.Case(name = "reads a day and a date", run = fn() = {
+    let days = ["2026-11-12", "1970-01-01"];
+    let others = ["x2026-11-12", "2026-11-12x", "2026-11-1", "20261-11-12", "2026-11-12-13"];
+    let more = ["2026/11/12", "2026-1a-12", "2026-11-1\u{663}", "2026-11-12\n", ""];
+    Test.equal(#(List.filter(days <> others <> more, isDay),
+                 List.filter(days <> others <> more, isDate)),
+               #(days, ["2026-11-12"]))
+})
+
+// A module's comment line under src/ is read once, by the comments' check,
+// and its code by the check of what a user reads; a module under tools/ has
+// its comments read alone, and a document its every line.
+let readsACommentOnce = Test.Case(name = "reads a comment of a module once", run = fn() = {
+    let modules =
+        [#("src/a.ern", ["// Milestone 2 added this.", "let x = \"Milestone 3\""]),
+         #("tools/t.ern", ["// Milestone 2", "let x = \"Milestone 3\""])];
+    Test.equal(historyIn([#("README.md", ["as Milestone 4 has it"])], modules),
+               ["src/a.ern:1: a comment names a milestone",
+                "tools/t.ern:1: a comment names a milestone",
+                "src/a.ern:2: the line names a milestone",
+                "README.md:1: the line names a milestone"])
+})
+
+// A release's note holds a date in its heading alone, no log entry, by a
+// title after ";" or after "the log's", any case of "the", or by a file of
+// the log, log.md or a file under a directory log/, no finding by its name,
+// neither the plan's file nor the findings', and no reader of a review by
+// its kind, one form a line; the file's own paragraph is not read, nor a
+// heading, a date a time follows, a bare word, the plan, the log, a review,
+// a reader, a newcomer, a library's readers, the directory log/ itself, or a
+// file but the log's, CHANGELOG.md or one under catalog/.
+let findsNotes = Test.Case(name = "finds what a release's note leaves out", run = fn() = {
+    let text =
+        "# Changes\n\n"
+            <> "Each note; the plan, a review and its readers, 2026-11-07, finding C7.\n\n"
+            <> "## 0.2.0, 2026-11-07\n\n"
+            <> "The release a newcomer reads, the reader now.\n\n"
+            <> "- A change: §3; *A Log Entry*\n"
+            <> "- Done 2026-11-06, as the plan says.\n"
+            <> "- Read by the code reader of the Review: §4.\n"
+            <> "- As finding C7 found: §5.\n"
+            <> "- Ordered by `docs/plan.md`: §6.\n"
+            <> "- Named in docs/findings.md: §7.\n"
+            <> "- `Time.parse(\"2026-11-07T10:00:00Z\")`, the response readers, preview: §8.\n"
+            <> "- As the log's *Begun from the template* says: §9.\n"
+            <> "- The log's *An Entry* holds it: §10.\n"
+            <> "- As docs/log.md says, *Begun from the template*.\n"
+            <> "- In (log.md's) order: §11.\n"
+            <> "- A document reader found it.\n"
+            <> "- As the log has it, the log's order, a reader, a document, CHANGELOG.md, "
+            <> "docs/log/, catalog/notes.md: §12.\n"
+            <> "- In docs/log/2026-11-13.md: §13.\n"
+            <> "- As (log/README.md's) index has it: §14.\n";
+    Test.equal(naming(changes, notesIn(List.indexed(String.lines(text))), "the note", noteAt),
+               ["CHANGES.md:9: the note names a log entry",
+                "CHANGES.md:10: the note names a date outside its heading",
+                "CHANGES.md:11: the note names a reader",
+                "CHANGES.md:12: the note names a finding",
+                "CHANGES.md:13: the note names the plan's file",
+                "CHANGES.md:14: the note names the findings' file",
+                "CHANGES.md:16: the note names a log entry",
+                "CHANGES.md:17: the note names a log entry",
+                "CHANGES.md:18: the note names a log entry",
+                "CHANGES.md:19: the note names a log entry",
+                "CHANGES.md:20: the note names a reader",
+                "CHANGES.md:22: the note names a log entry",
+                "CHANGES.md:23: the note names a log entry"])
+})
+
+// A command in a code block gives its description after "#", and a line
+// indented under it begins with "#"; a "VAR=value" or a sudo before the
+// command is read past, a "\" runs the command on to the next line, and a
+// launcher with no word, a line outside a code block and an Ernest block are
+// not read as commands.
+let findsCommands = Test.Case(name = "finds a command's description not after #", run = fn() = {
+    let text =
+        "```\n"
+            <> "make test       the layout,\n"
+            <> "                then the documents\n"
+            <> "make            # builds\n"
+            <> "                # and more\n"
+            <> "sudo make install  into /usr/local\n"
+            <> "ERN=bin/ern make  builds\n"
+            <> "ern run a.erc \\\n"
+            <> "    --load-path build  # the path\n"
+            <> "bin/name\n"
+            <> "    what it is\n"
+            <> "```\n"
+            <> "make test       outside a block\n"
+            <> "```ernest\n"
+            <> "make  x\n"
+            <> "```\n";
+    Test.equal(bareDescriptionsIn("f.md", text),
+               ["f.md:2: a description beside a command does not begin with `#`",
+                "f.md:3: a line under a command does not begin with `#`",
+                "f.md:6: a description beside a command does not begin with `#`",
+                "f.md:7: a description beside a command does not begin with `#`"])
+})
+
+// Each code block's commands are read afresh: a command that ends in "\" at
+// a block's end runs on into no other block, nor does a line under a command
+// stand under it in the next block; a block of another language is read.
+let readsEachBlockAfresh = Test.Case(name = "reads each block's commands afresh", run = fn() = {
+    let text =
+        "```\n"
+            <> "make test \\\n"
+            <> "```\n\n"
+            <> "```\n"
+            <> "a  b\n"
+            <> "```\n\n"
+            <> "```\n"
+            <> "make\n"
+            <> "```\n\n"
+            <> "```\n"
+            <> "    what it is\n"
+            <> "```\n\n"
+            <> "```shell\n"
+            <> "make  z\n"
+            <> "```\n";
+    Test.equal(bareDescriptionsIn("f.md", text),
+               ["f.md:18: a description beside a command does not begin with `#`"])
+})
+
+let quotedSource : List(String) =
+    String.lines("// The counter.\n"
+                     <> "fn count(total : Int) : Int =\n"
+                     <> "    // one more\n"
+                     <> "    total + 1\n\n"
+                     <> "fn double(total : Int) : Int = {\n"
+                     <> "    let twice = total * 2;\n"
+                     <> "    twice\n"
+                     <> "}\n")
+
+let quotedNowhere : String = ": a part of an Ernest block stands in no tracked module"
+
+// A part of an Ernest block that stands in one of the modules holds.
+let holdsAQuotedPart = Test.Case(name = "holds a part quoted from a module", run = fn() = {
+    let text =
+        "# Name\n\n```ernest\nfn double(total : Int) : Int = {\n    let twice = total * 2;\n```\n";
+    Test.equal(unquoted("README.md", text, [["other"], quotedSource]), [])
+})
+
+// A part holds where it stands once the module's comment lines are taken
+// out, a comment between two of its lines in the module.
+let readsPastComments =
+    Test.Case(name = "holds a part the module's comments stand within", run = fn() = {
+        let text = "```ernest\nfn count(total : Int) : Int =\n    total + 1\n```\n";
+        Test.equal(unquoted("README.md", text, [quotedSource]), [])
+    })
+
+// A part holds where it stands in the module as written, comment lines and
+// all.
+let holdsQuotedComments =
+    Test.Case(name = "holds a part that quotes the module's comments", run = fn() = {
+        let text =
+            "```ernest\n"
+                <> "// The counter.\n"
+                <> "fn count(total : Int) : Int =\n"
+                <> "    // one more\n"
+                <> "    total + 1\n"
+                <> "```\n";
+        Test.equal(unquoted("README.md", text, [quotedSource]), [])
+    })
+
+// A part with a line changed is found at the line it begins on; a line is
+// compared whole, so one indented less, or cut short, is a change.
+let findsAChangedPart = Test.Case(name = "finds a part with a line changed", run = fn() = {
+    let text =
+        "intro\n\n"
+            <> "```ernest\n"
+            <> "fn count(total : Int) : Int =\n"
+            <> "    total + 2\n"
+            <> "```\n\n"
+            <> "```ernest\n"
+            <> "  let twice = total * 2;\n\n"
+            <> "fn count(total : Int)\n"
+            <> "```\n";
+    Test.equal(unquoted("README.md", text, [quotedSource]),
+               ["README.md:4\{quotedNowhere}",
+                "README.md:9\{quotedNowhere}",
+                "README.md:11\{quotedNowhere}"])
+})
+
+// A block's parts are its lines between blank lines, each held alone, so
+// only the part that stands nowhere is named.
+let findsOnlyThePart = Test.Case(name = "names only the part that stands nowhere", run = fn() = {
+    let text =
+        "```ernest\n"
+            <> "fn count(total : Int) : Int =\n"
+            <> "    total + 1\n\n"
+            <> "fn double(total : Int) : Int =\n"
+            <> "    total * 2\n"
+            <> "```\n";
+    Test.equal(unquoted("README.md", text, [quotedSource]), ["README.md:5\{quotedNowhere}"])
+})
+
+// Only an Ernest block is read: neither a bare code block, one of another
+// language, nor a line outside a code block.
+let readsOnlyErnest = Test.Case(name = "reads only an Ernest block", run = fn() = {
+    let text = "```\nfn nowhere() = 1\n```\n```erlang\nnowhere() -> 1.\n```\nfn nowhere() = 1\n";
+    Test.equal(unquoted("README.md", text, [quotedSource]), [])
+})
+
+// A part whose lines stand in the module, but with a line of code between
+// two of them there, is found.
+let findsLinesApart = Test.Case(name = "finds a part whose lines stand apart", run = fn() = {
+    let text = "```ernest\nfn double(total : Int) : Int = {\n    twice\n}\n```\n";
+    Test.equal(unquoted("README.md", text, [quotedSource]), ["README.md:2\{quotedNowhere}"])
+})
+
+// A file of the log holds 262,144 bytes at most: docs/log.md past them is
+// told to split by day, and a file under docs/log/ is named with its size.
+let holdsTheCeiling = Test.Case(name = "holds a file of the log to the ceiling", run = fn() = {
+    let split = "docs/log.md: 270000 bytes, past 262144: split the log by day under docs/log/";
+    Test.equal(#(oversized("docs/log.md", 262144),
+                 oversized("docs/log.md", 270000),
+                 oversized("docs/log/2026-11-13.md", 262145)),
+               #(None, Some(split), Some("docs/log/2026-11-13.md: 262145 bytes, past 262144")))
+})
+
+// The log is docs/log.md or the files under docs/log/, and git tracks one
+// form, not both.
+let holdsOneForm = Test.Case(name = "holds the log to one form", run = fn() = {
+    let names = ["docs/log.md", "docs/log/README.md", "docs/logbook.md", "log.md"];
+    Test.equal(#(List.filter(names, isLog),
+                 bothForms(names),
+                 bothForms(["docs/log.md", "docs/logbook.md"]),
+                 bothForms(["docs/log/README.md"])),
+               #(["docs/log.md", "docs/log/README.md"],
+                 ["docs: git tracks docs/log.md and docs/log/; the log is one or the other"],
+                 [],
+                 []))
+})
+
+let indexedDay : String = "# Decisions, 2026-11-12\n\n## First\n\n*2026-11-12.* The first.\n"
+
+// A split log whose files are named for their days, whose entries open with
+// their day, and whose index links each entry on its day's line, the days
+// newest first and a blank line apart, holds: a heading in fenced code and a
+// deeper one are no entry, a repeated heading is linked by its numbered
+// anchor, and the text above the index is not read.
+let holdsTheSplit = Test.Case(name = "holds a log split by day", run = fn() = {
+    let index =
+        "# Decisions\n\n"
+            <> "What stood above, `docs/design.md` and [a link](x.md#y).\n\n"
+            <> "## Index\n\n"
+            <> "**2026-11-13.** [Second](2026-11-13.md#second); [Second](2026-11-13.md#second-1); "
+            <> "[Third, *again*](2026-11-13.md#third-again)\n\n"
+            <> "**2026-11-12.** [First](2026-11-12.md#first)\n";
+    let day =
+        "# Decisions, 2026-11-13\n\n"
+            <> "## Second\n\n"
+            <> "*2026-11-13.* The second.\n\n"
+            <> "```\n"
+            <> "## Fenced\n"
+            <> "```\n\n"
+            <> "## Second\n\n"
+            <> "*2026-11-13.* Again.\n\n"
+            <> "### A part\n\n"
+            <> "## Third, *again*\n\n"
+            <> "*2026-11-13, decided 2026-11-20.* The third.\n";
+    let texts =
+        [#("docs/log/README.md", index),
+         #("docs/log/2026-11-13.md", day),
+         #("docs/log/2026-11-12.md", indexedDay)];
+    Test.equal(splitIn(List.map(texts, fn(#(file, _)) = file), texts), [])
+})
+
+// A file under docs/log/ named for no day, an entry that opens with no date
+// of its file's day or with nothing, an entry no link of its day's line
+// names, a link that names no entry of its line's day, a link that names an
+// entry an earlier link of its line named, a day as old as the one before it
+// or newer, and a line under the index that is no index line are each a line
+// naming the file and the line.
+let findsTheSplitBroken = Test.Case(name = "finds what a split log breaks", run = fn() = {
+    let index =
+        "# Decisions\n\n"
+            <> "## Index\n\n"
+            <> "**2026-11-12.** [First](2026-11-12.md#first); [Gone](2026-11-12.md#gone)\n\n"
+            <> "**2026-11-13.** [Second](2026-11-13.md#second); [Second](2026-11-13.md#second)\n\n"
+            <> "**2026-11-13.** [Third](2026-11-12.md#third)\n"
+            <> "Not an index line\n"
+            <> "**2026-11-11.** [First](2026-11-11.md#first) and more\n";
+    let later =
+        "# Decisions, 2026-11-13\n\n"
+            <> "## Second\n\n"
+            <> "*2026-11-12.* A day early.\n\n"
+            <> "## Third\n\n"
+            <> "*2026-11-13.* The third.\n";
+    let earlier = "\{indexedDay}\n## Last\n";
+    let under =
+        ["docs/log/README.md",
+         "docs/log/2026-11-13.md",
+         "docs/log/notes.md",
+         "docs/log/2026-11-12.md",
+         "docs/log/sub/2026-11-14.md",
+         "docs/log/2026-11-1.md"];
+    let texts =
+        [#("docs/log/README.md", index),
+         #("docs/log/2026-11-13.md", later),
+         #("docs/log/2026-11-12.md", earlier)];
+    let unread = ": the line is no index line, **YYYY-MM-DD.** [Title](YYYY-MM-DD.md#anchor); …";
+    let noEntry = " names no entry of ";
+    let twice = " stands twice on 2026-11-13's line";
+    Test.equal(splitIn(under, texts),
+               ["docs/log/notes.md: a day's file is named YYYY-MM-DD.md",
+                "docs/log/sub/2026-11-14.md: a day's file is named YYYY-MM-DD.md",
+                "docs/log/2026-11-1.md: a day's file is named YYYY-MM-DD.md",
+                "docs/log/2026-11-13.md:3: the entry opens with no *2026-11-13.*",
+                "docs/log/2026-11-12.md:7: the entry opens with no *2026-11-12.*",
+                "docs/log/2026-11-13.md:7: *Third* is not in the index on 2026-11-13's line",
+                "docs/log/2026-11-12.md:7: *Last* is not in the index on 2026-11-12's line",
+                "docs/log/README.md:5: [Gone](2026-11-12.md#gone)\{noEntry}2026-11-12.md",
+                "docs/log/README.md:7: [Second](2026-11-13.md#second)\{twice}",
+                "docs/log/README.md:9: [Third](2026-11-12.md#third)\{noEntry}2026-11-13.md",
+                "docs/log/README.md:7: the index's days stand newest first, each once",
+                "docs/log/README.md:9: the index's days stand newest first, each once",
+                "docs/log/README.md:10\{unread}",
+                "docs/log/README.md:11\{unread}"])
+})
+
+// Two days of the index on adjacent lines, with no blank line between, are a
+// line naming the second.
+let findsTheDaysAdjacent =
+    Test.Case(name = "finds an index's days on adjacent lines", run = fn() = {
+        let index =
+            "# Decisions\n\n"
+                <> "## Index\n\n"
+                <> "**2026-11-13.** [Second](2026-11-13.md#second)\n"
+                <> "**2026-11-12.** [First](2026-11-12.md#first)\n";
+        let day = "# Decisions, 2026-11-13\n\n## Second\n\n*2026-11-13.* The second.\n";
+        let texts =
+            [#("docs/log/README.md", index),
+             #("docs/log/2026-11-13.md", day),
+             #("docs/log/2026-11-12.md", indexedDay)];
+        Test.equal(splitIn(List.map(texts, fn(#(file, _)) = file), texts),
+                   ["docs/log/README.md:6: the index's days stand a blank line apart"])
+    })
+
+// Where docs/log/README.md is not tracked, or holds no heading "## Index",
+// one in fenced code aside, one line says so in place of the entries the
+// index lacks; where nothing is under docs/log/, nothing is held.
+let findsNoIndex = Test.Case(name = "finds a split log with no index", run = fn() = {
+    let fenced = "# Decisions\n\n```\n## Index\n```\n";
+    Test.equal(#(splitIn(["docs/log/2026-11-12.md"], [#("docs/log/2026-11-12.md", indexedDay)]),
+                 splitIn(["docs/log/README.md", "docs/log/2026-11-12.md"],
+                         [#("docs/log/README.md", fenced),
+                          #("docs/log/2026-11-12.md", indexedDay)]),
+                 splitIn([], [])),
+               #(["docs/log/README.md: no ## Index"], ["docs/log/README.md: no ## Index"], []))
+})
+
+// A heading in a block quote of a day's file is no entry and takes no
+// anchor, so the entry after it of the same title keeps its own.
+let readsNoQuotedEntry = Test.Case(name = "reads no entry in a block quote", run = fn() = {
+    let text = "# Decisions, 2026-11-12\n\n> ## First\n\n## First\n\n*2026-11-12.* The first.\n";
+    Test.equal(List.map(entriesOf(text),
+                        fn(entry) = #(entry.lineNumber, entry.title, entry.anchor)),
+               [#(5, "First", "first")])
+})
+
+// An anchor is GitHub's: the heading in lower case past ASCII too, every
+// character dropped but a letter, a combining mark, a digit of any script,
+// "_", "-" and a space, each space a hyphen, and a repeat numbered with the
+// first count after it that no heading took; every heading of a file
+// counts, its title among them.
+let writesAnchors = Test.Case(name = "writes a heading's anchor as GitHub does", run = fn() = {
+    let titles =
+        ["Decisions, 2026-11-13",
+         "ÉTÉ's *rule*: `a.b` (c)",
+         "A b",
+         "A b",
+         "a-b-1",
+         "A b",
+         "e\u{301}t\u{e9} ½ ٣ _x_"];
+    Test.equal(#(anchorsOf(titles),
+                 List.map(entriesOf("# Same\n\n## Same\n\n*x*\n"), fn(entry) = entry.anchor)),
+               #(["decisions-2026-11-13",
+                  "étés-rule-ab-c",
+                  "a-b",
+                  "a-b-1",
+                  "a-b-1-1",
+                  "a-b-2",
+                  "e\u{301}t\u{e9}--٣-_x_"],
+                 ["same-1"]))
+})
+
+// A heading is one to six "#" at the line's start and a space, its text
+// trimmed; seven, none, an indented one and one with no space are none.
+let readsHeadings = Test.Case(name = "reads a heading's level and text", run = fn() = {
+    let headings = ["# A", "###### Six  ", "## "];
+    let others = ["####### Seven", "#NoSpace", " # Indented", "##", "#\tTab", ""];
+    let read =
+        fn(line : String) =
+            Option.map(headingOf(3, line),
+                       fn(heading) = #(heading.lineNumber, heading.level, heading.text));
+    Test.equal(List.map(headings <> others, read),
+               [Some(#(3, 1, "A")), Some(#(3, 6, "Six")), Some(#(3, 2, ""))]
+                   <> List.map(others, fn(_) = None))
+})

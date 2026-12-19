@@ -1,0 +1,44 @@
+# Writing
+
+How to write a document that a person reads. `CLAUDE.md` says which documents are tight and which are plain. This file says how to make either one easy to read. It is the template's, as `CLAUDE.md` is.
+
+## The reader
+
+The reader is a programmer who knows Ernest from its guide, and not this program. Do not explain what the guide teaches. Do say what the program does that the reader could not guess.
+
+## Voice
+
+Write as Ernest's README is written, installed as `share/doc/ernest/README.md`: a claim, its evidence and its cost, then a pointer. No filler ("it is worth noting"), no hedging, no list of three for its rhythm, no em dash, and no word that only sounds good, such as "seamless", "powerful" or "robust".
+
+## Four kinds of document
+
+Each document does one job, and the job decides its voice.
+
+- **The README** shows what the program does and how it is built, tested and run: the task, the commands, and what to watch for.
+- **The module pages** state the rules, for a reader who looks one up.
+- **The design** states how the program is arranged, tight, as `CLAUDE.md`'s *Writing* says.
+- **The log** explains why.
+
+A sentence that belongs to another kind of document goes there, and a link points to it.
+
+## Sentences
+
+- **The actor is the subject and the action is the verb.** Write "the shell takes the lock", not "the taking of the lock by the shell".
+- **Old information comes first and new information last**, so that each sentence starts from the one before it.
+- **One idea to a sentence.** A sentence you write or rewrite is at most 35 words. A reason and its result are one idea, and so are a condition and what it limits: cut a long sentence elsewhere, or say the reason or the condition again in each part.
+- **A gloss alone is a definition.** A term explained in passing, or a list of examples, reads as the whole truth once it stands in a sentence of its own: check it against the section that owns it, or keep "such as".
+- **Name the thing again rather than point back to it**, by exactly what the pointer meant, no wider and no narrower. A pronoun for the subject of the sentence before stays. Avoid "the former", "the latter", "the last two" and "that of".
+- **One possessive to a phrase.** Write "the owner of the shell lock", not "the shell's lock's owner", and "a process of the operating system", not "one process of the operating system's".
+- **Keep the verb a verb.** Write "when the process exits", not "on the process's exit".
+- **Keep normal word order.** Write "it rewrites each long sentence", not "it says plainly each long sentence".
+
+## Pages
+
+- **A section opens with its point.** The details follow.
+- **A heading says what its section holds**, in words a reader would search for.
+- **In the README and an example's page, the code comes first** and the rule it shows comes after.
+- **Parallel items are a list, and a comparison is a table.**
+
+## Rereading
+
+After an edit, reread the whole paragraph as its reader would, not only the sentence that changed. A paragraph that grew one fact at a time reads well only if someone reads it again from the start.
