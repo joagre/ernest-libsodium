@@ -1,0 +1,335 @@
+/// IP address encryption, libsodium's `crypto_ipcrypt`, in its extended
+/// non-deterministic variant, ipcrypt-ndx: an IP address encrypted to 32
+/// bytes under a secret key and a tweak drawn at random.
+///
+/// Use it where a log, or data shared with others, keeps addresses that their
+/// readers should not see or compare. A holder of the key decrypts each
+/// address back.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **What shows.** `encrypt` draws a tweak of 16 bytes at each call, so one
+/// address encrypts to other bytes each time, and a reader learns only that
+/// each holds an address. The tweak travels in the clear, as the first 16 of
+/// the 32 bytes.
+///
+/// **Addresses under one key.** Two tweaks drawn at random repeat by chance
+/// once a key has encrypted about 2^64 addresses, which no program reaches.
+/// Under one tweak, equal addresses encrypt to equal bytes.
+/// `Libsodium.IpCrypt.NonDeterministic` encrypts to 24 bytes, under a tweak
+/// of 8 bytes that repeats after about 2^32 addresses.
+///
+/// **Addresses read.** `encrypt` reads an address as `Tcp.ipAddress` reads
+/// one: an IPv4 address written as four decimal numbers, and an IPv6 address
+/// in any of its forms. An IPv4 address stands for its IPv4-mapped IPv6
+/// address, `::ffff:` and its four numbers. A text that `Tcp.ipAddress`
+/// refuses answers `None`, such as a host's name, `192.0.2.07` with its
+/// leading zero, or `fe80::1%eth0` with its zone.
+///
+/// **Addresses written.** `decrypt` answers an address as libsodium writes
+/// one. An IPv4-mapped address is written as an IPv4 address, `192.0.2.1`.
+/// Any other is written as an IPv6 address in lower case, its longest run of
+/// zero groups as `::`, as RFC 5952 asks. An IPv4 address held in another
+/// form comes back in hexadecimal, `::1.2.3.4` as `::102:304`.
+///
+/// **Another key passes unseen.** The encryption authenticates nothing. Any
+/// 32 bytes decrypt to an address, so `decrypt` under another key, or of bytes
+/// that were changed, answers another address, and nothing tells it from the
+/// right one.
+///
+/// **Keys.** A `Key` is an abstract type, made only by `randomKey`, and from
+/// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` has
+/// no equality, and `Io.show` writes it as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// The address of a log line encrypted, and decrypted back:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.IpCrypt.ExtendedNonDeterministic.randomKey();
+///     Option.andThen(Libsodium.IpCrypt.ExtendedNonDeterministic.encrypt("192.0.2.1", key),
+///                    fn(ciphertext) =
+///                        Libsodium.IpCrypt.ExtendedNonDeterministic.decrypt(ciphertext, key))
+/// }
+/// // => Some("192.0.2.1")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`
+/// and `Libsodium.IpCrypt.PrefixPreserving`, the other variants.
+///
+/// since 0.1.0
+
+/// A secret key, which encrypts and decrypts addresses. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.IpCrypt.ExtendedNonDeterministic.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// The size of a key in bytes, 32.
+export let keySize : Int = 32
+
+/// The size of an encrypted address in bytes, 32: the tweak's 16 and the
+/// encrypted address's 16.
+export let ciphertextSize : Int = 32
+
+/// A key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_ipcrypt:ndx_keygen/0"
+
+/// The address encrypted under the key and a tweak drawn at random,
+/// `ciphertextSize` bytes, other bytes at each call. A text that is no address
+/// answers `None`.
+///
+/// ### Examples
+///
+/// One address encrypted twice, and a host's name:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.IpCrypt.ExtendedNonDeterministic.randomKey();
+///     let ciphertext = Libsodium.IpCrypt.ExtendedNonDeterministic.encrypt("192.0.2.1", key);
+///     #(ciphertext == Libsodium.IpCrypt.ExtendedNonDeterministic.encrypt("192.0.2.1", key),
+///       Option.map(ciphertext, Bytes.size),
+///       Libsodium.IpCrypt.ExtendedNonDeterministic.encrypt("localhost", key))
+/// }
+/// // => #(false, Some(32), None)
+/// ```
+export fn encrypt(address : String, Key(keyBytes) as key : Key) : Option(Bytes) =
+    Option.map(addressBytes(address), fn(bytes) = rawEncrypt(bytes, keyBytes))
+
+foreign fn rawEncrypt(addressBytes : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_ipcrypt:ndx_encrypt/2"
+
+// The 16 bytes of the address a text writes, read as Tcp.ipAddress reads
+// one, an IPv4 address's 4 as its IPv4-mapped address, ::ffff: and the 4.
+fn addressBytes(address : String) : Option(Bytes) =
+    Option.map(Tcp.ipAddress(address),
+               fn(bytes) =
+                   if Bytes.size(bytes) == 4 then <<0:size(80), 255, 255, bytes:bytes>> else bytes)
+
+/// The address that a ciphertext holds, decrypted under the key, as libsodium
+/// writes an address. Bytes that are not `ciphertextSize` long answer `None`.
+/// Any others decrypt to an address, under another key too.
+///
+/// ### Examples
+///
+/// Bytes of the size decrypt to an address, and bytes of another size to
+/// none:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.IpCrypt.ExtendedNonDeterministic.randomKey();
+///     #(Option.isSome(Libsodium.IpCrypt.ExtendedNonDeterministic.decrypt(Bytes.repeat(<<0>>, 32),
+///                                                                        key)),
+///       Libsodium.IpCrypt.ExtendedNonDeterministic.decrypt(Bytes.repeat(<<0>>, 31), key))
+/// }
+/// // => #(true, None)
+/// ```
+export fn decrypt(ciphertext : Bytes, Key(keyBytes) as key : Key) : Option(String) =
+    if Bytes.size(ciphertext) == ciphertextSize then
+        Some(rawBin2ip(rawDecrypt(ciphertext, keyBytes)))
+    else
+        None
+
+foreign fn rawDecrypt(ciphertext : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_ipcrypt:ndx_decrypt/2"
+
+// The address that 16 bytes hold, as libsodium's sodium_bin2ip writes it,
+// which fails for no 16 bytes: the binding gives it room for 45 characters,
+// and an address takes 39 at most.
+foreign fn rawBin2ip(addressBytes : Bytes) : String =
+    "libsodium_utils:bin2ip/1"
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let key = Libsodium.IpCrypt.ExtendedNonDeterministic.keyFromBytes(bytes);
+///     #(Option.map(key, Libsodium.IpCrypt.ExtendedNonDeterministic.keyToBytes) == Some(bytes),
+///       Libsodium.IpCrypt.ExtendedNonDeterministic.keyFromBytes(<<9>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as libsodium writes them.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The texts that are no address: a host's name, a leading zero, a zone and
+// the empty text.
+let notAddresses : List(String) = ["localhost", "192.0.2.07", "fe80::1%eth0", ""]
+
+// The address encrypted under the key and decrypted back.
+fn roundTrip(address : String, key : Key) : Option(String) =
+    Option.andThen(encrypt(address, key), fn(ciphertext) = decrypt(ciphertext, key))
+
+// design §16: an IPv4 address and an IPv6 address encrypt and decrypt back,
+// the IPv4 one written as IPv4, the IPv6 one in lower case with its zeros as
+// ::, an IPv4-mapped one as IPv4, and an IPv4-compatible one in hexadecimal.
+let encryptDecrypts =
+    Test.Case(name = "an IPv4 and an IPv6 address encrypt and decrypt back", run = fn() = {
+        let key = randomKey();
+        Test.equal([roundTrip("192.0.2.1", key),
+                    roundTrip("2001:db8::1", key),
+                    roundTrip("2001:0DB8:0:0:0:0:0:1", key),
+                    roundTrip("::ffff:192.0.2.1", key),
+                    roundTrip("::1.2.3.4", key)],
+                   [Some("192.0.2.1"),
+                    Some("2001:db8::1"),
+                    Some("2001:db8::1"),
+                    Some("192.0.2.1"),
+                    Some("::102:304")])
+    })
+
+// design §16: one address under one key encrypts to other bytes at each call,
+// ciphertextSize long, each of which decrypts back.
+let encryptIsNotDeterministic =
+    Test.Case(name = "encrypt answers other bytes at each call", run = fn() = {
+        let key = randomKey();
+        let first = encrypt("192.0.2.1", key);
+        let second = encrypt("192.0.2.1", key);
+        Test.equal(#(first == second,
+                     Option.map(first, Bytes.size),
+                     Option.andThen(first, fn(ciphertext) = decrypt(ciphertext, key)),
+                     Option.andThen(second, fn(ciphertext) = decrypt(ciphertext, key))),
+                   #(false, Some(ciphertextSize), Some("192.0.2.1"), Some("192.0.2.1")))
+    })
+
+// design §16: encrypt answers None for a text that is no address, a host's
+// name, 192.0.2.07, fe80::1%eth0 and the empty text, and decrypt for bytes
+// that are not ciphertextSize long, one shorter, one longer and none.
+let notAddressesRefused =
+    Test.Case(name = "encrypt and decrypt answer None for what is no address", run = fn() = {
+        let key = randomKey();
+        let ciphertext = Option.withDefault(encrypt("192.0.2.1", key), <<>>);
+        Test.equal(#(List.map(notAddresses, fn(text) = encrypt(text, key)),
+                     [decrypt(Bytes.slice(ciphertext, 0, ciphertextSize - 1), key),
+                      decrypt(<<ciphertext:bytes, 0>>, key),
+                      decrypt(<<>>, key)]),
+                   #([None, None, None, None], [None, None, None]))
+    })
+
+// design §16: a decryption under another key answers another address, and
+// so do bytes of the size that no encryption made, which nothing detects.
+let otherKeyUnseen =
+    Test.Case(name = "decrypt under another key answers another address", run = fn() = {
+        let key = randomKey();
+        let decrypted =
+            Option.andThen(encrypt("192.0.2.1", key),
+                           fn(ciphertext) = decrypt(ciphertext, randomKey()));
+        Test.equal(#(Option.isSome(decrypted),
+                     decrypted == Some("192.0.2.1"),
+                     Option.isSome(decrypt(Bytes.repeat(<<0>>, ciphertextSize), key))),
+                   #(true, false, true))
+    })
+
+// The bytes that a vector's hexadecimal writes.
+fn vectorBytes(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector is written in hexadecimal")
+    }
+
+// Under a vector's key and tweak, the address encrypted by the binding's form
+// that takes the tweak, in hexadecimal as the vectors write it, and the
+// vector's ciphertext decrypted.
+fn vectorOf(keyHex : String,
+            tweakHex : String,
+            address : String,
+            ciphertextHex : String) : #(Option(String), Option(String)) = {
+    let keyBytes = vectorBytes(keyHex);
+    #(Option.map(addressBytes(address),
+                 fn(bytes) =
+                     Bytes.toHex(rawEncryptWithTweak(bytes, vectorBytes(tweakHex), keyBytes))),
+      Option.andThen(keyFromBytes(keyBytes), fn(key) = decrypt(vectorBytes(ciphertextHex), key)))
+}
+
+foreign fn rawEncryptWithTweak(addressBytes : Bytes, tweak : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_ipcrypt:ndx_encrypt/3"
+
+// design §16: the extended non-deterministic vectors of the ipcrypt
+// specification, which libsodium's own tests hold, encrypt under their tweak
+// through the binding, and decrypt back.
+let specificationVectors = Test.Case(name = "the vectors of ipcrypt-ndx", run = fn() = {
+    Test.equal([vectorOf("0123456789abcdeffedcba98765432101032547698badcfeefcdab8967452301",
+                         "21bd1834bc088cd2b4ecbe30b70898d7",
+                         "0.0.0.0",
+                         "21bd1834bc088cd2b4ecbe30b70898d782db0d4125fdace61db35b8339f20ee5"),
+                vectorOf("1032547698badcfeefcdab89674523010123456789abcdeffedcba9876543210",
+                         "08e0c289bff23b7cb4ecbe30b70898d7",
+                         "192.0.2.1",
+                         "08e0c289bff23b7cb4ecbe30b70898d7766a533392a69edf1ad0d3ce362ba98a"),
+                vectorOf("2b7e151628aed2a6abf7158809cf4f3c3c4fcf098815f7aba6d2ae2816157e2b",
+                         "21bd1834bc088cd2b4ecbe30b70898d7",
+                         "2001:db8::1",
+                         "21bd1834bc088cd2b4ecbe30b70898d76089c7e05ae30c2d10ca149870a263e4")],
+               [#(Some("21bd1834bc088cd2b4ecbe30b70898d782db0d4125fdace61db35b8339f20ee5"),
+                  Some("0.0.0.0")),
+                #(Some("08e0c289bff23b7cb4ecbe30b70898d7766a533392a69edf1ad0d3ce362ba98a"),
+                  Some("192.0.2.1")),
+                #(Some("21bd1834bc088cd2b4ecbe30b70898d76089c7e05ae30c2d10ca149870a263e4"),
+                  Some("2001:db8::1"))])
+})
+
+// design §4, §16: two keys drawn at random differ, each keySize bytes, and
+// keyFromBytes checks the length alone, its conversion back answering the
+// bytes it took.
+let keysConvert =
+    Test.Case(name = "random keys differ, and keyFromBytes refuses a wrong length", run = fn() = {
+        let keyBytes = keyToBytes(randomKey());
+        let zeros = Bytes.repeat(<<0>>, keySize);
+        Test.equal(#(keyBytes == keyToBytes(randomKey()),
+                     Bytes.size(keyBytes),
+                     Option.map(keyFromBytes(keyBytes), keyToBytes),
+                     Option.map(keyFromBytes(zeros), keyToBytes),
+                     Option.map(keyFromBytes(Bytes.slice(keyBytes, 0, keySize - 1)), keyToBytes),
+                     Option.map(keyFromBytes(<<keyBytes:bytes, 0>>), keyToBytes)),
+                   #(false, keySize, Some(keyBytes), Some(zeros), None, None))
+    })
+
+// design §16: each size is the binding's own, and an address is read to the
+// binding's size, an IPv4 one and an IPv6 one, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal(#(keySize,
+                 ciphertextSize,
+                 Option.map(addressBytes("192.0.2.1"), Bytes.size),
+                 Option.map(addressBytes("2001:db8::1"), Bytes.size)),
+               #(bindingKeySize(),
+                 bindingCiphertextSize(),
+                 Some(bindingAddressSize()),
+                 Some(bindingAddressSize())))
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_ipcrypt:ndx_keybytes/0"
+
+foreign fn bindingCiphertextSize() : Int =
+    "libsodium_crypto_ipcrypt:ndx_outputbytes/0"
+
+foreign fn bindingAddressSize() : Int =
+    "libsodium_crypto_ipcrypt:ndx_inputbytes/0"

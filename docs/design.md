@@ -4,7 +4,7 @@ How the program is arranged, stated as rules: its processes and what each owns, 
 
 ## 1. What the library does
 
-Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. A page whose functions share one shape binds a module for each, named for its function, as HMAC-SHA-2's binds `HmacSha256`, `HmacSha512` and `HmacSha512256`. It holds no C of its own.
+Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. A page whose functions share one shape binds a module for each, named for its function, as HMAC-SHA-2's binds `HmacSha256`, `HmacSha512` and `HmacSha512256`. The page of IP address encryption binds a module for each of its variants, under `Libsodium.IpCrypt`. It holds no C of its own.
 
 ## 2. The binding and its NIF
 
@@ -132,6 +132,14 @@ Six modules bind libsodium's AEAD constructions, a page each, all of one shape. 
 `randomKey()` answers a key drawn at random. `authenticate(message, key)` answers the message's MAC under the key, the same at every call. `verifies(mac, message, key)` answers whether the MAC is the message's under the key, in constant time, and `false` for a MAC that is not `macSize` bytes. A key serves authentication alone, which the module's page states and nothing checks. `keyFromBytes` checks the length alone.
 
 `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256` bind the page of HMAC-SHA-2, a module for each function. Each has the types `Key` and `Parts` and the size `macSize`, 32, 64 and 32, and `Authentication`'s `randomKey`, `authenticate` and `verifies`. `HmacSha512256`'s MAC is HMAC-SHA-512's first 32 bytes, as libsodium's is, and not HMAC over SHA-512/256. A key is any bytes: `keyFromBytes` answers a key for bytes of every length, and `randomKey()` draws 32. `startParts(key)` answers a message of no parts under the key, and `addPart(parts, part)` the message with one more part. No function changes the parts it takes. `authenticateParts` and `verifiesParts(mac, parts)` authenticate and verify the whole, wherever it was split, as `authenticate` and `verifies` do. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
+
+## 16. IP address encryption
+
+`Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`, `Libsodium.IpCrypt.ExtendedNonDeterministic` and `Libsodium.IpCrypt.PrefixPreserving` bind libsodium's IP address encryption, `crypto_ipcrypt`, a module for each variant. Each has the type `Key` and the size `keySize`, 16, 16, 32 and 32. `NonDeterministic` and `ExtendedNonDeterministic` have `ciphertextSize` too, 24 and 32.
+
+An address is a text that `Tcp.ipAddress` reads, an IPv4 address standing for its IPv4-mapped IPv6 address. `encrypt(address, key)` answers `None` for a text that is no address. `Deterministic` encrypts an address to an address, the same at every call, an IPv4 address among them to an IPv6 address. `PrefixPreserving` encrypts an IPv4 address to an IPv4 address and an IPv6 address to an IPv6 address, the same at every call, and two addresses of one family to two that share as long a prefix as they do. `NonDeterministic` and `ExtendedNonDeterministic` encrypt an address to `ciphertextSize` bytes under a tweak libsodium draws, another at each call.
+
+`decrypt` answers the address as libsodium writes one, an IPv4-mapped address in dotted IPv4 and an IPv6 address as RFC 5952 writes it, and `None` for a text that is no address or bytes that are not `ciphertextSize` long. A decryption under another key answers another address, which nothing detects. `randomKey()` answers a key drawn at random, and `keyFromBytes` checks the length alone.
 
 ## Glossary
 

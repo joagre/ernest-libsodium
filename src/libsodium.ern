@@ -19,7 +19,11 @@
 ///   `Libsodium.ChaCha20Poly1305`;
 /// - secret-key authentication, `Libsodium.Authentication`;
 /// - HMAC-SHA-2, a module for each function: `Libsodium.HmacSha256`,
-///   `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`.
+///   `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`;
+/// - IP address encryption, a module for each variant:
+///   `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
+///   `Libsodium.IpCrypt.ExtendedNonDeterministic` and
+///   `Libsodium.IpCrypt.PrefixPreserving`.
 ///
 /// The page that converts Ed25519 keys to X25519 keys is bound in
 /// `Libsodium.Box`, the module of the keys it makes.
@@ -59,7 +63,10 @@
 /// `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
 /// `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf`,
 /// `Libsodium.ChaCha20Poly1305`, `Libsodium.Authentication`,
-/// `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`.
+/// `Libsodium.HmacSha256`, `Libsodium.HmacSha512`, `Libsodium.HmacSha512256`,
+/// `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
+/// `Libsodium.IpCrypt.ExtendedNonDeterministic` and
+/// `Libsodium.IpCrypt.PrefixPreserving`.
 ///
 /// since 0.1.0
 
