@@ -17,4 +17,6 @@ What each document of this repository is. [`README.md`](../README.md) says what 
 - **`findings.md`**, while a review's findings are open: the findings, a line each.
 - **[`CLAUDE.md`](../CLAUDE.md)**: the working rules.
 - **[`SECURITY.md`](../SECURITY.md)**: where a security hole is reported.
+- **[`THIRD_PARTY_LICENSES`](../THIRD_PARTY_LICENSES)**: the code this library stands on that is not its own, each part with its license and notice.
+- **[`ACKNOWLEDGMENTS.md`](../ACKNOWLEDGMENTS.md)**: the people this library stands on, by name alone.
 - **[`assets/README.md`](../assets/README.md)**: what each picture is.

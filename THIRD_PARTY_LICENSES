@@ -1,6 +1,6 @@
 # Third-party licenses
 
-The code this library stands on that is not its own, each with its license, as the release archive carries it: the archive's `ebin/` holds the binding compiled from the submodule `erl/libsodium`, which `make lib` builds, and its `priv/` the binding's NIF, `libsodium_nif.so`, with libsodium compiled in.
+The code this library stands on that is not its own, each with its license, as the release archive carries it: the archive's `ebin/` holds the binding compiled from the submodule `erl/libsodium`, which `make lib` builds, and its `priv/` the binding's NIF, `libsodium_nif.so`, with libsodium compiled in. libsodium is built whole, so every part named below is in the NIF.
 
 ## The binding
 
@@ -31,6 +31,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+The binding's `c_src/nif/core/xnif_trace.c` and `xnif_trace.h`, which the NIF compiles in, are under the MIT license above, with this notice:
+
+```
+Copyright (c) Meta Platforms, Inc. and affiliates.
+Copyright (c) WhatsApp LLC
+```
+
 ## libsodium
 
 https://libsodium.org, the cryptography library, under the ISC license:
@@ -54,4 +61,160 @@ https://libsodium.org, the cryptography library, under the ISC license:
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
+```
+
+Parts of libsodium carry terms of their own, as their files state, and the NIF compiles them in with the rest. The paths are under libsodium's `src/libsodium/`.
+
+### SHA-256, SHA-512 and PBKDF2-SHA256
+
+`crypto_hash/sha256/cp`, `crypto_hash/sha512/cp` and `crypto_pwhash/scryptsalsa208sha256/pbkdf2-sha256`, under the two-clause BSD license:
+
+```
+Copyright 2005,2007,2009 Colin Percival
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+```
+
+### scrypt
+
+`crypto_pwhash/scryptsalsa208sha256`, under the two-clause BSD license, as `sse/pwhash_scryptsalsa208sha256_sse.c` states it. `crypto_scrypt.h` and `nosse/pwhash_scryptsalsa208sha256_nosse.c` state it with `Copyright 2013 Alexander Peslyak`:
+
+```
+Copyright 2009 Colin Percival
+Copyright 2012,2013 Alexander Peslyak
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+This file was originally written by Colin Percival as part of the Tarsnap
+online backup system.
+```
+
+`crypto_scrypt-common.c` and `scrypt_platform.c`, under these terms:
+
+```
+Copyright 2013 Alexander Peslyak
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+```
+
+### Argon2
+
+`crypto_pwhash/argon2`, dedicated to the public domain under CC0 1.0, as `argon2.c` states it:
+
+```
+Argon2 source code package
+
+Written by Daniel Dinu and Dmitry Khovratovich, 2015
+
+This work is licensed under a Creative Commons CC0 1.0 License/Waiver.
+
+You should have received a copy of the CC0 Public Domain Dedication along
+with
+this software. If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+```
+
+`argon2-encoding.c` states it so:
+
+```
+Example code for a decoder and encoder of "hash strings", with Argon2
+parameters.
+
+The code was originally written by Thomas Pornin <pornin@bolet.org>,
+to whom comments and remarks may be sent. It is released under what
+should amount to Public Domain or its closest equivalent; the
+following mantra is supposed to incarnate that fact with all the
+proper legal rituals:
+
+---------------------------------------------------------------------
+This file is provided under the terms of Creative Commons CC0 1.0
+Public Domain Dedication. To the extent possible under law, the
+author (Thomas Pornin) has waived all copyright and related or
+neighboring rights to this file. This work is published from: Canada.
+---------------------------------------------------------------------
+
+Copyright (c) 2015 Thomas Pornin
+```
+
+### BLAKE2b
+
+`crypto_generichash/blake2b/ref`, dedicated to the public domain under CC0 1.0, as `blake2b-ref.c` states it:
+
+```
+BLAKE2 reference source code package - C implementations
+
+Written in 2012 by Samuel Neves <sneves@dei.uc.pt>
+
+To the extent possible under law, the author(s) have dedicated all copyright
+and related and neighboring rights to this software to the public domain
+worldwide. This software is distributed without any warranty.
+
+You should have received a copy of the CC0 Public Domain Dedication along
+with
+this software. If not, see
+<http://creativecommons.org/publicdomain/zero/1.0/>.
+```
+
+### Salsa20, HSalsa20 and ChaCha20
+
+`crypto_stream/salsa20/ref`, `crypto_stream/salsa2012/ref`, `crypto_stream/salsa208/ref`, `crypto_core/hsalsa20/ref2` and `crypto_stream/chacha20/ref`, in the public domain, as each file states. `salsa20_ref.c` states it so:
+
+```
+version 20140420
+D. J. Bernstein
+Public domain.
 ```

@@ -46,4 +46,4 @@ The tests live in the modules they test, which `make test` runs. `test/`, where 
 
 ## License
 
-Libsodium is released under the Zero-Clause BSD license, 0BSD, the terms in [`LICENSE`](LICENSE). libsodium is under the ISC license and the binding under the MIT license, both carried with their notices in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES).
+Libsodium is released under the Zero-Clause BSD license, 0BSD, the terms in [`LICENSE`](LICENSE). libsodium is under the ISC license, some of its parts under the two-clause BSD license or dedicated to the public domain, and the binding under the MIT license, all carried with their notices in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). [`ACKNOWLEDGMENTS.md`](ACKNOWLEDGMENTS.md) names the people the library stands on.
