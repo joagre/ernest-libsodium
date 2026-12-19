@@ -1,6 +1,6 @@
 # Random data
 
-Status: drafted on 2026-12-19, for milestone 2's last item, its four decisions open. Once they are decided, the module enters `design.md` as its own section, with its tests, and `Box`, `SecretBox` and `PasswordHash` draw through it.
+Status: drafted on 2026-12-19, for milestone 2's last item, and its four decisions taken as recommended with the user the same day. Once they are decided, the module enters `design.md` as its own section, with its tests, and `Box`, `SecretBox` and `PasswordHash` draw through it.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, named for its functions' prefix and spelled out, and a constant is a size.
 

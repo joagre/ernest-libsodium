@@ -12,7 +12,7 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 2: what a program reaches for first
 
-1. **Random data**: `libsodium_randombytes`. `Box`, `SecretBox` and `PasswordHash` each declare their own draw of random bytes until it is built, and then draw through it.
+1. **Random data**: `libsodium_randombytes` as `Libsodium.RandomBytes`, as [`proposals/random_bytes/`](proposals/random_bytes/README.md) decides. `Box`, `SecretBox` and `PasswordHash` then draw through it, and their own draws of random bytes go.
 
 ## Milestone 3: public-key cryptography
 
