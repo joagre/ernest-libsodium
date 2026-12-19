@@ -1,6 +1,6 @@
 # AEAD
 
-Status: drafted on 2026-12-19, for milestone 4's second item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-19, and its five decisions taken as recommended with the user the same day, for milestone 4's second item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, a key and a nonce are abstract types of their module, a constant is a size, the verbs are `seal` and `open`, and both modes are bound, the combined one under the plain name. Encrypted streams' fifth decision, that additional data is always an argument, holds here too.
 

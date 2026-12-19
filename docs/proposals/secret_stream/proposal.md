@@ -1,6 +1,6 @@
 # Encrypted streams
 
-Status: drafted on 2026-12-19, for milestone 4's first item. With its decisions taken, the module enters `design.md` as its own section, with its tests.
+Status: drafted on 2026-12-19, and its seven decisions taken as recommended with the user the same day, for milestone 4's first item. With its decisions taken, the module enters `design.md` as its own section, with its tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, a key is an abstract type of its module, a constant is a size, and the verbs are `seal` and `open`.
 

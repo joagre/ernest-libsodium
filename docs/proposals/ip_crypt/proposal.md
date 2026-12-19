@@ -1,6 +1,6 @@
 # IP address encryption
 
-Status: drafted on 2026-12-19, for milestone 4's fourth item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-19, and its four decisions taken as recommended with the user the same day, for milestone 4's fourth item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a key is an abstract type of its module, and a constant is a size.
 

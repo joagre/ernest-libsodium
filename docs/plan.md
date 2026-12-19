@@ -12,10 +12,10 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 4: secret-key cryptography
 
-1. **Encrypted streams**: `libsodium_crypto_secretstream_xchacha20poly1305`.
-2. **AEAD**: `libsodium_crypto_aead_xchacha20poly1305`, `libsodium_crypto_aead_chacha20poly1305`, original and IETF, `libsodium_crypto_aead_aes256gcm`, `libsodium_crypto_aead_aegis128l` and `libsodium_crypto_aead_aegis256`.
-3. **Authentication**: `libsodium_crypto_auth`, `libsodium_crypto_auth_hmacsha256`, `libsodium_crypto_auth_hmacsha512` and `libsodium_crypto_auth_hmacsha512256`.
-4. **IP address encryption**: `libsodium_crypto_ipcrypt`.
+1. **Encrypted streams**: `libsodium_crypto_secretstream_xchacha20poly1305` as `Libsodium.SecretStream`, as [`proposals/secret_stream/`](proposals/secret_stream/README.md) decides.
+2. **AEAD**: the six constructions, a module each, from `Libsodium.XChaCha20Poly1305` to `Libsodium.ChaCha20Poly1305`, as [`proposals/aead/`](proposals/aead/README.md) decides.
+3. **Authentication**: `libsodium_crypto_auth` as `Libsodium.Authentication`, and HMAC-SHA-2 as `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`, as [`proposals/authentication/`](proposals/authentication/README.md) decides.
+4. **IP address encryption**: `libsodium_crypto_ipcrypt` as the four modules under `Libsodium.IpCrypt`, as [`proposals/ip_crypt/`](proposals/ip_crypt/README.md) decides.
 
 ## Milestone 5: hashing and key derivation
 

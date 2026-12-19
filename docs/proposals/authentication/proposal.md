@@ -1,6 +1,6 @@
 # Authentication
 
-Status: drafted on 2026-12-19, for milestone 4's third item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-19, and its five decisions taken as recommended with the user the same day, for milestone 4's third item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, a key is an abstract type of its module, a constant is a size, a yes-or-no reads as the question, `verifies`, and a message given a piece at a time is `Parts`, as signatures bind it.
 
