@@ -4,4 +4,4 @@ What each file here is, and which is current.
 
 | File | What it is | Status |
 |---|---|---|
-| [`proposal.md`](proposal.md) | why the package binds the whole of libsodium, the binding it stands on and why that one, the order of the work, and what is open | current; begun in Ernest's repository on 2026-12-18 and moved here on 2026-12-19; its scope and order decided with the user on 2026-12-19, the type of a key and the NIF open |
+| [`proposal.md`](proposal.md) | why the package binds the whole of libsodium, the binding it stands on and why that one, the order of the work, and what is open | current; begun in Ernest's repository on 2026-12-18 and moved here on 2026-12-19; its scope, its order and the NIF decided with the user on 2026-12-19, the type of a key open |

@@ -19,6 +19,9 @@
 /// as `foreign function libsodium_version:version_string/0 raised error:undef`.
 /// The host writes on standard error why the NIF did not load.
 ///
+/// The NIF runs inside the node. A defect in the C code of libsodium or of the
+/// binding ends the node, and not only the call.
+///
 /// ## Examples
 ///
 /// The version of the libsodium that the binding compiles in:

@@ -6,14 +6,13 @@ Read *Where we are* first, then the milestones to come, in order; the table of m
 
 ## Where we are
 
-Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` builds the binding at `erl/libsodium`, pinned at its tag 3.0.1, and `Libsodium.version()` answers libsodium's version through it. Milestone 1's two decisions come next, the NIF first. The milestones after it bind libsodium a section at a time, each section from the binding's modules that its item names.
+Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` builds the binding at `erl/libsodium`, pinned at its tag 3.0.1, and `Libsodium.version()` answers libsodium's version through it. The library runs libsodium in the node, through the binding's NIF. Milestone 1's decision, the type of a key, comes next. The milestones after it bind libsodium a section at a time, each section from the binding's modules that its item names.
 
 Each item designs its section's functions from libsodium's documentation and the binding's modules, and builds them with their tests and pages. A function the binding has and libsodium's documentation does not, such as NaCl's zero-padded `crypto_box`, is left, as [`proposals/libsodium/`](proposals/libsodium/README.md) scopes the package.
 
-## Milestone 1: the binding's two decisions
+## Milestone 1: the type of a key
 
-1. **Decision: the NIF.** A crash in a NIF ends the node that loaded it, where a crash in a port program ends that program alone. Recommended: the binding's NIF, as ernest-epx takes epx's. A call of libsodium is short, a long one runs on a dirty scheduler, and a port program would be a second binding to write and keep.
-2. **Decision: the type of a key**, made with box's first function, since every section follows it. The binding takes and answers bytes; a type each for a public key, a secret key and a nonce would make a swapped argument a compile error.
+1. **Decision: the type of a key**, made with box's first function, since every section follows it. The binding takes and answers bytes; a type each for a public key, a secret key and a nonce would make a swapped argument a compile error.
 
 ## Milestone 2: what a program reaches for first
 

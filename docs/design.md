@@ -8,7 +8,7 @@ Libsodium binds libsodium, the cryptography library, under the namespace `Libsod
 
 ## 2. The binding and its NIF
 
-A program that calls the library runs with the binding's `ebin` on its load path, and the binding loads its NIF from the `priv` beside that `ebin`. A program that names the package in its `package.conf`, and one run against the installation's package, have both from the package (report §11.9). A run in this repository takes them from `erl/`, by `--libs-dir erl`. A call run without the binding's `ebin` faults with the cause `foreign function m:f/n: no module m on the load path`, `m` the binding's module that the function calls. A call whose NIF did not load faults with the cause `foreign function m:f/n raised error:undef`, and the host reports on standard error why the NIF did not load.
+A program that calls the library runs with the binding's `ebin` on its load path, and the binding loads its NIF from the `priv` beside that `ebin`. A program that names the package in its `package.conf`, and one run against the installation's package, have both from the package (report §11.9). A run in this repository takes them from `erl/`, by `--libs-dir erl`. A call run without the binding's `ebin` faults with the cause `foreign function m:f/n: no module m on the load path`, `m` the binding's module that the function calls. A call whose NIF did not load faults with the cause `foreign function m:f/n raised error:undef`, and the host reports on standard error why the NIF did not load. A defect in the C code of libsodium or of the binding ends the node that loaded the NIF.
 
 ## 3. The version
 
