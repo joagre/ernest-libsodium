@@ -1,6 +1,6 @@
 # Curves
 
-Status: drafted on 2026-12-20, for milestone 7's first two items. With its decisions taken, each module enters `design.md` as its own section, with its tests.
+Status: drafted on 2026-12-20, and its six decisions taken as recommended with the user on 2026-12-20, for milestone 7's first two items, which its first decision makes the first three. With its decisions taken, each module enters `design.md` as its own section, with its tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, named for the page; a key is an abstract type of its module; a constant is a size; and an argument outside a function's domain answers `None` where the result has room.
 

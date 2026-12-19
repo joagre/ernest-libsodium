@@ -13,6 +13,7 @@ What each document of this repository is. [`README.md`](../README.md) says what 
 - **[`writing.md`](writing.md)**: how a document a person reads is written, the template's.
 - **`proposals/`**: what is designed and not decided, a directory for each proposal, from the first one on.
 - **[`language_feedback.md`](language_feedback.md)**: what writing Ernest felt against the principles, carried to Ernest as `CLAUDE.md`'s *The work* says.
+- **[`binding_defects.md`](binding_defects.md)**: what the Erlang binding at `erl/libsodium` does wrong, a line each, kept to be carried to its maintainer on the user's word.
 - **`known_issues.md`**, from its first line: what is known to be wrong or missing and not planned, a line each under its family's heading, until it leaves by its kind, as the file says.
 - **`findings.md`**, while a review's findings are open: the findings, a line each.
 - **[`CLAUDE.md`](../CLAUDE.md)**: the working rules.

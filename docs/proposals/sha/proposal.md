@@ -1,6 +1,6 @@
 # SHA-2 and SHA-3
 
-Status: drafted on 2026-12-20, for milestone 7's fourth item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-20, and its three decisions taken as recommended with the user on 2026-12-20, for milestone 7's fourth item, its fifth once the curves' modules are three. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a page binding several functions of one shape binds a module for each, and a hash in parts is `GenericHash`'s `Parts`, whose `addPart` answers new parts and leaves the old.
 

@@ -1,6 +1,6 @@
 # ML-KEM768
 
-Status: drafted on 2026-12-20, for milestone 7's fifth item. With its decisions taken, the module enters `design.md` as its own section, with its tests.
+Status: drafted on 2026-12-20, and its four decisions taken as recommended with the user on 2026-12-20, for milestone 7's fifth item, its sixth once the curves' modules are three. With its decisions taken, the module enters `design.md` as its own section, with its tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, a key is an abstract type of its module, and design §12's key encapsulation is the shape an encapsulation takes.
 

@@ -1,6 +1,6 @@
 # Helpers
 
-Status: drafted on 2026-12-19, for milestone 6, both its items. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-19, and its six decisions taken as recommended with the user on 2026-12-20, for milestone 6, both its items. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, named for the page, and the library binds what libsodium's documentation documents.
 

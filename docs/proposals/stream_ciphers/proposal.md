@@ -1,6 +1,6 @@
 # Stream ciphers
 
-Status: drafted on 2026-12-20, for milestone 7's seventh item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-20, and its five decisions taken as recommended with the user on 2026-12-20, for milestone 7's seventh item, its eighth once the curves' modules are three. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a page binding several functions of one shape binds a module for each, a key and a nonce are abstract types of their module, `randomNonce` exists where libsodium calls a random nonce safe, and an input past which libsodium aborts the node is refused before the binding.
 

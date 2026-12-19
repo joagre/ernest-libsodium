@@ -18,19 +18,19 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 6: the helpers
 
-1. **Comparison and encoding**: `libsodium_utils`, its constant-time comparison, hexadecimal, Base64, little-endian arithmetic, padding and addresses as bytes, and `libsodium_crypto_verify_16`, `libsodium_crypto_verify_32` and `libsodium_crypto_verify_64`.
-2. **Version and processor features**: the rest of `libsodium_version`, and `libsodium_runtime`.
+1. **Helpers and padding**: `libsodium_utils` as `Libsodium.Helpers` and `Libsodium.Padding`, as [`proposals/helpers/`](proposals/helpers/README.md) decides.
 
 ## Milestone 7: the advanced sections
 
-1. **Point multiplication**: `libsodium_crypto_scalarmult`, `libsodium_crypto_scalarmult_curve25519`, `libsodium_crypto_scalarmult_ed25519` and `libsodium_crypto_scalarmult_ristretto255`.
-2. **Ristretto255 and Ed25519 arithmetic**: `libsodium_crypto_core_ristretto255` and `libsodium_crypto_core_ed25519`.
-3. **Scrypt**: `libsodium_crypto_pwhash_scryptsalsa208sha256` as `Libsodium.Scrypt`, the page libsodium's documentation places under *Advanced*.
-4. **SHA-2 and SHA-3**: `libsodium_crypto_hash_sha256`, `libsodium_crypto_hash_sha512`, `libsodium_crypto_hash_sha3256` and `libsodium_crypto_hash_sha3512` as `Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and `Libsodium.Sha3512`, the pages libsodium's documentation places under *Advanced*, as the log's *Milestone 5 decided* moves them.
-5. **ML-KEM768**: `libsodium_crypto_kem_mlkem768` as `Libsodium.MlKem768`, the page libsodium's documentation places under *Advanced*, as the log's *Signatures, key exchange and key encapsulation decided* moves it.
-6. **One-time authentication**: `libsodium_crypto_onetimeauth` and `libsodium_crypto_onetimeauth_poly1305`.
-7. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xsalsa20`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, original and IETF, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012`.
-8. **The core functions**: `libsodium_crypto_core_hsalsa20`, `libsodium_crypto_core_hchacha20`, `libsodium_crypto_core_salsa20`, `libsodium_crypto_core_salsa2012` and `libsodium_crypto_core_keccak1600`.
+1. **X25519**: `libsodium_crypto_scalarmult` as `Libsodium.X25519`, over `Box`'s keys, as [`proposals/curves/`](proposals/curves/README.md) decides.
+2. **Ed25519**: `libsodium_crypto_core_ed25519` and `libsodium_crypto_scalarmult_ed25519` as `Libsodium.Ed25519`, as [`proposals/curves/`](proposals/curves/README.md) decides.
+3. **Ristretto255**: `libsodium_crypto_core_ristretto255` and `libsodium_crypto_scalarmult_ristretto255` as `Libsodium.Ristretto255`, as [`proposals/curves/`](proposals/curves/README.md) decides.
+4. **Scrypt**: `libsodium_crypto_pwhash_scryptsalsa208sha256` as `Libsodium.Scrypt`, as [`proposals/scrypt/`](proposals/scrypt/README.md) decides.
+5. **SHA-2 and SHA-3**: the four `libsodium_crypto_hash_sha*` as `Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and `Libsodium.Sha3512`, as [`proposals/sha/`](proposals/sha/README.md) decides.
+6. **ML-KEM768**: `libsodium_crypto_kem_mlkem768` as `Libsodium.MlKem768`, as [`proposals/ml_kem768/`](proposals/ml_kem768/README.md) decides.
+7. **One-time authentication**: `libsodium_crypto_onetimeauth` as `Libsodium.OneTimeAuthentication`, as [`proposals/one_time_authentication/`](proposals/one_time_authentication/README.md) decides.
+8. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012` as `Libsodium.XSalsa20`, `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`, `Libsodium.Salsa20` and `Libsodium.Salsa2012`, as [`proposals/stream_ciphers/`](proposals/stream_ciphers/README.md) decides.
+9. **HChaCha20 and Keccak-f[1600]**: `libsodium_crypto_core_hchacha20` and `libsodium_crypto_core_keccak1600` as `Libsodium.HChaCha20` and `Libsodium.Keccak1600`, as [`proposals/core/`](proposals/core/README.md) decides.
 
 ## Milestones
 

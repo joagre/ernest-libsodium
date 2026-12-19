@@ -1,6 +1,6 @@
 # The core functions
 
-Status: drafted on 2026-12-20, for milestone 7's eighth item. With its decisions taken, the modules enter `design.md` as their sections, with their tests.
+Status: drafted on 2026-12-20, and its five decisions taken as recommended with the user on 2026-12-20, for milestone 7's eighth item, its ninth once the curves' modules are three. With its decisions taken, the modules enter `design.md` as their sections, with their tests.
 
 What the earlier sections decided holds here unchanged: the library binds what a page of libsodium's documentation documents, a key is an abstract type of its module, and a NIF state of the binding is a private foreign type inside an abstract one.
 
