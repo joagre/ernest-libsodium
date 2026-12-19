@@ -1,6 +1,6 @@
 # Secret box
 
-Status: drafted on 2026-12-19, for milestone 2's first item, its three decisions open. Once they are decided, the module enters `design.md` as its own section, with its tests.
+Status: drafted on 2026-12-19, for milestone 2's first item, and its three decisions taken as recommended with the user the same day. Once they are decided, the module enters `design.md` as its own section, with its tests.
 
 What box decided holds here unchanged, and is not asked again: a page of libsodium's documentation is a module; the verbs are `seal` and `open`; a ciphertext that does not open answers `None` whatever its length or its MAC's; a conversion carries its type's name; a constant is a size; no key is wiped. Design §4 makes the key and the nonce abstract types of this module, and gives the key no equality.
 

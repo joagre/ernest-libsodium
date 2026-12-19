@@ -12,7 +12,7 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 2: what a program reaches for first
 
-1. **Secretbox**: `libsodium_crypto_secretbox`, `libsodium_crypto_secretbox_xsalsa20poly1305` and `libsodium_crypto_secretbox_xchacha20poly1305`.
+1. **Secretbox**: `libsodium_crypto_secretbox` as `Libsodium.SecretBox`, as [`proposals/secretbox/`](proposals/secretbox/README.md) decides.
 2. **Password hashing**, Argon2id first: `libsodium_crypto_pwhash`, `libsodium_crypto_pwhash_argon2id`, `libsodium_crypto_pwhash_argon2i` and `libsodium_crypto_pwhash_scryptsalsa208sha256`.
 3. **Random data**: `libsodium_randombytes`.
 
