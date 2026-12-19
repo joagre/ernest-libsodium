@@ -12,7 +12,7 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 1: the binding's two decisions
 
-1. **Decision: the NIF.** Ernest's guide §8.6 begins with a port program, since a crash in a NIF ends the node. Recommended: the binding's NIF, as ernest-epx takes epx's. A call of libsodium is short, a long one runs on a dirty scheduler, and a port program would be a second binding to write and keep.
+1. **Decision: the NIF.** A crash in a NIF ends the node that loaded it, where a crash in a port program ends that program alone. Recommended: the binding's NIF, as ernest-epx takes epx's. A call of libsodium is short, a long one runs on a dirty scheduler, and a port program would be a second binding to write and keep.
 2. **Decision: the type of a key**, made with box's first function, since every section follows it. The binding takes and answers bytes; a type each for a public key, a secret key and a nonce would make a swapped argument a compile error.
 
 ## Milestone 2: what a program reaches for first
