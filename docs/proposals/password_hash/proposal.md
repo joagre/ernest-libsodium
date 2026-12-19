@@ -25,8 +25,8 @@ Probed on 2026-12-19, binding 3.0.1, `libsodium_crypto_pwhash`:
 - `crypto_pwhash`, `str` and `str_verify` run on a dirty CPU scheduler. Here a derivation took 43 ms at the interactive level, 223 ms at the moderate and 1216 ms at the sensitive, and `str` 35 ms at the interactive.
 - `crypto_pwhash` answers `-1` for a key size below 16, limits outside libsodium's range, an unknown algorithm, and memory it cannot have. It raises `badarg` for a salt shorter than 16 bytes or a negative limit. It cuts a longer salt to its first 16 bytes and says nothing.
 - `ALG_DEFAULT` is Argon2id 1.3 in 1.0.22, and derives the same key as `ALG_ARGON2ID13`.
-- `str_verify` answers `-1` for a wrong password and for a string that is not a hash. It raises `badarg` for a string of 128 bytes or more, or one that holds a zero byte. It verifies an Argon2i string too.
-- `str_needs_rehash` answers `0` for a string under the given limits, `1` under other limits or for an Argon2i string, and `-1` for a string that is not a hash.
+- `str_verify` answers `-1` for a wrong password and for a string that is not a hash. It raises `badarg` for a string longer than 128 bytes, or one that holds a zero byte. It verifies an Argon2i string too.
+- `str_needs_rehash` answers `0` for a string under the given limits, `1` under other limits, and `-1` for a string that is not a hash. Corrected at the build: it answers `0` for an Argon2i string under the limits it was hashed with, since it compares the limits alone, where this line first said `1`.
 - `libsodium_crypto_pwhash_argon2id` and `libsodium_crypto_pwhash_argon2i` bind the same functions with the algorithm fixed, and `libsodium_crypto_pwhash_scryptsalsa208sha256` binds the scrypt page.
 
 ## The module
@@ -36,7 +36,7 @@ Signatures only, with the names the decisions below recommend.
 ```ernest
 // src/libsodium/password_hash.ern, the namespace Libsodium.PasswordHash
 export abstract type Salt = Salt(Bytes)
-export abstract type Limits = Limits(Int, Int)
+export abstract type Limits = Limits(operations : Int, memory : Int) // named fields, as the build found Ernest requires
 
 export let saltSize : Int            // 16
 

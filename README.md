@@ -2,7 +2,7 @@
 
 *The Importance of Being Ernest, a Trivial Comedy for Serious People*
 
-Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium into a NIF. It binds libsodium's public-key authenticated encryption as `Libsodium.Box`, its sealed boxes as `Libsodium.SealedBox` and its secret-key authenticated encryption as `Libsodium.SecretBox`, and answers libsodium's version, `Libsodium.version()`. [`docs/plan.md`](docs/plan.md) says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
+Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium into a NIF. It binds libsodium's public-key authenticated encryption as `Libsodium.Box`, its sealed boxes as `Libsodium.SealedBox`, its secret-key authenticated encryption as `Libsodium.SecretBox` and its password hashing as `Libsodium.PasswordHash`, and answers libsodium's version, `Libsodium.version()`. [`docs/plan.md`](docs/plan.md) says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
 
 ## Building
 

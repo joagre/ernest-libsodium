@@ -14,9 +14,9 @@ A program that calls the library runs with the binding's `ebin` on its load path
 
 `Libsodium.version()` answers the version of the libsodium that the binding compiles in, as libsodium's `sodium_version_string` writes it.
 
-## 4. Keys and nonces
+## 4. Keys, nonces and salts
 
-A section's keys and nonces are abstract types of the section's module, a type to a role. Only the module makes one: by its functions, and by a conversion from bytes, `publicKeyFromBytes` and its kin, that answers `None` for bytes of the wrong length or that the section's rule refuses. A conversion to bytes, `publicKeyToBytes` and its kin, answers the bytes libsodium writes. A public key's type derives equality, and no other key's type and no nonce's does. `Io.show` writes each as `<abstract>`. No key is wiped: its bytes stay in the node until the host collects them. A section's constants are sizes in bytes, named for what they measure, `nonceSize`.
+A section's keys, nonces and salts are abstract types of the section's module, a type to a role. Only the module makes one: by its functions, and by a conversion from bytes, `publicKeyFromBytes` and its kin, that answers `None` for bytes of the wrong length or that the section's rule refuses. A conversion to bytes, `publicKeyToBytes` and its kin, answers the bytes libsodium writes. A public key's type derives equality, and no other key's type, no nonce's and no salt's does. `Io.show` writes each as `<abstract>`. No key is wiped: its bytes stay in the node until the host collects them. A section's constants are sizes in bytes, named for what they measure, `nonceSize`.
 
 ## 5. Box
 
@@ -43,6 +43,18 @@ A section's keys and nonces are abstract types of the section's module, a type t
 `seal(message, nonce, key)` answers the message sealed under the key and the nonce, `macSize` bytes longer than the message. `open(ciphertext, nonce, key)` answers the message, and `None` for a ciphertext that does not open under that key and that nonce, whatever its length. `sealDetached` answers the ciphertext, as long as the message, and the MAC apart. `openDetached` takes them apart, and answers `None` for a MAC that is not `macSize` bytes too. `seal` answers the MAC that `sealDetached` answers followed by its ciphertext.
 
 `keyFromBytes` and `nonceFromBytes` check the length alone. Secret box binds neither the NaCl interface nor the XChaCha20 secret box.
+
+## 8. Password hashing
+
+`Libsodium.PasswordHash` binds libsodium's password hashing, `crypto_pwhash`, over Argon2id. Its types are `Salt` and `Limits`. Its size is `saltSize`, 16.
+
+`interactive`, `moderate` and `sensitive` are libsodium's three levels of limits: 2 passes over 64 MiB, 3 over 256 MiB and 4 over 1024 MiB. `limits(operations, memory)` answers the limits of that many passes over that many bytes, and `None` for a count outside libsodium's range. `operations` and `memory` answer the two counts back. libsodium counts memory in whole KiB, so the bytes past the last whole KiB change no hash and no key. A `Limits` has no equality, and `Io.show` writes it as `<abstract>`.
+
+`hash(password, limits)` answers the text that verifies the password, under libsodium's default algorithm and a salt it draws: ASCII, shorter than 128 bytes, and another text at each call. `matches(hash, password)` answers whether the text verifies the password, a text hashed under Argon2i among them, and `false` for a text that is no hash. `needsRehash(hash, limits)` answers whether the text was hashed under other limits or under an algorithm that is no longer the default, and `true` for a text that is no hash.
+
+`randomSalt()` answers a salt drawn at random. `deriveKey(password, salt, limits, size)` answers the key of `size` bytes that the password and the salt give under the limits and Argon2id 1.3, the same at every call, and `None` for a size outside 16 to 2^32 − 1. `saltFromBytes` checks the length alone.
+
+`hash` and `deriveKey` fault where the host refuses the memory the limits ask, and for a password longer than 2^32 − 1 bytes. Password hashing binds neither Argon2i as a choice nor scrypt.
 
 ## Glossary
 
