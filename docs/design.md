@@ -96,6 +96,16 @@ Random data binds neither `close`, `stir` nor the choice of the generator.
 
 `publicKeyFromBytes` answers `None` for a public key that libsodium refuses to encapsulate to, so `encapsulate` never fails. `secretKeyFromBytes` checks the length alone. Key encapsulation binds neither ML-KEM768 alone nor a deterministic encapsulation.
 
+## 13. Encrypted streams
+
+`Libsodium.SecretStream` binds libsodium's encrypted streams, `crypto_secretstream_xchacha20poly1305`: a sequence of messages under one key, which a reader opens only in order, whole and unchanged. Its types are `Key`, `Sealer`, `Opener` and `Tag`. Its sizes are `keySize`, 32, `headerSize`, 24, and `overheadSize`, 17.
+
+`randomKey()` answers a key drawn at random. A key serves encrypted streams alone, which the module's page states and nothing checks. `startSealing(key)` answers a sealer and the stream's header, which the reader needs and which need not be secret, and another header at each call, so one key seals many streams. `seal(sealer, message, additionalData, tag)` answers the sealer of the next message and the ciphertext, `overheadSize` bytes longer than the message. A sealer seals one message, since a sealer sealed twice repeats its keystream, which the module's page states and nothing checks. `seal` faults for a message longer than 274877906816 bytes, past which libsodium aborts the node.
+
+`startOpening(header, key)` answers an opener, and `None` for a header that is not `headerSize` bytes. `open(opener, ciphertext, additionalData)` answers the opener of the next ciphertext, the message and its tag. It answers `None` for a ciphertext that does not open there, whatever its length, and for one whose tag is none of the four. No function changes the opener it takes.
+
+`Tag` is `Message`, `Push`, `Rekey` or `Final`, and has equality. A `Final` tag ends the stream, and the functions go on past it as libsodium's do. `rekeySealer` and `rekeyOpener` derive a new key without a tag, which a program does at the same place at both ends. A `Sealer` and an `Opener` are bound to their node and have no equality, and `Io.show` writes each as `<abstract>`. `keyFromBytes` checks the length alone.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
@@ -105,3 +115,4 @@ The names that recur across modules, one for each concept, in every module. A na
 - **recipient, sender, peer**: the party whose key a parameter takes, by its role.
 - **size**: a constant's count of bytes, `nonceSize`. Not `bytes`, which is a conversion's result.
 - **parts, part**: a message given a piece at a time, and one of its pieces.
+- **additional data**: `additionalData`, the bytes a sealed message is authenticated with and not encrypted with, `<<>>` where there are none.

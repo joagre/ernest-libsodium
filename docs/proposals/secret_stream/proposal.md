@@ -35,7 +35,7 @@ Signatures only, with the names the decisions below recommend.
 export abstract type Key = Key(Bytes)
 export abstract type Sealer = Sealer(State)
 export abstract type Opener = Opener(State)
-export type Tag = Message | Push | Rekey | Final derives equality
+export type Tag = Message | Push | Rekey | Final
 
 export let keySize : Int             // 32
 export let headerSize : Int          // 24
@@ -53,7 +53,7 @@ export fn keyFromBytes(bytes : Bytes) : Option(Key)
 export fn keyToBytes(key : Key) : Bytes
 ```
 
-`startSealing` answers a sealer and the header. `seal` answers the sealer for the next message and the ciphertext, `overheadSize` bytes longer than the message. `open` answers the opener for the next ciphertext, the message and its tag, and `None` for a ciphertext that does not open there, whatever its length, and for one whose tag is none of the four. `startOpening` answers `None` for a header that is not `headerSize` bytes.
+`startSealing` answers a sealer and the header. `seal` answers the sealer for the next message and the ciphertext, `overheadSize` bytes longer than the message. A `Tag` has equality by its structure, since Ernest takes `derives equality` on an abstract type alone, corrected at the build. `open` answers the opener for the next ciphertext, the message and its tag, and `None` for a ciphertext that does not open there, whatever its length, and for one whose tag is none of the four. `startOpening` answers `None` for a header that is not `headerSize` bytes.
 
 ## The decisions
 

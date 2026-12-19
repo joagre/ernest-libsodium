@@ -11,7 +11,8 @@
 /// - random data, `Libsodium.RandomBytes`;
 /// - public-key signatures, `Libsodium.Signature`;
 /// - key exchange, `Libsodium.KeyExchange`;
-/// - key encapsulation, `Libsodium.KeyEncapsulation`.
+/// - key encapsulation, `Libsodium.KeyEncapsulation`;
+/// - encrypted streams, `Libsodium.SecretStream`.
 ///
 /// The page that converts Ed25519 keys to X25519 keys is bound in
 /// `Libsodium.Box`, the module of the keys it makes.
@@ -47,7 +48,8 @@
 ///
 /// `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`,
 /// `Libsodium.PasswordHash`, `Libsodium.RandomBytes`, `Libsodium.Signature`,
-/// `Libsodium.KeyExchange` and `Libsodium.KeyEncapsulation`.
+/// `Libsodium.KeyExchange`, `Libsodium.KeyEncapsulation` and
+/// `Libsodium.SecretStream`.
 ///
 /// since 0.1.0
 
