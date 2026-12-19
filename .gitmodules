@@ -1,0 +1,3 @@
+[submodule "erl/libsodium"]
+	path = erl/libsodium
+	url = https://github.com/potatosalad/erlang-libsodium.git

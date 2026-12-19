@@ -1,6 +1,6 @@
-# NAME — Claude Instructions
+# Libsodium — Claude Instructions
 
-NAME is an Ernest program; `README.md` says what it does.
+Libsodium is an Ernest library over libsodium, through its Erlang binding; `README.md` says what it does.
 
 This file holds what judgment cannot supply: what is the user's, who decides, and what the user wants of the work. Everything else is left to judgment. A document that a job needs is read when the job starts (*Read when the job starts*). The file is the template's, cut from Ernest's own, and *What is the user's* says how it changes.
 

@@ -50,7 +50,7 @@
 #                 leaves the archives, the links under lib/, and what each
 #                 Erlang application under erl/ built
 
-NAME        = name
+NAME        = libsodium
 # The Erlang applications under erl/, each of its own name, in build order:
 # a submodule for each the program stands on, and the application of the
 # program's name, a submodule or the program's own Erlang, tracked.

@@ -1,0 +1,6 @@
+/// libsodium, the cryptography library, over its Erlang binding, which compiles
+/// libsodium into a NIF. It offers nothing yet.
+
+// design §1: the library offers nothing yet; this test goes once its first
+// function brings tests of its own.
+let nothingYet = Test.Case(name = "nothing yet", run = fn() = Test.equal(1 + 1, 2))
