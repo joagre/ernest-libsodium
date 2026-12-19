@@ -32,7 +32,7 @@ Signatures only, with the names the decisions below recommend.
 // src/libsodium/key_exchange.ern, the namespace Libsodium.KeyExchange
 export abstract type PublicKey = PublicKey(Bytes) derives equality
 export abstract type SecretKey = SecretKey(Bytes)
-export type SessionKeys = SessionKeys(receive : SecretBox.Key, transmit : SecretBox.Key)
+export type SessionKeys = SessionKeys(incoming : SecretBox.Key, outgoing : SecretBox.Key)
 
 export let publicKeySize : Int       // 32
 export let secretKeySize : Int       // 32
@@ -49,12 +49,12 @@ export fn secretKeyFromBytes(bytes : Bytes) : Option(SecretKey)
 export fn secretKeyToBytes(secretKey : SecretKey) : Bytes
 ```
 
-`clientSessionKeys(secretKey, server).receive` is `serverSessionKeys(serverSecretKey, client).transmit`, and the other way around.
+`clientSessionKeys(secretKey, server).incoming` is `serverSessionKeys(serverSecretKey, client).outgoing`, and the other way around. Corrected at the build: the fields were `receive` and `transmit`, and `receive` is a reserved word in Ernest (report §2.4), so the user chose `incoming` and `outgoing`.
 
 ## The decisions
 
 1. **The module is `Libsodium.KeyExchange`**, for `crypto_kx` spelled out and its page *Key exchange*, in `src/libsodium/key_exchange.ern`. Recommended, as `PasswordHash` spells out `pwhash`.
-2. **A session key is a `SecretBox.Key`**, and the two come as `SessionKeys`, whose named fields are `receive` and `transmit`. Recommended: the page names secret boxes first among their uses, so a program seals with `keys.transmit` and opens with `keys.receive` at once, and named fields keep the two directions apart where a pair would let them swap (principle 1). A program that wants a key for another construction takes its bytes through `SecretBox.keyToBytes`. The module makes the keys through `SecretBox.keyFromBytes`, which accepts every 32 bytes. The alternatives are a `SessionKey` of the module's own, which a program converts through its bytes, with an `Option` that is never `None`, before every seal, and a pair `#(receive, transmit)`.
+2. **A session key is a `SecretBox.Key`**, and the two come as `SessionKeys`, whose named fields are `incoming` and `outgoing`, as corrected at the build. Recommended: the page names secret boxes first among their uses, so a program seals with `keys.outgoing` and opens with `keys.incoming` at once, and named fields keep the two directions apart where a pair would let them swap (principle 1). A program that wants a key for another construction takes its bytes through `SecretBox.keyToBytes`. The module makes the keys through `SecretBox.keyFromBytes`, which accepts every 32 bytes. The alternatives are a `SessionKey` of the module's own, which a program converts through its bytes, with an `Option` that is never `None`, before every seal, and a pair `#(receive, transmit)`.
 3. **The session keys take the secret key alone.** The module computes the party's own public key from it, the X25519 multiplication by the base point. Recommended: libsodium takes the public key too, and a pair that does not belong together gives keys the peer does not share, silently; computing it costs one multiplication and leaves no such call to write (principle 1). The alternative takes the public key as libsodium does.
 4. **A public key of low order is refused where it is made.** `publicKeyFromBytes` answers `None` for a key the session keys would refuse, by the X25519 multiplication with a fixed scalar that box already uses, so that the session keys never fail. Recommended, as box decided. The alternative answers `Option(SessionKeys)`.
 5. **What the module binds**: the key pairs, the session keys and the constants. Left: the single key for both directions, which the binding does not offer, and `primitive`, which names the C interface. Recommended, as the package's scope says.

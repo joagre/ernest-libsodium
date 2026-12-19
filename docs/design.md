@@ -76,6 +76,16 @@ Random data binds neither `close`, `stir` nor the choice of the generator.
 
 `publicKeyFromBytes` answers `None` for bytes that libsodium's `crypto_core_ed25519_is_valid_point` refuses: no canonical encoding of an Ed25519 point of the main subgroup, or one of small order, which no key pair has. `secretKeyFromBytes` answers `None` for bytes whose second half is not the public key of the first. `Box.publicKeyFromSignature` and `Box.secretKeyFromSignature` answer the box's keys of a signature's keys, a pair that X25519 agrees on, and neither fails. Each module's page states that distinct key pairs for signing and for boxes are better where a program can afford them.
 
+## 11. Key exchange
+
+`Libsodium.KeyExchange` binds libsodium's key exchange, `crypto_kx`, over X25519 and BLAKE2b. Its types are `PublicKey`, `SecretKey` and `SessionKeys`. Its sizes are `publicKeySize`, 32, `secretKeySize`, 32, and `seedSize`, 32.
+
+`keyPair()` answers a key pair drawn at random. `keyPairFromSeed(seed)` answers the key pair of a seed of `seedSize` bytes, and `None` for any other seed. A key pair of a seed is not box's of the same seed.
+
+`clientSessionKeys(secretKey, server)` and `serverSessionKeys(secretKey, client)` answer the `SessionKeys` a party shares with its peer, from the party's secret key and the peer's public key. Its named fields are `incoming`, the key that opens what the peer seals, and `outgoing`, the key that seals what the party sends, each a `SecretBox.Key`. The client's `incoming` is the server's `outgoing`, and its `outgoing` the server's `incoming`. Each function computes the party's own public key from its secret key. Secret box's rule for a nonce holds under each key. `SessionKeys` has no equality, and `Io.show` writes its keys as `<abstract>`.
+
+`publicKeyFromBytes` answers `None` for a public key of low order, which libsodium refuses, so neither function fails. `secretKeyFromBytes` checks the length alone. Key exchange binds no single key for both directions.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.

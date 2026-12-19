@@ -1,0 +1,469 @@
+/// Key exchange, libsodium's `crypto_kx`, over X25519 and BLAKE2b.
+///
+/// A client and a server each hold a key pair and give each other their
+/// public keys. From its own secret key and the other's public key, each
+/// party computes the same two session keys, and no secret crosses between
+/// them. Each party must already trust that the public key it holds is its
+/// peer's, since the exchange shows only that the peer holds the matching
+/// secret key.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Two keys, one for each direction.** The session keys are a
+/// `SessionKeys`, whose field `incoming` opens what the peer sends and whose
+/// field `outgoing` seals what the party sends. The client's `incoming` is the
+/// server's `outgoing`, and its `outgoing` the server's `incoming`. Each is a
+/// `Libsodium.SecretBox.Key`, which seals and opens with `Libsodium.SecretBox`
+/// as it is, under that module's rule for nonces. A program that wants the
+/// keys for another construction takes their bytes through
+/// `Libsodium.SecretBox.keyToBytes`.
+///
+/// **Not post-quantum.** libsodium notes that its key exchange is not secure
+/// against a quantum computer, and that a new protocol should use key
+/// encapsulation instead.
+///
+/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types, made only by
+/// this module's functions, and from outside bytes by `publicKeyFromBytes` and
+/// `secretKeyFromBytes`. `publicKeyFromBytes` refuses a public key of low
+/// order, which libsodium refuses to exchange with, so `clientSessionKeys` and
+/// `serverSessionKeys` never fail. A `PublicKey` has equality, and a
+/// `SecretKey` and a `SessionKeys` have none. `Io.show` writes each key as
+/// `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes, a session key's among them, stay in the
+/// node's memory until the host collects them, and nothing in the library
+/// erases them sooner.
+///
+/// ## Examples
+///
+/// A client and a server compute their session keys, and the client sends the
+/// server a message sealed under its outgoing key:
+///
+/// ```ernest
+/// {
+///     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
+///     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
+///     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
+///     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
+///     let nonce = Libsodium.SecretBox.randomNonce();
+///     let ciphertext =
+///         Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, clientKeys.outgoing);
+///     Option.andThen(Libsodium.SecretBox.open(ciphertext, nonce, serverKeys.incoming),
+///                    String.fromUtf8)
+/// }
+/// // => Some("hello")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.SecretBox`, whose keys the session keys are, and
+/// `Libsodium.Box` to seal between key pairs with no session.
+///
+/// since 0.1.0
+
+/// A public key, the half of a key pair that a party gives to its peer. Two
+/// public keys are equal where their bytes are.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(publicKey, _) = Libsodium.KeyExchange.keyPair();
+///     let bytes = Libsodium.KeyExchange.publicKeyToBytes(publicKey);
+///     Libsodium.KeyExchange.publicKeyFromBytes(bytes) == Some(publicKey)
+/// }
+/// // => true
+/// ```
+export abstract type PublicKey = PublicKey(Bytes) derives equality
+
+/// A secret key, the half of a key pair that a party keeps. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.KeyExchange.keyPair();
+///     Io.show(secretKey)
+/// }
+/// // => "<abstract>"
+/// ```
+export abstract type SecretKey = SecretKey(Bytes)
+
+/// The two keys a party shares with its peer: `incoming` opens what the peer
+/// sends, and `outgoing` seals what the party sends. It has no equality, since
+/// a `Libsodium.SecretBox.Key` has none.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(_, clientSecret) = Libsodium.KeyExchange.keyPair();
+///     let #(serverPublic, _) = Libsodium.KeyExchange.keyPair();
+///     Io.show(Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic))
+/// }
+/// // => "Libsodium.KeyExchange.SessionKeys(incoming = <abstract>, outgoing = <abstract>)"
+/// ```
+export type SessionKeys = SessionKeys(incoming : SecretBox.Key, outgoing : SecretBox.Key)
+
+/// The size of a public key in bytes, 32.
+export let publicKeySize : Int = 32
+
+/// The size of a secret key in bytes, 32.
+export let secretKeySize : Int = 32
+
+/// The size of a seed in bytes, 32.
+export let seedSize : Int = 32
+
+/// A key pair drawn at random, its public key first.
+export fn keyPair() : #(PublicKey, SecretKey) =
+    keyPairOf(rawKeyPair())
+
+foreign fn rawKeyPair() : #(Bytes, Bytes) =
+    "libsodium_crypto_kx:keypair/0"
+
+fn keyPairOf(#(publicBytes, secretBytes) : #(Bytes, Bytes)) : #(PublicKey, SecretKey) =
+    #(PublicKey(publicBytes), SecretKey(secretBytes))
+
+/// The key pair of a seed, its public key first: one seed always gives the
+/// same pair. A seed that is not `seedSize` bytes answers `None`. The pair is
+/// not the one `Libsodium.Box.keyPairFromSeed` makes of the same seed.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let seed = Bytes.repeat(<<7>>, Libsodium.KeyExchange.seedSize);
+///     let first = Libsodium.KeyExchange.keyPairFromSeed(seed);
+///     let second = Libsodium.KeyExchange.keyPairFromSeed(seed);
+///     #(Option.map(first, fn(#(publicKey, _)) = publicKey)
+///           == Option.map(second, fn(#(publicKey, _)) = publicKey),
+///       Libsodium.KeyExchange.keyPairFromSeed(<<1, 2, 3>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyPairFromSeed(seed : Bytes) : Option(#(PublicKey, SecretKey)) =
+    if Bytes.size(seed) == seedSize then Some(keyPairOf(rawSeedKeyPair(seed))) else None
+
+foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
+    "libsodium_crypto_kx:seed_keypair/1"
+
+/// The session keys the client shares with the server, from the client's
+/// secret key and the server's public key. The server's own, from
+/// `serverSessionKeys`, hold the same two keys the other way around.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
+///     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
+///     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
+///     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
+///     Libsodium.SecretBox.keyToBytes(clientKeys.incoming)
+///         == Libsodium.SecretBox.keyToBytes(serverKeys.outgoing)
+/// }
+/// // => true
+/// ```
+export fn clientSessionKeys(SecretKey(secretBytes) as secretKey : SecretKey,
+                            PublicKey(serverBytes) as server : PublicKey) : SessionKeys =
+    sessionKeysOf(rawClientSessionKeys(publicBytesOf(secretBytes), secretBytes, serverBytes))
+
+foreign fn rawClientSessionKeys(clientBytes : Bytes,
+                                secretBytes : Bytes,
+                                serverBytes : Bytes) : #(Bytes, Bytes) =
+    "libsodium_crypto_kx:client_session_keys/3"
+
+/// The session keys the server shares with the client, from the server's
+/// secret key and the client's public key. The server's `incoming` is the
+/// client's `outgoing`, and its `outgoing` the client's `incoming`.
+///
+/// ### Examples
+///
+/// The server answers the client under its outgoing key:
+///
+/// ```ernest
+/// {
+///     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
+///     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
+///     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
+///     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
+///     let nonce = Libsodium.SecretBox.randomNonce();
+///     let ciphertext = Libsodium.SecretBox.seal(<<1, 2, 3>>, nonce, serverKeys.outgoing);
+///     Libsodium.SecretBox.open(ciphertext, nonce, clientKeys.incoming)
+/// }
+/// // => Some(<<1, 2, 3>>)
+/// ```
+export fn serverSessionKeys(SecretKey(secretBytes) as secretKey : SecretKey,
+                            PublicKey(clientBytes) as client : PublicKey) : SessionKeys =
+    sessionKeysOf(rawServerSessionKeys(publicBytesOf(secretBytes), secretBytes, clientBytes))
+
+foreign fn rawServerSessionKeys(serverBytes : Bytes,
+                                secretBytes : Bytes,
+                                clientBytes : Bytes) : #(Bytes, Bytes) =
+    "libsodium_crypto_kx:server_session_keys/3"
+
+// The bytes of the public key of a secret key, the X25519 product of the
+// secret key and the base point, which the session keys take beside it.
+fn publicBytesOf(secretBytes : Bytes) : Bytes =
+    match Foreign.toBytes(rawScalarmultBase(secretBytes)) {
+        Some(publicBytes) -> publicBytes
+      | None -> fault("libsodium answered no public key, and every secret key has one")
+    }
+
+foreign fn rawScalarmultBase(secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_scalarmult:base/1"
+
+// The session keys the binding answers, the incoming key first. The binding
+// answers -1 only for a public key of low order, which no PublicKey is, so
+// its foreign fns declare the pair and a -1 faults at the boundary.
+fn sessionKeysOf(#(incomingBytes, outgoingBytes) : #(Bytes, Bytes)) : SessionKeys =
+    SessionKeys(incoming = sessionKey(incomingBytes), outgoing = sessionKey(outgoingBytes))
+
+fn sessionKey(bytes : Bytes) : SecretBox.Key =
+    match SecretBox.keyFromBytes(bytes) {
+        Some(key) -> key
+      | None -> fault("libsodium answered a session key that is not 32 bytes, and each one is")
+    }
+
+/// The public key that bytes hold. Bytes that are not `publicKeySize` long, or
+/// that hold a key of low order, which libsodium refuses to exchange with,
+/// answer `None`.
+///
+/// ### Examples
+///
+/// The all-zero key is of low order:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, _) = Libsodium.KeyExchange.keyPair();
+///     let bytes = Libsodium.KeyExchange.publicKeyToBytes(publicKey);
+///     #(Libsodium.KeyExchange.publicKeyFromBytes(bytes) == Some(publicKey),
+///       Libsodium.KeyExchange.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)))
+/// }
+/// // => #(true, None)
+/// ```
+export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
+    if Bytes.size(bytes) == publicKeySize then
+        match Foreign.toBytes(rawScalarmult(probeScalar, bytes)) {
+            Some(_) -> Some(PublicKey(bytes))
+          | None -> None
+        }
+    else
+        None
+
+// The scalar publicKeyFromBytes multiplies a key by. Under any scalar,
+// X25519 takes a key of low order to zero and no other key, and libsodium
+// answers -1 for zero, as the session keys do.
+let probeScalar = Bytes.repeat(<<1>>, 32)
+
+foreign fn rawScalarmult(scalar : Bytes, point : Bytes) : Foreign.Term =
+    "libsodium_crypto_scalarmult:crypto_scalarmult/2"
+
+/// The bytes of a public key, as libsodium writes them.
+export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
+    bytes
+
+/// The secret key that bytes hold. Bytes that are not `secretKeySize` long
+/// answer `None`, and any others are a secret key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let secretKey = Libsodium.KeyExchange.secretKeyFromBytes(bytes);
+///     #(Option.map(secretKey, Libsodium.KeyExchange.secretKeyToBytes) == Some(bytes),
+///       Libsodium.KeyExchange.secretKeyFromBytes(<<9>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn secretKeyFromBytes(bytes : Bytes) : Option(SecretKey) =
+    if Bytes.size(bytes) == secretKeySize then Some(SecretKey(bytes)) else None
+
+/// The bytes of a secret key, as libsodium writes them.
+export fn secretKeyToBytes(SecretKey(bytes) as secretKey : SecretKey) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes of each of the session keys, incoming first.
+fn keysBytes(keys : SessionKeys) : #(Bytes, Bytes) =
+    #(SecretBox.keyToBytes(keys.incoming), SecretBox.keyToBytes(keys.outgoing))
+
+// design §11: a client and a server agree on two session keys of a secret
+// box's size: the client's incoming key opens what the server seals under its
+// outgoing key, and the other way around, and the two directions differ.
+let partiesAgree =
+    Test.Case(name = "a client and a server agree on their session keys", run = fn() = {
+        let #(clientPublic, clientSecret) = keyPair();
+        let #(serverPublic, serverSecret) = keyPair();
+        let clientKeys = clientSessionKeys(clientSecret, serverPublic);
+        let serverKeys = serverSessionKeys(serverSecret, clientPublic);
+        let nonce = SecretBox.randomNonce();
+        let request = String.toUtf8("from the client");
+        let response = String.toUtf8("from the server");
+        let #(clientIncoming, clientOutgoing) = keysBytes(clientKeys);
+        let #(serverIncoming, serverOutgoing) = keysBytes(serverKeys);
+        Test.equal(#(SecretBox.open(SecretBox.seal(request, nonce, clientKeys.outgoing),
+                                    nonce,
+                                    serverKeys.incoming),
+                     SecretBox.open(SecretBox.seal(response, nonce, serverKeys.outgoing),
+                                    nonce,
+                                    clientKeys.incoming),
+                     clientIncoming == serverOutgoing,
+                     clientOutgoing == serverIncoming,
+                     clientIncoming == clientOutgoing,
+                     Bytes.size(clientIncoming)),
+                   #(Some(request), Some(response), true, true, false, SecretBox.keySize))
+    })
+
+// design §11: a client's session with another server shares no key with its
+// session with the first, so neither opens what the other seals.
+let othersDiffer =
+    Test.Case(name = "a session with another server opens nothing of the first", run = fn() = {
+        let #(clientPublic, clientSecret) = keyPair();
+        let #(serverPublic, serverSecret) = keyPair();
+        let #(otherPublic, otherSecret) = keyPair();
+        let clientKeys = clientSessionKeys(clientSecret, serverPublic);
+        let serverKeys = serverSessionKeys(serverSecret, clientPublic);
+        let otherClientKeys = clientSessionKeys(clientSecret, otherPublic);
+        let otherKeys = serverSessionKeys(otherSecret, clientPublic);
+        let nonce = SecretBox.randomNonce();
+        let fromClient = SecretBox.seal(<<1, 2, 3>>, nonce, clientKeys.outgoing);
+        let fromServer = SecretBox.seal(<<4, 5, 6>>, nonce, serverKeys.outgoing);
+        Test.equal([SecretBox.open(fromClient, nonce, otherKeys.incoming),
+                    SecretBox.open(fromServer, nonce, otherClientKeys.incoming),
+                    SecretBox.open(SecretBox.seal(<<7>>, nonce, otherKeys.outgoing),
+                                   nonce,
+                                   clientKeys.incoming)],
+                   [None, None, None])
+    })
+
+// design §11: the session keys from a secret key alone, the party's own public
+// key computed, are those the binding answers beside the pair's own public
+// key, for a secret key made from bytes too.
+let ownPublicKeyComputed =
+    Test.Case(name = "the session keys compute the party's own public key", run = fn() = {
+        let #(clientPublic, clientSecret) = keyPair();
+        let #(serverPublic, serverSecret) = keyPair();
+        let clientBytes = publicKeyToBytes(clientPublic);
+        let serverBytes = publicKeyToBytes(serverPublic);
+        let clientSecretBytes = secretKeyToBytes(clientSecret);
+        let serverSecretBytes = secretKeyToBytes(serverSecret);
+        let fromBytes =
+            Option.map(secretKeyFromBytes(clientSecretBytes),
+                       fn(secretKey) = keysBytes(clientSessionKeys(secretKey, serverPublic)));
+        Test.equal(#(keysBytes(clientSessionKeys(clientSecret, serverPublic)),
+                     fromBytes,
+                     keysBytes(serverSessionKeys(serverSecret, clientPublic))),
+                   #(rawClientSessionKeys(clientBytes, clientSecretBytes, serverBytes),
+                     Some(rawClientSessionKeys(clientBytes, clientSecretBytes, serverBytes)),
+                     rawServerSessionKeys(serverBytes, serverSecretBytes, clientBytes)))
+    })
+
+// design §11: a seed of seedSize bytes gives one key pair, the binding's, and
+// any other seed none; the pair is not box's of the same seed.
+let seedDetermines =
+    Test.Case(name = "keyPairFromSeed is deterministic, refuses 31 and 33 bytes, and is not box's",
+              run = fn() = {
+                  let seed = Bytes.repeat(<<42>>, seedSize);
+                  let #(bindingPublic, bindingSecret) = rawSeedKeyPair(seed);
+                  let pairBytes =
+                      fn(pair) =
+                          Option.map(pair,
+                                     fn(#(pairPublic, pairSecret)) =
+                                         #(publicKeyToBytes(pairPublic),
+                                           secretKeyToBytes(pairSecret)));
+                  let boxBytes =
+                      Option.map(Box.keyPairFromSeed(seed),
+                                 fn(#(boxPublic, boxSecret)) =
+                                     #(Box.publicKeyToBytes(boxPublic),
+                                       Box.secretKeyToBytes(boxSecret)));
+                  Test.equal(#(pairBytes(keyPairFromSeed(seed)),
+                               pairBytes(keyPairFromSeed(seed)),
+                               pairBytes(keyPairFromSeed(Bytes.repeat(<<42>>, seedSize - 1))),
+                               pairBytes(keyPairFromSeed(Bytes.repeat(<<42>>, seedSize + 1))),
+                               Option.map(boxBytes,
+                                          fn(#(boxPublic, _)) = boxPublic == bindingPublic),
+                               Option.map(boxBytes,
+                                          fn(#(_, boxSecret)) = boxSecret == bindingSecret)),
+                             #(Some(#(bindingPublic, bindingSecret)),
+                               Some(#(bindingPublic, bindingSecret)),
+                               None,
+                               None,
+                               Some(false),
+                               Some(false)))
+              })
+
+// design §11: a key pair's public key is the X25519 product of its secret key
+// and the base point, and two key pairs drawn at random differ.
+let keyPairsDiffer =
+    Test.Case(name = "a key pair's public key is its secret key's, and key pairs differ",
+              run = fn() = {
+                  let #(pairPublic, pairSecret) = keyPair();
+                  let #(otherPublic, otherSecret) = keyPair();
+                  Test.equal(#(publicBytesOf(secretKeyToBytes(pairSecret))
+                                   == publicKeyToBytes(pairPublic),
+                               pairPublic == otherPublic,
+                               secretKeyToBytes(pairSecret) == secretKeyToBytes(otherSecret)),
+                             #(true, false, false))
+              })
+
+// design §4, §11: publicKeyFromBytes refuses a key of low order, the all-zero
+// key and the point 1 among them, and bytes of another length, and answers
+// the key of a public key's own bytes.
+let publicKeyConverts =
+    Test.Case(name = "publicKeyFromBytes refuses low order and a wrong length, and round-trips",
+              run = fn() = {
+                  let #(pairPublic, _) = keyPair();
+                  let bytes = publicKeyToBytes(pairPublic);
+                  let zeros = Bytes.repeat(<<0>>, publicKeySize - 1);
+                  Test.equal(#(publicKeyFromBytes(bytes),
+                               publicKeyFromBytes(<<0, zeros:bytes>>),
+                               publicKeyFromBytes(<<1, zeros:bytes>>),
+                               publicKeyFromBytes(Bytes.slice(bytes, 0, publicKeySize - 1)),
+                               publicKeyFromBytes(<<bytes:bytes, 0>>),
+                               Bytes.size(bytes)),
+                             #(Some(pairPublic), None, None, None, None, publicKeySize))
+              })
+
+// design §4, §11: secretKeyFromBytes checks the length alone, and
+// secretKeyToBytes answers the bytes it took.
+let secretKeyConverts =
+    Test.Case(name = "secretKeyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let #(_, secretKey) = keyPair();
+        let bytes = secretKeyToBytes(secretKey);
+        let zeros = Bytes.repeat(<<0>>, secretKeySize);
+        Test.equal(#(Option.map(secretKeyFromBytes(bytes), secretKeyToBytes),
+                     Option.map(secretKeyFromBytes(zeros), secretKeyToBytes),
+                     Option.map(secretKeyFromBytes(Bytes.slice(bytes, 0, secretKeySize - 1)),
+                                secretKeyToBytes),
+                     Option.map(secretKeyFromBytes(<<bytes:bytes, 0>>), secretKeyToBytes),
+                     Bytes.size(bytes)),
+                   #(Some(bytes), Some(zeros), None, None, secretKeySize))
+    })
+
+// design §11: each size is the binding's own, and a session key is a secret
+// box's key, so a binding that moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([publicKeySize, secretKeySize, seedSize, SecretBox.keySize],
+               [bindingPublicKeySize(),
+                bindingSecretKeySize(),
+                bindingSeedSize(),
+                bindingSessionKeySize()])
+})
+
+foreign fn bindingPublicKeySize() : Int =
+    "libsodium_crypto_kx:publickeybytes/0"
+
+foreign fn bindingSecretKeySize() : Int =
+    "libsodium_crypto_kx:secretkeybytes/0"
+
+foreign fn bindingSeedSize() : Int =
+    "libsodium_crypto_kx:seedbytes/0"
+
+foreign fn bindingSessionKeySize() : Int =
+    "libsodium_crypto_kx:sessionkeybytes/0"

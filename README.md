@@ -9,7 +9,8 @@ Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [
 - secret-key authenticated encryption, `Libsodium.SecretBox`;
 - password hashing, `Libsodium.PasswordHash`;
 - random data, `Libsodium.RandomBytes`;
-- public-key signatures, `Libsodium.Signature`.
+- public-key signatures, `Libsodium.Signature`;
+- key exchange, `Libsodium.KeyExchange`.
 
 [`docs/plan.md`](docs/plan.md) says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
 
