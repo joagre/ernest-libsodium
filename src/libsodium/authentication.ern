@@ -1,0 +1,241 @@
+/// Secret-key authentication, libsodium's `crypto_auth`, over
+/// HMAC-SHA-512-256.
+///
+/// A program draws a key and keeps it. It computes a MAC of each message under
+/// the key, and later verifies that a message and its MAC came from a holder
+/// of the key, unchanged. Use it for a program's own MACs, such as a token it
+/// hands out and checks when it comes back. For a MAC that another service
+/// defines, use `Libsodium.HmacSha256` and its kin.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **A MAC hides nothing.** A MAC shows that a holder of the key made the
+/// message, and the message stays readable by anyone who sees it. To keep it
+/// secret as well, seal it with `Libsodium.SecretBox`. A MAC cannot show which
+/// holder of the key made the message: where a verifier must not be able to
+/// make one itself, sign with `Libsodium.Signature`.
+///
+/// **Deterministic.** One message and one key always give the same MAC, and
+/// `authenticate` draws nothing at random.
+///
+/// **Verified in constant time.** `verifies` compares the MAC in a time that
+/// depends on its length alone, so a forger learns nothing from how long it
+/// takes. It answers `false` for a MAC that was changed, made under another
+/// key or for another message, and a MAC that is not `macSize` bytes.
+///
+/// **One purpose to a key.** libsodium asks that a key be used for one purpose
+/// only, so a key that authenticates is used for nothing else.
+///
+/// **Keys.** A `Key` is an abstract type, made only by `randomKey`, and from
+/// outside bytes by `keyFromBytes`, which checks the length alone. It has no
+/// equality, and `Io.show` writes it as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// A message authenticated under a key, and verified with it:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.Authentication.randomKey();
+///     let message = String.toUtf8("user 42, until noon");
+///     let mac = Libsodium.Authentication.authenticate(message, key);
+///     #(Libsodium.Authentication.verifies(mac, message, key),
+///       Libsodium.Authentication.verifies(mac, String.toUtf8("user 43, until noon"), key))
+/// }
+/// // => #(true, false)
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`
+/// for a MAC another service defines, `Libsodium.Signature` for a signature
+/// that anyone verifies under a public key, and `Libsodium.SecretBox` to seal
+/// a message as well.
+///
+/// since 0.1.0
+
+/// A secret key, which a program keeps and which authenticates and verifies
+/// its messages. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Authentication.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// The size of a key in bytes, 32.
+export let keySize : Int = 32
+
+/// The size of a MAC in bytes, 32.
+export let macSize : Int = 32
+
+/// A key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_auth:keygen/0"
+
+/// The MAC of the message under the key, `macSize` bytes. One message and one
+/// key always give the same MAC.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.Authentication.randomKey();
+///     let mac = Libsodium.Authentication.authenticate(<<1, 2, 3>>, key);
+///     #(Bytes.size(mac), Libsodium.Authentication.authenticate(<<1, 2, 3>>, key) == mac)
+/// }
+/// // => #(32, true)
+/// ```
+export fn authenticate(message : Bytes, Key(keyBytes) as key : Key) : Bytes =
+    match Foreign.toBytes(rawCryptoAuth(message, keyBytes)) {
+        Some(mac) ->
+            mac
+      | None ->
+            fault("libsodium refused to authenticate, which it does for no message the node holds")
+    }
+
+foreign fn rawCryptoAuth(message : Bytes, keyBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_auth:crypto_auth/2"
+
+/// Whether the MAC is the message's under the key, compared in constant time.
+/// A MAC that is not `macSize` bytes answers `false`.
+///
+/// ### Examples
+///
+/// A MAC under another key, and a MAC cut short:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.Authentication.randomKey();
+///     let mac = Libsodium.Authentication.authenticate(<<1, 2, 3>>, key);
+///     #(Libsodium.Authentication.verifies(mac, <<1, 2, 3>>, Libsodium.Authentication.randomKey()),
+///       Libsodium.Authentication.verifies(Bytes.slice(mac, 0, 16), <<1, 2, 3>>, key))
+/// }
+/// // => #(false, false)
+/// ```
+export fn verifies(mac : Bytes, message : Bytes, Key(keyBytes) as key : Key) : Bool =
+    Bytes.size(mac) == macSize && rawVerify(mac, message, keyBytes) == 0
+
+foreign fn rawVerify(mac : Bytes, message : Bytes, keyBytes : Bytes) : Int =
+    "libsodium_crypto_auth:verify/3"
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let key = Libsodium.Authentication.keyFromBytes(bytes);
+///     #(Option.map(key, Libsodium.Authentication.keyToBytes) == Some(bytes),
+///       Libsodium.Authentication.keyFromBytes(<<9>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as libsodium writes them.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes with their first octet changed, as a forger changes them.
+fn forged(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first, rest:bytes>> -> {
+            let changed = if first == 255 then 0 else first + 1;
+            <<changed, rest:bytes>>
+        }
+      | _ ->
+            <<1>>
+    }
+
+// design §15: a MAC verifies its message under its key, the empty message
+// too, and is macSize bytes.
+let macVerifies =
+    Test.Case(name = "authenticate and verifies round-trip, the empty message too", run = fn() = {
+        let key = randomKey();
+        let message = String.toUtf8("a message under a key");
+        let mac = authenticate(message, key);
+        Test.equal(#(verifies(mac, message, key),
+                     verifies(authenticate(<<>>, key), <<>>, key),
+                     Bytes.size(mac)),
+                   #(true, true, macSize))
+    })
+
+// design §15: verifies answers false for another key, another message, a
+// forged MAC, and a MAC that is not macSize bytes, 31, 33 and 0, which the
+// shim answers before the binding.
+let verifiesRefuses =
+    Test.Case(name = "verifies answers false for what does not verify", run = fn() = {
+        let key = randomKey();
+        let message = <<1, 2, 3>>;
+        let mac = authenticate(message, key);
+        Test.equal([verifies(mac, message, randomKey()),
+                    verifies(mac, forged(message), key),
+                    verifies(forged(mac), message, key),
+                    verifies(Bytes.slice(mac, 0, macSize - 1), message, key),
+                    verifies(<<mac:bytes, 0>>, message, key),
+                    verifies(<<>>, message, key)],
+                   [false, false, false, false, false, false])
+    })
+
+// design §15: one message and one key give one MAC at every call, the
+// binding's own, and another key another MAC.
+let macIsDeterministic =
+    Test.Case(name = "authenticate answers one MAC at every call, the binding's", run = fn() = {
+        let key = randomKey();
+        let message = <<4, 5, 6>>;
+        let mac = authenticate(message, key);
+        Test.equal(#(authenticate(message, key) == mac,
+                     Foreign.toBytes(rawCryptoAuth(message, keyToBytes(key))) == Some(mac),
+                     authenticate(message, randomKey()) == mac),
+                   #(true, true, false))
+    })
+
+// design §15: two keys drawn at random differ, each keySize bytes.
+let keysDiffer = Test.Case(name = "two random keys differ", run = fn() = {
+    let first = keyToBytes(randomKey());
+    let second = keyToBytes(randomKey());
+    Test.equal(#(first == second, Bytes.size(first)), #(false, keySize))
+})
+
+// design §4, §15: keyFromBytes checks the length alone, and keyToBytes
+// answers the bytes it took.
+let keyConverts =
+    Test.Case(name = "keyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let bytes = keyToBytes(randomKey());
+        let zeros = Bytes.repeat(<<0>>, keySize);
+        Test.equal([Option.map(keyFromBytes(bytes), keyToBytes),
+                    Option.map(keyFromBytes(zeros), keyToBytes),
+                    Option.map(keyFromBytes(Bytes.slice(bytes, 0, keySize - 1)), keyToBytes),
+                    Option.map(keyFromBytes(<<bytes:bytes, 0>>), keyToBytes),
+                    Option.map(keyFromBytes(<<>>), keyToBytes)],
+                   [Some(bytes), Some(zeros), None, None, None])
+    })
+
+// design §15: each size is the binding's own, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, macSize], [bindingKeySize(), bindingMacSize()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_auth:keybytes/0"
+
+foreign fn bindingMacSize() : Int =
+    "libsodium_crypto_auth:bytes/0"

@@ -16,7 +16,10 @@
 /// - authenticated encryption with additional data, a module for each construction:
 ///   `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
 ///   `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf` and
-///   `Libsodium.ChaCha20Poly1305`.
+///   `Libsodium.ChaCha20Poly1305`;
+/// - secret-key authentication, `Libsodium.Authentication`;
+/// - HMAC-SHA-2, a module for each function: `Libsodium.HmacSha256`,
+///   `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`.
 ///
 /// The page that converts Ed25519 keys to X25519 keys is bound in
 /// `Libsodium.Box`, the module of the keys it makes.
@@ -54,8 +57,9 @@
 /// `Libsodium.PasswordHash`, `Libsodium.RandomBytes`, `Libsodium.Signature`,
 /// `Libsodium.KeyExchange`, `Libsodium.KeyEncapsulation`, `Libsodium.SecretStream`,
 /// `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
-/// `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf` and
-/// `Libsodium.ChaCha20Poly1305`.
+/// `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf`,
+/// `Libsodium.ChaCha20Poly1305`, `Libsodium.Authentication`,
+/// `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`.
 ///
 /// since 0.1.0
 

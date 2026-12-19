@@ -4,7 +4,7 @@ How the program is arranged, stated as rules: its processes and what each owns, 
 
 ## 1. What the library does
 
-Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. It holds no C of its own.
+Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. A page whose functions share one shape binds a module for each, named for its function, as HMAC-SHA-2's binds `HmacSha256`, `HmacSha512` and `HmacSha512256`. It holds no C of its own.
 
 ## 2. The binding and its NIF
 
@@ -124,6 +124,14 @@ Six modules bind libsodium's AEAD constructions, a page each, all of one shape. 
 `seal(message, additionalData, nonce, key)` answers the message sealed under the key and the nonce, `macSize` bytes longer than the message, and authenticated with the additional data. `open(ciphertext, additionalData, nonce, key)` answers the message, and `None` for a ciphertext that does not open under that key, that nonce and that additional data, whatever its length. `sealDetached` answers the ciphertext, as long as the message, and the MAC apart. `openDetached(ciphertext, mac, additionalData, nonce, key)` takes them apart, and answers `None` for a MAC that is not `macSize` bytes too. `seal` answers the MAC that `sealDetached` answers after its ciphertext.
 
 `seal` and `sealDetached` fault for a message longer than the module's limit, and `open` and `openDetached` answer `None` for a ciphertext longer than it. `Aes256Gcm.isAvailable()` answers whether the processor has the AES instructions that AES256-GCM needs, and `Aes256Gcm`'s seals and opens fault where it has none, whatever their arguments. `keyFromBytes` and `nonceFromBytes` check the length alone. AEAD binds neither the precomputed key of AES256-GCM nor the forms without additional data.
+
+## 15. Authentication
+
+`Libsodium.Authentication` binds libsodium's secret-key authentication, `crypto_auth`, over HMAC-SHA-512-256. Its type is `Key`. Its sizes are `keySize`, 32, and `macSize`, 32.
+
+`randomKey()` answers a key drawn at random. `authenticate(message, key)` answers the message's MAC under the key, the same at every call. `verifies(mac, message, key)` answers whether the MAC is the message's under the key, in constant time, and `false` for a MAC that is not `macSize` bytes. A key serves authentication alone, which the module's page states and nothing checks. `keyFromBytes` checks the length alone.
+
+`Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256` bind the page of HMAC-SHA-2, a module for each function. Each has the types `Key` and `Parts` and the size `macSize`, 32, 64 and 32, and `Authentication`'s `randomKey`, `authenticate` and `verifies`. `HmacSha512256`'s MAC is HMAC-SHA-512's first 32 bytes, as libsodium's is, and not HMAC over SHA-512/256. A key is any bytes: `keyFromBytes` answers a key for bytes of every length, and `randomKey()` draws 32. `startParts(key)` answers a message of no parts under the key, and `addPart(parts, part)` the message with one more part. No function changes the parts it takes. `authenticateParts` and `verifiesParts(mac, parts)` authenticate and verify the whole, wherever it was split, as `authenticate` and `verifies` do. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
 
 ## Glossary
 
