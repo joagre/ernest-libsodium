@@ -178,10 +178,7 @@ foreign fn rawScalarmultBase(secretBytes : Bytes) : Foreign.Term =
 
 /// A nonce drawn at random from libsodium's generator.
 export fn randomNonce() : Nonce =
-    Nonce(rawRandomBytes(nonceSize))
-
-foreign fn rawRandomBytes(count : Int) : Bytes =
-    "libsodium_randombytes:buf/1"
+    Nonce(RandomBytes.draw(nonceSize))
 
 /// The message sealed from the sender's secret key to the recipient's public
 /// key under the nonce, `macSize` bytes longer than the message.

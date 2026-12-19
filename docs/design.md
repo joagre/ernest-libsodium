@@ -56,6 +56,14 @@ A section's keys, nonces and salts are abstract types of the section's module, a
 
 `hash` and `deriveKey` fault where the host refuses the memory the limits ask, and for a password longer than 2^32 − 1 bytes. Password hashing binds neither Argon2i as a choice nor scrypt.
 
+## 9. Random data
+
+`Libsodium.RandomBytes` binds libsodium's random data, `randombytes`, from the operating system's generator. Its size is `seedSize`, 32.
+
+`draw(count)` answers `count` bytes drawn at random, and a count below 0 is 0. `drawInt(bound)` answers a number drawn at random from 0 to below the bound, uniform for a bound from 1 to 2^32, and faults for any other bound. `bytesFromSeed(seed, count)` answers the first `count` bytes of the stream a seed of `seedSize` bytes gives, the same at every call, and `None` for a seed of another length or a count above 2^38. `draw` and `bytesFromSeed` fault where the host refuses the memory. A module of the library that draws random bytes itself, a nonce or a salt, draws them through `draw`, where libsodium does not draw them.
+
+Random data binds neither `close`, `stir` nor the choice of the generator.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.

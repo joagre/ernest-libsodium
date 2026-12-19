@@ -41,7 +41,7 @@ export fn bytesFromSeed(seed : Bytes, count : Int) : Option(Bytes)
 
 `draw` answers `count` bytes drawn at random, and a count below 0 is 0, as report §7.4 has every count. `drawInt` answers a number from 0 to below the bound, for a bound from 1 to 2^32, through `randombytes_random` at 2^32 and `randombytes_uniform` below. A bound outside faults, as `Random.nextInt` faults below 1. `bytesFromSeed` answers the first `count` bytes of the seed's stream, and `None` for a seed that is not `seedSize` bytes or a count above 2^38. The shim checks both before the call, so no count reaches libsodium's abort. `draw` and `bytesFromSeed` fault where the host refuses the memory, as §7.4 has a limit of the host met by the process's own work fault.
 
-`Box.randomNonce`, `SecretBox.randomKey` and `randomNonce`, and `PasswordHash.randomSalt` call `draw`, and their private draws go.
+`Box.randomNonce`, `SecretBox.randomNonce` and `PasswordHash.randomSalt` call `draw`, and their private draws go. Corrected before the build: `SecretBox.randomKey` stays on libsodium's `keygen`, which draws its own bytes, as design §9 has it.
 
 ## The decisions
 

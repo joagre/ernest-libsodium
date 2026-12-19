@@ -1,0 +1,254 @@
+/// Random data, libsodium's `randombytes`: unpredictable bytes and numbers
+/// from the operating system's generator.
+///
+/// Use it for data that must not be guessed: a key, a nonce, a salt, or
+/// anything else that must be unpredictable. `draw` answers bytes and
+/// `drawInt` a number below a bound.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **The generator.** `draw` and `drawInt` draw from the operating system's
+/// generator, `getrandom` on Linux, which is libsodium's default. A call of
+/// `draw` or `bytesFromSeed` for more than 64 KiB runs on a dirty scheduler of
+/// the host, so the node's other processes keep running while it works.
+///
+/// **A restored virtual machine.** libsodium warns that the draws may repeat
+/// in a virtual machine that is restored from a snapshot.
+///
+/// **Bytes from a seed.** `bytesFromSeed` answers the same bytes for the same
+/// seed at every call, for a test or for data that must be made again. They
+/// are only as unpredictable as the seed.
+///
+/// ## Examples
+///
+/// A key's worth of random bytes:
+///
+/// ```ernest
+/// Bytes.size(Libsodium.RandomBytes.draw(32))
+/// // => 32
+/// ```
+///
+/// A throw of a die, the number that `drawInt(6)` draws, plus 1:
+///
+/// ```ernest
+/// {
+///     let throw = Libsodium.RandomBytes.drawInt(6) + 1;
+///     throw >= 1 && throw <= 6
+/// }
+/// // => true
+/// ```
+///
+/// The same bytes made again from one seed, as a test makes its data:
+///
+/// ```ernest
+/// {
+///     let seed = Bytes.repeat(<<7>>, Libsodium.RandomBytes.seedSize);
+///     Libsodium.RandomBytes.bytesFromSeed(seed, 16)
+///         == Libsodium.RandomBytes.bytesFromSeed(seed, 16)
+/// }
+/// // => true
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Box`, `Libsodium.SecretBox` and `Libsodium.PasswordHash`, whose
+/// nonces and salts are drawn by `draw`.
+///
+/// since 0.1.0
+
+/// The size of a seed in bytes, 32.
+export let seedSize : Int = 32
+
+/// `count` bytes drawn at random. A count below 0 is 0.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory for `count` bytes, with the cause
+/// the binding raises. For a count below 18446744073709551616, 2^64, the
+/// cause begins `foreign function libsodium_randombytes:buf/1 raised error:`
+/// and holds `Can't allocate memory`. For a count of 2^64 or more, which no
+/// host holds, the cause is `foreign function libsodium_randombytes:buf/1
+/// raised error:badarg`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Bytes.size(Libsodium.RandomBytes.draw(24)), Libsodium.RandomBytes.draw(-1))
+/// // => #(24, <<>>)
+/// ```
+export fn draw(count : Int) : Bytes =
+    rawBuf(Int.max(count, 0))
+
+foreign fn rawBuf(count : Int) : Bytes =
+    "libsodium_randombytes:buf/1"
+
+/// A number drawn at random from 0 to below `bound`, every number in that
+/// range equally likely. The bound is from 1 to 4294967296, 2^32, and a bound
+/// of 1 answers 0.
+///
+/// ### Errors
+///
+/// Faults where `bound` is below 1, with the cause `a bound is 1 or above`,
+/// and where `bound` is above 4294967296, with the cause `a bound is
+/// 4294967296 or below`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let drawn = Libsodium.RandomBytes.drawInt(100);
+///     #(drawn >= 0 && drawn < 100, Libsodium.RandomBytes.drawInt(1))
+/// }
+/// // => #(true, 0)
+/// ```
+export fn drawInt(bound : Int) : Int =
+    if bound < 1 then
+        fault("a bound is 1 or above")
+    else if bound < maximumBound then
+        rawUniform(bound)
+    else if bound == maximumBound then
+        rawRandom()
+    else
+        fault("a bound is 4294967296 or below")
+
+// The largest bound drawInt takes, 2^32. libsodium's randombytes_uniform
+// takes a bound below it, and randombytes_random draws any number below it.
+let maximumBound : Int = 0x1_0000_0000
+
+foreign fn rawUniform(bound : Int) : Int =
+    "libsodium_randombytes:uniform/1"
+
+foreign fn rawRandom() : Int =
+    "libsodium_randombytes:random/0"
+
+/// The first `count` bytes of the stream that a seed of `seedSize` bytes
+/// gives, the same at every call. A shorter count answers the start of a
+/// longer one. A count below 0 is 0.
+///
+/// A seed that is not `seedSize` bytes answers `None`, and so does a count
+/// above 274877906944, 2^38, the size of a seed's stream.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory for `count` bytes, with a cause
+/// the binding raises, which begins `foreign function
+/// libsodium_randombytes:buf_deterministic/2 raised error:` and holds `Can't
+/// allocate memory`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let seed = Bytes.repeat(<<7>>, Libsodium.RandomBytes.seedSize);
+///     let longer = Libsodium.RandomBytes.bytesFromSeed(seed, 16);
+///     #(Option.map(longer, fn(bytes) = Bytes.slice(bytes, 0, 8))
+///           == Libsodium.RandomBytes.bytesFromSeed(seed, 8),
+///       Libsodium.RandomBytes.bytesFromSeed(<<7>>, 16))
+/// }
+/// // => #(true, None)
+/// ```
+export fn bytesFromSeed(seed : Bytes, count : Int) : Option(Bytes) =
+    if Bytes.size(seed) == seedSize && count <= streamSize then
+        Some(rawBufDeterministic(Int.max(count, 0), seed))
+    else
+        None
+
+// The size in bytes of the stream a seed gives, 2^38, libsodium's limit. The
+// binding does not check it, and past it libsodium aborts the node.
+let streamSize : Int = 0x40_0000_0000
+
+foreign fn rawBufDeterministic(count : Int, seed : Bytes) : Bytes =
+    "libsodium_randombytes:buf_deterministic/2"
+
+//
+// Tests, run by `ern test`
+//
+
+// design §9: draw answers the count of bytes asked, past the binding's
+// threshold for a dirty scheduler too, and no bytes for 0 or a count below 0.
+let drawCounts = Test.Case(name = "draw answers the count asked, and none below 1", run = fn() = {
+    Test.equal([Bytes.size(draw(1)),
+                Bytes.size(draw(32)),
+                Bytes.size(draw(65_537)),
+                Bytes.size(draw(0)),
+                Bytes.size(draw(-1))],
+               [1, 32, 65_537, 0, 0])
+})
+
+// design §9: two draws of 32 bytes differ.
+let drawsDiffer = Test.Case(name = "two draws of 32 bytes differ", run = fn() = {
+    Test.equal(draw(32) == draw(32), false)
+})
+
+// design §9: drawInt answers a number from 0 to below the bound, 0 for a bound
+// of 1, and below 2^32 for the bounds 2^32 and 2^32 - 1. Over 300 draws below
+// 3 each of 0, 1 and 2 comes, and one fails to with a chance below 10^-52.
+let drawIntRanges =
+    Test.Case(name = "drawInt answers a number below the bound, each in time", run = fn() = {
+        let draws = fn(bound, count) = List.map(List.range(1, count), fn(_) = drawInt(bound));
+        let below = fn(bound) = List.all(draws(bound, 20), fn(drawn) = drawn >= 0 && drawn < bound);
+        Test.equal(#(List.sort(List.unique(draws(3, 300))),
+                     List.unique(draws(1, 20)),
+                     below(2),
+                     below(1000),
+                     below(maximumBound - 1),
+                     below(maximumBound)),
+                   #([0, 1, 2], [0], true, true, true, true))
+    })
+
+// design §9: drawInt faults for a bound below 1 with Random.nextInt's cause,
+// and for a bound above 2^32 with a cause of the same form.
+let drawIntFaults = Test.Case(name = "drawInt faults for a bound outside 1 to 2^32", run = fn() = {
+    Test.equal([Test.faults(fn() = drawInt(0), "a bound is 1 or above"),
+                Test.faults(fn() = drawInt(-1), "a bound is 1 or above"),
+                Test.faults(fn() = drawInt(maximumBound + 1), "a bound is 4294967296 or below")],
+               [Test.Passed, Test.Passed, Test.Passed])
+})
+
+// design §9: bytesFromSeed answers the same bytes for one seed at two calls,
+// the binding's own, the start of them for a shorter count, past the
+// binding's threshold for a dirty scheduler too, and other bytes for another
+// seed.
+let seedRepeats = Test.Case(name = "bytesFromSeed answers one stream for one seed", run = fn() = {
+    let seed = draw(seedSize);
+    let bytes = bytesFromSeed(seed, 40);
+    let longer = bytesFromSeed(seed, 65_537);
+    Test.equal(#(Option.map(bytes, Bytes.size),
+                 bytes == bytesFromSeed(seed, 40),
+                 bytes == Some(rawBufDeterministic(40, seed)),
+                 Option.map(bytes, fn(stream) = Bytes.slice(stream, 0, 16))
+                     == bytesFromSeed(seed, 16),
+                 Option.map(longer, fn(stream) = Bytes.slice(stream, 0, 40)) == bytes,
+                 Option.map(longer, Bytes.size),
+                 bytes == bytesFromSeed(draw(seedSize), 40)),
+               #(Some(40), true, true, true, true, Some(65_537), false))
+})
+
+// design §9: bytesFromSeed answers no bytes for 0 and a count below 0, and
+// None for a seed of another length and for a count above 2^38, which the
+// shim answers before the binding, since libsodium aborts the node there.
+let seedRefuses =
+    Test.Case(name = "bytesFromSeed refuses a seed of another length and a count past 2^38",
+              run = fn() = {
+                  let seed = draw(seedSize);
+                  Test.equal([bytesFromSeed(seed, 0),
+                              bytesFromSeed(seed, -1),
+                              bytesFromSeed(Bytes.slice(seed, 0, seedSize - 1), 8),
+                              bytesFromSeed(<<seed:bytes, 0>>, 8),
+                              bytesFromSeed(<<>>, 8),
+                              bytesFromSeed(seed, streamSize + 1)],
+                             [Some(<<>>), Some(<<>>), None, None, None, None])
+              })
+
+// design §9: seedSize is the binding's own, so a binding that moves it fails
+// here, and the stream's size and the largest bound are 2^38 and 2^32.
+let sizesAreTheBinding =
+    Test.Case(name = "seedSize equals the binding's, and the limits are 2^38 and 2^32",
+              run = fn() = {
+                  Test.equal([Some(seedSize), Some(streamSize), Some(maximumBound)],
+                             [Some(bindingSeedSize()), Int.pow(2, 38), Int.pow(2, 32)])
+              })
+
+foreign fn bindingSeedSize() : Int =
+    "libsodium_randombytes:seedbytes/0"

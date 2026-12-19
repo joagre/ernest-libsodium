@@ -1,11 +1,12 @@
 /// libsodium, the cryptography library, over its Erlang binding `libsodium`,
 /// which compiles libsodium into a NIF.
 ///
-/// The library answers libsodium's version. It binds four pages of
-/// libsodium's documentation, each a module of its own: public-key
-/// authenticated encryption as `Libsodium.Box`, sealed boxes as
-/// `Libsodium.SealedBox`, secret-key authenticated encryption as
-/// `Libsodium.SecretBox`, and password hashing as `Libsodium.PasswordHash`.
+/// The library answers libsodium's version. It binds five pages of
+/// libsodium's documentation, a module each: public-key authenticated
+/// encryption as `Libsodium.Box`, sealed boxes as `Libsodium.SealedBox`,
+/// secret-key authenticated encryption as `Libsodium.SecretBox`, password
+/// hashing as `Libsodium.PasswordHash`, and random data as
+/// `Libsodium.RandomBytes`.
 ///
 /// A program that calls the library runs with the binding's `ebin` directory
 /// on its load path. The binding loads its NIF from the `priv` directory
@@ -36,8 +37,8 @@
 ///
 /// ## See also
 ///
-/// `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox` and
-/// `Libsodium.PasswordHash`.
+/// `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`,
+/// `Libsodium.PasswordHash` and `Libsodium.RandomBytes`.
 ///
 /// since 0.1.0
 
