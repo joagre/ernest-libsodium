@@ -1,0 +1,437 @@
+/// Key encapsulation, libsodium's `crypto_kem`, over X-Wing.
+///
+/// A sender who holds a recipient's public key encapsulates: it gets a fresh
+/// key for a secret box and a ciphertext that carries the key. The sender
+/// seals a message under the key with `Libsodium.SecretBox` and sends the
+/// ciphertext beside the sealed message. The recipient decapsulates the
+/// ciphertext with its secret key, gets the same key, and opens the message.
+/// The sender must already trust that the public key it holds is the
+/// recipient's.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Post-quantum.** X-Wing combines ML-KEM768 with X25519, and stays secure
+/// while either of them does. libsodium names it its default choice for new
+/// public-key encryption.
+///
+/// **No sender.** Anyone who holds the public key can encapsulate to it, so
+/// the recipient learns nothing of who sent a ciphertext. A program that must
+/// know the sender signs as well, with `Libsodium.Signature`.
+///
+/// **A secret box's key, fresh for each message.** `encapsulate` answers a
+/// `Libsodium.SecretBox.Key`, another at each call, which seals and opens with
+/// `Libsodium.SecretBox` as it is, under that module's rule for nonces.
+/// Encapsulate again for each message. A program that wants the key for
+/// another construction takes its bytes through
+/// `Libsodium.SecretBox.keyToBytes`.
+///
+/// **Only an opened box proves the ciphertext.** `decapsulate` answers a key
+/// for almost any ciphertext of `ciphertextSize` bytes. A ciphertext that was
+/// changed, or encapsulated to another public key, gives a key that opens
+/// nothing. So a key from `decapsulate` proves nothing until a secret box
+/// opens under it, and the message is used only then.
+///
+/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types, made only by
+/// this module's functions, and from outside bytes by `publicKeyFromBytes` and
+/// `secretKeyFromBytes`. `publicKeyFromBytes` refuses a public key that
+/// libsodium refuses to encapsulate to, so `encapsulate` never fails. A
+/// `PublicKey` has equality, and a `SecretKey` has none. `Io.show` writes each
+/// as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes, an encapsulated key's among them, stay
+/// in the node's memory until the host collects them, and nothing in the
+/// library erases them sooner.
+///
+/// ## Examples
+///
+/// A sender encapsulates a key to the recipient's public key and seals a
+/// message under it. The recipient decapsulates the ciphertext and opens the
+/// message:
+///
+/// ```ernest
+/// {
+///     let #(recipientPublic, recipientSecret) = Libsodium.KeyEncapsulation.keyPair();
+///     let #(ciphertext, senderKey) = Libsodium.KeyEncapsulation.encapsulate(recipientPublic);
+///     let nonce = Libsodium.SecretBox.randomNonce();
+///     let sealed = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, senderKey);
+///     Libsodium.KeyEncapsulation.decapsulate(ciphertext, recipientSecret)
+///         |> Option.andThen(fn(key) = Libsodium.SecretBox.open(sealed, nonce, key))
+///         |> Option.andThen(String.fromUtf8)
+/// }
+/// // => Some("hello")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.SecretBox`, whose keys `encapsulate` answers, and
+/// `Libsodium.KeyExchange` for two parties who each hold a key pair.
+///
+/// since 0.1.0
+
+/// A public key, the half of a key pair that a recipient gives to senders.
+/// Two public keys are equal where their bytes are.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(publicKey, _) = Libsodium.KeyEncapsulation.keyPair();
+///     let bytes = Libsodium.KeyEncapsulation.publicKeyToBytes(publicKey);
+///     Libsodium.KeyEncapsulation.publicKeyFromBytes(bytes) == Some(publicKey)
+/// }
+/// // => true
+/// ```
+export abstract type PublicKey = PublicKey(Bytes) derives equality
+
+/// A secret key, the half of a key pair that a recipient keeps. It has no
+/// equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.KeyEncapsulation.keyPair();
+///     Io.show(secretKey)
+/// }
+/// // => "<abstract>"
+/// ```
+export abstract type SecretKey = SecretKey(Bytes)
+
+/// The size of a public key in bytes, 1216.
+export let publicKeySize : Int = 1216
+
+/// The size of a secret key in bytes, 32.
+export let secretKeySize : Int = 32
+
+/// The size of a ciphertext in bytes, 1120.
+export let ciphertextSize : Int = 1120
+
+/// The size of a seed in bytes, 32.
+export let seedSize : Int = 32
+
+/// A key pair drawn at random, its public key first.
+export fn keyPair() : #(PublicKey, SecretKey) =
+    keyPairOf(rawKeyPair())
+
+foreign fn rawKeyPair() : #(Bytes, Bytes) =
+    "libsodium_crypto_kem:keypair/0"
+
+fn keyPairOf(#(publicBytes, secretBytes) : #(Bytes, Bytes)) : #(PublicKey, SecretKey) =
+    #(PublicKey(publicBytes), SecretKey(secretBytes))
+
+/// The key pair of a seed, its public key first: one seed always gives the
+/// same pair. A seed that is not `seedSize` bytes answers `None`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let seed = Bytes.repeat(<<7>>, Libsodium.KeyEncapsulation.seedSize);
+///     let first = Libsodium.KeyEncapsulation.keyPairFromSeed(seed);
+///     let second = Libsodium.KeyEncapsulation.keyPairFromSeed(seed);
+///     #(Option.map(first, fn(#(publicKey, _)) = publicKey)
+///           == Option.map(second, fn(#(publicKey, _)) = publicKey),
+///       Libsodium.KeyEncapsulation.keyPairFromSeed(<<1, 2, 3>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyPairFromSeed(seed : Bytes) : Option(#(PublicKey, SecretKey)) =
+    if Bytes.size(seed) == seedSize then Some(keyPairOf(rawSeedKeyPair(seed))) else None
+
+foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
+    "libsodium_crypto_kem:seed_keypair/1"
+
+/// A ciphertext for the holder of the public key's secret key, and the key it
+/// encapsulates, another pair at each call. The sender seals under the key
+/// and sends the ciphertext. The recipient gets the key back with
+/// `decapsulate`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(publicKey, _) = Libsodium.KeyEncapsulation.keyPair();
+///     let #(ciphertext, key) = Libsodium.KeyEncapsulation.encapsulate(publicKey);
+///     #(Bytes.size(ciphertext), Bytes.size(Libsodium.SecretBox.keyToBytes(key)))
+/// }
+/// // => #(1120, 32)
+/// ```
+export fn encapsulate(PublicKey(publicBytes) as publicKey : PublicKey) : #(Bytes, SecretBox.Key) = {
+    let #(ciphertext, keyBytes) = rawEncapsulate(publicBytes);
+    #(ciphertext, secretBoxKey(keyBytes))
+}
+
+// The binding answers -1 only for a public key that libsodium refuses, which
+// no PublicKey is, so the foreign fn declares the pair and a -1 faults at the
+// boundary.
+foreign fn rawEncapsulate(publicBytes : Bytes) : #(Bytes, Bytes) =
+    "libsodium_crypto_kem:enc/1"
+
+/// The key that a ciphertext encapsulates, under the secret key. A ciphertext
+/// that is not `ciphertextSize` bytes, or that libsodium refuses, answers
+/// `None`. Any other ciphertext answers a key, which proves nothing until a
+/// secret box opens under it: a changed ciphertext, or one encapsulated to
+/// another public key, gives a key that opens nothing.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.KeyEncapsulation.keyPair();
+///     let #(ciphertext, key) = Libsodium.KeyEncapsulation.encapsulate(publicKey);
+///     let nonce = Libsodium.SecretBox.randomNonce();
+///     let sealed = Libsodium.SecretBox.seal(<<1, 2, 3>>, nonce, key);
+///     #(Libsodium.KeyEncapsulation.decapsulate(ciphertext, secretKey)
+///           |> Option.andThen(fn(decapsulated) =
+///                                 Libsodium.SecretBox.open(sealed, nonce, decapsulated)),
+///       Libsodium.KeyEncapsulation.decapsulate(<<1, 2, 3>>, secretKey))
+/// }
+/// // => #(Some(<<1, 2, 3>>), None)
+/// ```
+export fn decapsulate(ciphertext : Bytes,
+                      SecretKey(secretBytes) as secretKey : SecretKey) : Option(SecretBox.Key) =
+    if Bytes.size(ciphertext) == ciphertextSize then
+        Option.map(Foreign.toBytes(rawDecapsulate(ciphertext, secretBytes)), secretBoxKey)
+    else
+        None
+
+foreign fn rawDecapsulate(ciphertext : Bytes, secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_kem:dec/2"
+
+fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
+    match SecretBox.keyFromBytes(bytes) {
+        Some(key) -> key
+      | None -> fault("libsodium answered a shared secret that is not 32 bytes, and each one is")
+    }
+
+/// The public key that bytes hold. Bytes that are not `publicKeySize` long, or
+/// that hold a key libsodium refuses to encapsulate to, answer `None`.
+///
+/// ### Examples
+///
+/// The all-zero key is refused:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, _) = Libsodium.KeyEncapsulation.keyPair();
+///     let bytes = Libsodium.KeyEncapsulation.publicKeyToBytes(publicKey);
+///     #(Libsodium.KeyEncapsulation.publicKeyFromBytes(bytes) == Some(publicKey),
+///       Libsodium.KeyEncapsulation.publicKeyFromBytes(Bytes.repeat(<<0>>, 1216)))
+/// }
+/// // => #(true, None)
+/// ```
+export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
+    if Bytes.size(bytes) == publicKeySize then
+        match Foreign.toInt(rawEncapsulateDeterministic(bytes, probeSeed)) {
+            Some(_) -> None
+          | None -> Some(PublicKey(bytes))
+        }
+    else
+        None
+
+// The seed of the encapsulation that publicKeyFromBytes tries on a key.
+// libsodium refuses a key whose ML-KEM part is out of range, or whose X25519
+// part is of low order, under every seed, and answers -1 for it as enc does.
+let probeSeed = Bytes.repeat(<<0>>, 64)
+
+foreign fn rawEncapsulateDeterministic(publicBytes : Bytes, seed : Bytes) : Foreign.Term =
+    "libsodium_crypto_kem_xwing:enc_deterministic/2"
+
+/// The bytes of a public key, as libsodium writes them.
+export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
+    bytes
+
+/// The secret key that bytes hold. Bytes that are not `secretKeySize` long
+/// answer `None`, and any others are a secret key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let secretKey = Libsodium.KeyEncapsulation.secretKeyFromBytes(bytes);
+///     #(Option.map(secretKey, Libsodium.KeyEncapsulation.secretKeyToBytes) == Some(bytes),
+///       Libsodium.KeyEncapsulation.secretKeyFromBytes(<<9>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn secretKeyFromBytes(bytes : Bytes) : Option(SecretKey) =
+    if Bytes.size(bytes) == secretKeySize then Some(SecretKey(bytes)) else None
+
+/// The bytes of a secret key, as libsodium writes them.
+export fn secretKeyToBytes(SecretKey(bytes) as secretKey : SecretKey) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// design §12: a recipient decapsulates the key a sender encapsulated, a
+// secret box's key, and a secret box sealed under the sender's key opens
+// under the recipient's.
+let recipientOpens =
+    Test.Case(name = "the recipient decapsulates the sender's key and opens its box", run = fn() = {
+        let #(recipientPublic, recipientSecret) = keyPair();
+        let #(ciphertext, senderKey) = encapsulate(recipientPublic);
+        let nonce = SecretBox.randomNonce();
+        let message = String.toUtf8("to the recipient");
+        let sealed = SecretBox.seal(message, nonce, senderKey);
+        let recipientKey = decapsulate(ciphertext, recipientSecret);
+        Test.equal(#(Option.andThen(recipientKey, fn(key) = SecretBox.open(sealed, nonce, key)),
+                     Option.map(recipientKey, SecretBox.keyToBytes),
+                     Bytes.size(ciphertext)),
+                   #(Some(message), Some(SecretBox.keyToBytes(senderKey)), ciphertextSize))
+    })
+
+// design §12: two encapsulations to one public key answer other ciphertexts
+// and other keys.
+let encapsulationsDiffer =
+    Test.Case(name = "two encapsulations answer other ciphertexts and other keys", run = fn() = {
+        let #(publicKey, _) = keyPair();
+        let #(firstCiphertext, firstKey) = encapsulate(publicKey);
+        let #(secondCiphertext, secondKey) = encapsulate(publicKey);
+        Test.equal(#(firstCiphertext == secondCiphertext,
+                     SecretBox.keyToBytes(firstKey) == SecretBox.keyToBytes(secondKey)),
+                   #(false, false))
+    })
+
+// design §12: a ciphertext decapsulated under another secret key, or with a
+// bit flipped, answers a key that opens nothing the sender sealed.
+let wrongKeysOpenNothing =
+    Test.Case(name = "another secret key or a flipped bit answers a key that opens nothing",
+              run = fn() = {
+                  let #(publicKey, secretKey) = keyPair();
+                  let #(_, otherSecret) = keyPair();
+                  let #(ciphertext, senderKey) = encapsulate(publicKey);
+                  let nonce = SecretBox.randomNonce();
+                  let sealed = SecretBox.seal(<<1, 2, 3>>, nonce, senderKey);
+                  let flipped = match ciphertext {
+                      <<first, rest:bytes>> -> <<Int.bitXor(first, 1), rest:bytes>>
+                    | _ -> fault("encapsulate answered an empty ciphertext")
+                  };
+                  let opened =
+                      fn(key) =
+                          Option.andThen(key,
+                                         fn(decapsulated) =
+                                             SecretBox.open(sealed, nonce, decapsulated));
+                  Test.equal(#(opened(decapsulate(ciphertext, otherSecret)),
+                               opened(decapsulate(flipped, secretKey)),
+                               Option.isSome(decapsulate(ciphertext, otherSecret)),
+                               Option.isSome(decapsulate(flipped, secretKey))),
+                             #(None, None, true, true))
+              })
+
+// design §12: decapsulate answers None for a ciphertext that is not
+// ciphertextSize bytes, the empty one among them, and for one whose X25519
+// part is zero, which libsodium refuses.
+let decapsulateRefuses =
+    Test.Case(name = "decapsulate refuses a wrong length and a zero X25519 part", run = fn() = {
+        let #(publicKey, secretKey) = keyPair();
+        let #(ciphertext, _) = encapsulate(publicKey);
+        let zeroed =
+            <<Bytes.slice(ciphertext, 0, ciphertextSize - 32):bytes,
+              Bytes.repeat(<<0>>, 32):bytes>>;
+        let refused = fn(bytes) = Option.isNone(decapsulate(bytes, secretKey));
+        Test.equal([refused(Bytes.slice(ciphertext, 0, ciphertextSize - 1)),
+                    refused(<<ciphertext:bytes, 0>>),
+                    refused(<<>>),
+                    refused(zeroed),
+                    refused(ciphertext)],
+                   [true, true, true, true, false])
+    })
+
+// design §12: a seed of seedSize bytes gives one key pair, the binding's, its
+// secret key the seed itself, and any other seed none.
+let seedDetermines =
+    Test.Case(name = "keyPairFromSeed is deterministic and refuses 31 and 33 bytes", run = fn() = {
+        let seed = Bytes.repeat(<<42>>, seedSize);
+        let pairBytes =
+            fn(pair) =
+                Option.map(pair,
+                           fn(#(pairPublic, pairSecret)) =
+                               #(publicKeyToBytes(pairPublic), secretKeyToBytes(pairSecret)));
+        let #(bindingPublic, bindingSecret) = rawSeedKeyPair(seed);
+        Test.equal(#(pairBytes(keyPairFromSeed(seed)),
+                     pairBytes(keyPairFromSeed(seed)),
+                     pairBytes(keyPairFromSeed(Bytes.repeat(<<42>>, seedSize - 1))),
+                     pairBytes(keyPairFromSeed(Bytes.repeat(<<42>>, seedSize + 1))),
+                     bindingSecret),
+                   #(Some(#(bindingPublic, seed)), Some(#(bindingPublic, seed)), None, None, seed))
+    })
+
+// design §12: two key pairs drawn at random differ.
+let keyPairsDiffer = Test.Case(name = "two key pairs drawn at random differ", run = fn() = {
+    let #(pairPublic, pairSecret) = keyPair();
+    let #(otherPublic, otherSecret) = keyPair();
+    Test.equal(#(pairPublic == otherPublic,
+                 secretKeyToBytes(pairSecret) == secretKeyToBytes(otherSecret)),
+               #(false, false))
+})
+
+// design §4, §12: publicKeyFromBytes refuses bytes of another length and a
+// key libsodium refuses to encapsulate to: the all-zero key, a key pair's
+// public key with its X25519 part zeroed, and with its ML-KEM part all 0xff.
+// It answers the key of a key pair's own bytes.
+let publicKeyConverts =
+    Test.Case(name = "publicKeyFromBytes refuses what libsodium refuses, and round-trips",
+              run = fn() = {
+                  let #(pairPublic, _) = keyPair();
+                  let bytes = publicKeyToBytes(pairPublic);
+                  let x25519Start = publicKeySize - 32;
+                  let x25519Zeroed =
+                      <<Bytes.slice(bytes, 0, x25519Start):bytes, Bytes.repeat(<<0>>, 32):bytes>>;
+                  let mlKemOutOfRange =
+                      <<Bytes.repeat(<<255>>, x25519Start):bytes,
+                        Bytes.slice(bytes, x25519Start, publicKeySize):bytes>>;
+                  Test.equal(#(publicKeyFromBytes(bytes),
+                               publicKeyFromBytes(Bytes.slice(bytes, 0, publicKeySize - 1)),
+                               publicKeyFromBytes(<<bytes:bytes, 0>>),
+                               publicKeyFromBytes(Bytes.repeat(<<0>>, publicKeySize)),
+                               publicKeyFromBytes(x25519Zeroed),
+                               publicKeyFromBytes(mlKemOutOfRange),
+                               Option.map(publicKeyFromBytes(bytes), publicKeyToBytes)),
+                             #(Some(pairPublic), None, None, None, None, None, Some(bytes)))
+              })
+
+// design §4, §12: secretKeyFromBytes checks the length alone, and
+// secretKeyToBytes answers the bytes it took.
+let secretKeyConverts =
+    Test.Case(name = "secretKeyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let #(_, secretKey) = keyPair();
+        let bytes = secretKeyToBytes(secretKey);
+        let zeros = Bytes.repeat(<<0>>, secretKeySize);
+        Test.equal(#(Option.map(secretKeyFromBytes(bytes), secretKeyToBytes),
+                     Option.map(secretKeyFromBytes(zeros), secretKeyToBytes),
+                     Option.map(secretKeyFromBytes(Bytes.slice(bytes, 0, secretKeySize - 1)),
+                                secretKeyToBytes),
+                     Option.map(secretKeyFromBytes(<<bytes:bytes, 0>>), secretKeyToBytes),
+                     Bytes.size(bytes)),
+                   #(Some(bytes), Some(zeros), None, None, secretKeySize))
+    })
+
+// design §12: each size is the binding's own, and the shared secret is a
+// secret box's key, so a binding that moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([publicKeySize, secretKeySize, ciphertextSize, seedSize, SecretBox.keySize],
+               [bindingPublicKeySize(),
+                bindingSecretKeySize(),
+                bindingCiphertextSize(),
+                bindingSeedSize(),
+                bindingSharedSecretSize()])
+})
+
+foreign fn bindingPublicKeySize() : Int =
+    "libsodium_crypto_kem:publickeybytes/0"
+
+foreign fn bindingSecretKeySize() : Int =
+    "libsodium_crypto_kem:secretkeybytes/0"
+
+foreign fn bindingCiphertextSize() : Int =
+    "libsodium_crypto_kem:ciphertextbytes/0"
+
+foreign fn bindingSeedSize() : Int =
+    "libsodium_crypto_kem:seedbytes/0"
+
+foreign fn bindingSharedSecretSize() : Int =
+    "libsodium_crypto_kem:sharedsecretbytes/0"

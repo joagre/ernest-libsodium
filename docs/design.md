@@ -86,12 +86,22 @@ Random data binds neither `close`, `stir` nor the choice of the generator.
 
 `publicKeyFromBytes` answers `None` for a public key of low order, which libsodium refuses, so neither function fails. `secretKeyFromBytes` checks the length alone. Key exchange binds no single key for both directions.
 
+## 12. Key encapsulation
+
+`Libsodium.KeyEncapsulation` binds libsodium's key encapsulation, `crypto_kem`, over X-Wing, ML-KEM768 with X25519. Its types are `PublicKey` and `SecretKey`. Its sizes are `publicKeySize`, 1216, `secretKeySize`, 32, `ciphertextSize`, 1120, and `seedSize`, 32.
+
+`keyPair()` answers a key pair drawn at random. `keyPairFromSeed(seed)` answers the key pair of a seed of `seedSize` bytes, and `None` for any other seed. A secret key is its seed.
+
+`encapsulate(publicKey)` answers a ciphertext and the `SecretBox.Key` it encapsulates, another pair at each call. `decapsulate(ciphertext, secretKey)` answers the key, and `None` for a ciphertext that is not `ciphertextSize` bytes or whose X25519 part is of low order, which libsodium refuses. A ciphertext of the right size that is not the one `encapsulate` answered gives a key that opens nothing, so the module's page states that only an opened box proves the ciphertext.
+
+`publicKeyFromBytes` answers `None` for a public key that libsodium refuses to encapsulate to, so `encapsulate` never fails. `secretKeyFromBytes` checks the length alone. Key encapsulation binds neither ML-KEM768 alone nor a deterministic encapsulation.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
 
 - **seal, open**: what a box's module does to a message and to a ciphertext, in every section that seals.
-- **ciphertext**: what `seal` answers and `open` takes. Not `box`, which is a module.
+- **ciphertext**: what `seal` and `encapsulate` answer, and `open` and `decapsulate` take. Not `box`, which is a module.
 - **recipient, sender, peer**: the party whose key a parameter takes, by its role.
 - **size**: a constant's count of bytes, `nonceSize`. Not `bytes`, which is a conversion's result.
 - **parts, part**: a message given a piece at a time, and one of its pieces.
