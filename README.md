@@ -12,7 +12,8 @@ Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [
 - public-key signatures, `Libsodium.Signature`;
 - key exchange, `Libsodium.KeyExchange`;
 - key encapsulation, `Libsodium.KeyEncapsulation`;
-- encrypted streams, `Libsodium.SecretStream`.
+- encrypted streams, `Libsodium.SecretStream`;
+- authenticated encryption with additional data, a module for each construction: `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`, `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf` and `Libsodium.ChaCha20Poly1305`.
 
 [`docs/plan.md`](docs/plan.md) says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
 

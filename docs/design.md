@@ -106,6 +106,25 @@ Random data binds neither `close`, `stir` nor the choice of the generator.
 
 `Tag` is `Message`, `Push`, `Rekey` or `Final`, and has equality. A `Final` tag ends the stream, and the functions go on past it as libsodium's do. `rekeySealer` and `rekeyOpener` derive a new key without a tag, which a program does at the same place at both ends. A `Sealer` and an `Opener` are bound to their node and have no equality, and `Io.show` writes each as `<abstract>`. `keyFromBytes` checks the length alone.
 
+## 14. AEAD
+
+Six modules bind libsodium's AEAD constructions, a page each, all of one shape. Each has the types `Key` and `Nonce` and the sizes `keySize`, `nonceSize` and `macSize`, and refuses a message longer than its limit:
+
+| Module | `keySize` | `nonceSize` | `macSize` | Longest message, in bytes |
+|---|---|---|---|---|
+| `Libsodium.XChaCha20Poly1305` | 32 | 24 | 16 | 18446744073709551599 |
+| `Libsodium.Aegis256` | 32 | 32 | 32 | 2305843009213693951 |
+| `Libsodium.Aegis128L` | 16 | 16 | 32 | 2305843009213693951 |
+| `Libsodium.Aes256Gcm` | 32 | 12 | 16 | 68719476688 |
+| `Libsodium.ChaCha20Poly1305Ietf` | 32 | 12 | 16 | 274877906880 |
+| `Libsodium.ChaCha20Poly1305` | 32 | 8 | 16 | 18446744073709551599 |
+
+`randomKey()` answers a key drawn at random. `XChaCha20Poly1305`, `Aegis256` and `Aegis128L`, whose nonces libsodium calls safe to draw at random, have `randomNonce()`. The other three take a nonce through `nonceFromBytes`, a counter or what a protocol gives, which their pages state. A nonce seals at most one message under a key, and a key serves its construction alone, which each page states and nothing checks.
+
+`seal(message, additionalData, nonce, key)` answers the message sealed under the key and the nonce, `macSize` bytes longer than the message, and authenticated with the additional data. `open(ciphertext, additionalData, nonce, key)` answers the message, and `None` for a ciphertext that does not open under that key, that nonce and that additional data, whatever its length. `sealDetached` answers the ciphertext, as long as the message, and the MAC apart. `openDetached(ciphertext, mac, additionalData, nonce, key)` takes them apart, and answers `None` for a MAC that is not `macSize` bytes too. `seal` answers the MAC that `sealDetached` answers after its ciphertext.
+
+`seal` and `sealDetached` fault for a message longer than the module's limit, and `open` and `openDetached` answer `None` for a ciphertext longer than it. `Aes256Gcm.isAvailable()` answers whether the processor has the AES instructions that AES256-GCM needs, and `Aes256Gcm`'s seals and opens fault where it has none, whatever their arguments. `keyFromBytes` and `nonceFromBytes` check the length alone. AEAD binds neither the precomputed key of AES256-GCM nor the forms without additional data.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.

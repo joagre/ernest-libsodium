@@ -29,7 +29,7 @@ Probed on 2026-12-19, binding 3.0.1, the five modules `libsodium_crypto_aead_*`:
 - Every construction has the sizes above. `decrypt` answers `-1` for a ciphertext that does not open, a wrong additional data, one shorter than the MAC, and none. A nonce of another length raises `badarg`, and so does a detached MAC of another length.
 - The detached ciphertext followed by its MAC is the combined ciphertext.
 - `is_available` answers 1 here. `beforenm` answers a state of the NIF, and sealing over it answers what sealing over the key does.
-- The binding does not check a message's limit. Past it libsodium aborts the node: about 64 GB under AES256-GCM and 256 GB under ChaCha20-Poly1305-IETF, and far past any memory under the others.
+- The binding does not check a message's limit. Past it libsodium aborts the node: 256 GB under ChaCha20-Poly1305-IETF, and far past any memory under the others. AES256-GCM refuses with `-1` a message past 68719476688 bytes, 16 short of the limit it states, and never aborts, which the build read in libsodium's source and design §14 takes as its limit.
 
 ## The modules
 

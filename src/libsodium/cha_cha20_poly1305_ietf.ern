@@ -1,0 +1,525 @@
+/// Authenticated encryption with additional data, libsodium's
+/// `crypto_aead_chacha20poly1305_ietf`, over ChaCha20 and Poly1305 as RFC 8439
+/// specifies them.
+///
+/// Parties who share a secret key seal messages under it and open them with
+/// it. Each message is sealed under a nonce, which travels beside the
+/// ciphertext and need not be secret, and is authenticated with additional
+/// data, which travels in the clear.
+///
+/// libsodium recommends AEGIS-256, `Libsodium.Aegis256`, where the processor
+/// has AES instructions, and `Libsodium.XChaCha20Poly1305` where it has none.
+/// ChaCha20-Poly1305-IETF is there for a protocol or a program that asks for
+/// it.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Nonces.** Seal at most one message with a nonce under a key. At 12 bytes,
+/// nonces drawn at random may repeat, so the module draws none. A program
+/// makes each nonce by `nonceFromBytes`, from a counter or from what its
+/// protocol gives. libsodium advises drawing the first nonce at random and
+/// incrementing it for each later message under the key.
+///
+/// **Two directions.** Two parties who seal under one key keep their nonces
+/// apart. libsodium advises a key for each direction, or else one bit of the
+/// nonce set in one direction and clear in the other, with a counter in the
+/// rest.
+///
+/// **Messages under one key.** libsodium sets no practical limit on how many
+/// messages one key seals.
+///
+/// **One purpose to a key.** libsodium asks that a key be used for one purpose
+/// only, so a key that seals ChaCha20-Poly1305-IETF messages is used for
+/// nothing else, another construction among them.
+///
+/// **Additional data.** `seal` and `open` take additional data, bytes the
+/// message is authenticated with and not encrypted with, such as a header that
+/// travels in the clear. It is the same at both ends, and `<<>>` where there
+/// is none.
+///
+/// **The largest message.** `seal` and `sealDetached` fault for a message
+/// longer than 274877906880 bytes, past which libsodium ends the node.
+/// libsodium asks an application to bound the size of a ciphertext it opens.
+/// A program refuses a larger one before it reads it whole, and seals a large
+/// message in chunks, as `Libsodium.SecretStream` does.
+///
+/// **What does not open.** `open` and `openDetached` answer `None` for a
+/// ciphertext that was forged, cut short, or sealed under another key, another
+/// nonce or other additional data, whatever its length.
+///
+/// **Not key-committing.** A ciphertext does not commit to its key: keys other
+/// than the one that sealed it, under which it opens to another message, can
+/// be computed, as libsodium's *Robustness* says of ChaCha20-Poly1305. Where an
+/// attacker can make a recipient open under another key, `Libsodium.Aegis256`
+/// is assumed safe against this.
+///
+/// **Keys and nonces.** Each is an abstract type, made only by this module's
+/// functions, and from outside bytes by `keyFromBytes` and `nonceFromBytes`,
+/// which check the length alone. A `Key` and a `Nonce` have no equality, and
+/// `Io.show` writes each as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// A message sealed with additional data under a key and the first nonce of a
+/// counter, and opened with them:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
+///     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let header = String.toUtf8("record 1");
+///     let ciphertext =
+///         Libsodium.ChaCha20Poly1305Ietf.seal(String.toUtf8("hello"), header, nonce, key);
+///     Option.andThen(Libsodium.ChaCha20Poly1305Ietf.open(ciphertext, header, nonce, key),
+///                    String.fromUtf8)
+/// }
+/// // => Some("hello")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
+/// `Libsodium.Aes256Gcm` and `Libsodium.ChaCha20Poly1305`, the other
+/// constructions, and `Libsodium.SecretBox` to seal without additional data.
+///
+/// since 0.1.0
+
+/// A secret key, which the parties keep and which seals and opens their
+/// messages. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.ChaCha20Poly1305Ietf.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// A nonce, which seals at most one message under a key. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Option.map(Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(Bytes.repeat(<<0>>, 12)),
+///            fn(nonce) = Io.show(nonce))
+/// // => Some("<abstract>")
+/// ```
+export abstract type Nonce = Nonce(Bytes)
+
+/// The size of a key in bytes, 32.
+export let keySize : Int = 32
+
+/// The size of a nonce in bytes, 12.
+export let nonceSize : Int = 12
+
+/// The size of a MAC in bytes, 16: a ciphertext is this much longer than its
+/// message.
+export let macSize : Int = 16
+
+/// A key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_keygen/0"
+
+/// The message sealed under the key and the nonce, and authenticated with the
+/// additional data, `macSize` bytes longer than the message.
+///
+/// ### Errors
+///
+/// Faults where the message is longer than 274877906880 bytes, past
+/// which libsodium ends the node, with the cause `a message is
+/// 274877906880 bytes or shorter`.
+export fn seal(message : Bytes,
+               additionalData : Bytes,
+               Nonce(nonceBytes) as nonce : Nonce,
+               Key(keyBytes) as key : Key) : Bytes = {
+    checkMessageSize(Bytes.size(message));
+    match Foreign.toBytes(rawEncrypt(message, additionalData, nonceBytes, keyBytes)) {
+        Some(ciphertext) -> ciphertext
+      | None -> fault("libsodium refused to seal, which it does for no message up to the largest")
+    }
+}
+
+foreign fn rawEncrypt(message : Bytes,
+                      additionalData : Bytes,
+                      nonceBytes : Bytes,
+                      keyBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_encrypt/4"
+
+// The largest message seal takes, in bytes, libsodium's limit. The binding
+// does not check it, and past it libsodium aborts the node.
+let maximumMessageSize : Int = 274_877_906_880
+
+// Faults for a message of more bytes than seal takes, with the cause its page
+// states, so that no such message reaches the binding.
+fn checkMessageSize(size : Int) : Unit =
+    if isMessageSize(size) then Unit else fault("a message is 274877906880 bytes or shorter")
+
+// Whether a message, or a detached ciphertext, of that many bytes goes to the
+// binding, which does not check the largest.
+fn isMessageSize(size : Int) : Bool =
+    size <= maximumMessageSize
+
+/// The message a ciphertext holds, opened under the key, the nonce and the
+/// additional data it was sealed with. A ciphertext that does not open under
+/// them answers `None`, whatever its length.
+///
+/// ### Examples
+///
+/// A ciphertext opened under other additional data:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
+///     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let ciphertext = Libsodium.ChaCha20Poly1305Ietf.seal(<<1, 2, 3>>, <<1>>, nonce, key);
+///     Libsodium.ChaCha20Poly1305Ietf.open(ciphertext, <<2>>, nonce, key)
+/// }
+/// // => None
+/// ```
+export fn open(ciphertext : Bytes,
+               additionalData : Bytes,
+               Nonce(nonceBytes) as nonce : Nonce,
+               Key(keyBytes) as key : Key) : Option(Bytes) =
+    if isCiphertextSize(Bytes.size(ciphertext)) then
+        Foreign.toBytes(rawDecrypt(ciphertext, additionalData, nonceBytes, keyBytes))
+    else
+        None
+
+foreign fn rawDecrypt(ciphertext : Bytes,
+                      additionalData : Bytes,
+                      nonceBytes : Bytes,
+                      keyBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_decrypt/4"
+
+// Whether a ciphertext of that many bytes goes to the binding: none shorter
+// than macSize opens, and past the largest message and macSize libsodium
+// aborts the node.
+fn isCiphertextSize(size : Int) : Bool =
+    size >= macSize && isMessageSize(size - macSize)
+
+/// The message sealed as `seal` seals it, answered as the ciphertext and the
+/// MAC apart, in that order. The ciphertext is as long as the message, and the
+/// MAC is `macSize` bytes. Under the same key, nonce and additional data,
+/// `seal` answers this ciphertext followed by this MAC.
+///
+/// ### Errors
+///
+/// Faults where the message is longer than 274877906880 bytes, past
+/// which libsodium ends the node, with the cause `a message is
+/// 274877906880 bytes or shorter`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
+///     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let #(ciphertext, mac) =
+///         Libsodium.ChaCha20Poly1305Ietf.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
+///     Libsodium.ChaCha20Poly1305Ietf.openDetached(ciphertext, mac, <<>>, nonce, key)
+/// }
+/// // => Some(<<1, 2, 3>>)
+/// ```
+export fn sealDetached(message : Bytes,
+                       additionalData : Bytes,
+                       Nonce(nonceBytes) as nonce : Nonce,
+                       Key(keyBytes) as key : Key) : #(Bytes, Bytes) = {
+    checkMessageSize(Bytes.size(message));
+    rawEncryptDetached(message, additionalData, nonceBytes, keyBytes)
+}
+
+// libsodium's encrypt_detached answers 0 for every message up to the largest,
+// which sealDetached checks first, so the binding answers no -1 here: the
+// foreign fn declares the pair, and a -1 faults at the boundary.
+foreign fn rawEncryptDetached(message : Bytes,
+                              additionalData : Bytes,
+                              nonceBytes : Bytes,
+                              keyBytes : Bytes) : #(Bytes, Bytes) =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_encrypt_detached/4"
+
+/// The message that a ciphertext and its MAC hold, opened as `open` opens a
+/// ciphertext. A MAC that is not `macSize` bytes answers `None`, as a
+/// ciphertext that does not open does.
+export fn openDetached(ciphertext : Bytes,
+                       mac : Bytes,
+                       additionalData : Bytes,
+                       Nonce(nonceBytes) as nonce : Nonce,
+                       Key(keyBytes) as key : Key) : Option(Bytes) =
+    if Bytes.size(mac) == macSize && isMessageSize(Bytes.size(ciphertext)) then
+        Foreign.toBytes(rawDecryptDetached(ciphertext, mac, additionalData, nonceBytes, keyBytes))
+    else
+        None
+
+foreign fn rawDecryptDetached(ciphertext : Bytes,
+                              mac : Bytes,
+                              additionalData : Bytes,
+                              nonceBytes : Bytes,
+                              keyBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_decrypt_detached/5"
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let key = Libsodium.ChaCha20Poly1305Ietf.keyFromBytes(bytes);
+///     #(Option.map(key, Libsodium.ChaCha20Poly1305Ietf.keyToBytes) == Some(bytes),
+///       Option.isSome(Libsodium.ChaCha20Poly1305Ietf.keyFromBytes(<<9>>)))
+/// }
+/// // => #(true, false)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as libsodium writes them.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+/// The nonce that bytes hold. Bytes that are not `nonceSize` long answer
+/// `None`, and any others are a nonce.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = <<1:size(96)>>;
+///     let nonce = Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(bytes);
+///     #(Option.map(nonce, Libsodium.ChaCha20Poly1305Ietf.nonceToBytes) == Some(bytes),
+///       Option.isSome(Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1>>)))
+/// }
+/// // => #(true, false)
+/// ```
+export fn nonceFromBytes(bytes : Bytes) : Option(Nonce) =
+    if Bytes.size(bytes) == nonceSize then Some(Nonce(bytes)) else None
+
+/// The bytes of a nonce.
+export fn nonceToBytes(Nonce(bytes) as nonce : Nonce) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes with their first octet changed, as a forger changes them.
+fn forged(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first, rest:bytes>> -> {
+            let changed = if first == 255 then 0 else first + 1;
+            <<changed, rest:bytes>>
+        }
+      | _ ->
+            <<1>>
+    }
+
+// A nonce drawn at random, which the tests take where they need two that
+// differ, as the module draws none.
+fn drawnNonce() : Nonce =
+    Nonce(RandomBytes.draw(nonceSize))
+
+// design §14: a sealed message opens under the key, the nonce and the
+// additional data, with additional data and with none, the empty message too,
+// and its ciphertext is macSize bytes longer than the message.
+let sealOpens = Test.Case(name = "seal and open round-trip, the empty message too", run = fn() = {
+    let key = randomKey();
+    let nonce = drawnNonce();
+    let message = String.toUtf8("a message under a shared key");
+    let additionalData = String.toUtf8("a header in the clear");
+    let ciphertext = seal(message, additionalData, nonce, key);
+    let bare = seal(message, <<>>, nonce, key);
+    let empty = seal(<<>>, additionalData, nonce, key);
+    Test.equal(#(open(ciphertext, additionalData, nonce, key),
+                 open(bare, <<>>, nonce, key),
+                 open(empty, additionalData, nonce, key),
+                 Bytes.size(ciphertext) - Bytes.size(message),
+                 Bytes.size(empty)),
+               #(Some(message), Some(message), Some(<<>>), macSize, macSize))
+})
+
+// design §14: a ciphertext that does not open answers None, whatever its
+// length: under another key, another nonce or other additional data, forged,
+// cut short below the MAC, and empty.
+let openRefuses =
+    Test.Case(name = "open answers None for a ciphertext that does not open", run = fn() = {
+        let key = randomKey();
+        let nonce = drawnNonce();
+        let ciphertext = seal(<<1, 2, 3>>, <<7>>, nonce, key);
+        Test.equal([open(ciphertext, <<7>>, nonce, randomKey()),
+                    open(ciphertext, <<7>>, drawnNonce(), key),
+                    open(ciphertext, <<8>>, nonce, key),
+                    open(ciphertext, <<>>, nonce, key),
+                    open(forged(ciphertext), <<7>>, nonce, key),
+                    open(Bytes.slice(ciphertext, 0, macSize - 1), <<7>>, nonce, key),
+                    open(<<>>, <<7>>, nonce, key)],
+                   [None, None, None, None, None, None, None])
+    })
+
+// design §14: the detached forms seal the ciphertext as long as the message
+// and a MAC of macSize bytes, open what they seal, the empty message too, and
+// answer None for a MAC of macSize - 1 or macSize + 1 bytes, a forged MAC, a
+// forged ciphertext, other additional data, another key and another nonce.
+let detachedOpens =
+    Test.Case(name = "sealDetached and openDetached round-trip, and refuse what does not open",
+              run = fn() = {
+                  let key = randomKey();
+                  let nonce = drawnNonce();
+                  let message = <<1, 2, 3, 4>>;
+                  let #(ciphertext, mac) = sealDetached(message, <<7>>, nonce, key);
+                  let #(emptyCiphertext, emptyMac) = sealDetached(<<>>, <<>>, nonce, key);
+                  Test.equal(#(Bytes.size(ciphertext),
+                               Bytes.size(mac),
+                               openDetached(ciphertext, mac, <<7>>, nonce, key),
+                               openDetached(emptyCiphertext, emptyMac, <<>>, nonce, key),
+                               [openDetached(ciphertext,
+                                             Bytes.slice(mac, 0, macSize - 1),
+                                             <<7>>,
+                                             nonce,
+                                             key),
+                                openDetached(ciphertext, <<mac:bytes, 0>>, <<7>>, nonce, key),
+                                openDetached(ciphertext, forged(mac), <<7>>, nonce, key),
+                                openDetached(forged(ciphertext), mac, <<7>>, nonce, key),
+                                openDetached(ciphertext, mac, <<8>>, nonce, key),
+                                openDetached(ciphertext, mac, <<7>>, nonce, randomKey()),
+                                openDetached(ciphertext, mac, <<7>>, drawnNonce(), key)]),
+                             #(4,
+                               macSize,
+                               Some(message),
+                               Some(<<>>),
+                               [None, None, None, None, None, None, None]))
+              })
+
+// design §14: under one key, nonce and additional data, seal answers the
+// ciphertext that sealDetached answers followed by its MAC, so each form
+// opens what the other seals.
+let formsInteroperate =
+    Test.Case(name = "seal answers sealDetached's ciphertext and MAC joined", run = fn() = {
+        let key = randomKey();
+        let nonce = drawnNonce();
+        let message = <<5, 6, 7>>;
+        let combined = seal(message, <<9>>, nonce, key);
+        let #(ciphertext, mac) = sealDetached(message, <<9>>, nonce, key);
+        let cut = Bytes.size(combined) - macSize;
+        Test.equal(#(combined == <<ciphertext:bytes, mac:bytes>>,
+                     open(<<ciphertext:bytes, mac:bytes>>, <<9>>, nonce, key),
+                     openDetached(Bytes.slice(combined, 0, cut),
+                                  Bytes.slice(combined, cut, Bytes.size(combined)),
+                                  <<9>>,
+                                  nonce,
+                                  key)),
+                   #(true, Some(message), Some(message)))
+    })
+
+// design §14: for a known key, nonce, message and additional data, seal and
+// sealDetached answer libsodium's own ciphertext and MAC through the binding,
+// and open and openDetached open what the binding seals, so the shims pass
+// each argument in its place.
+let sealIsTheBinding =
+    Test.Case(name = "seal answers the binding's ciphertext for a known key and nonce",
+              run = fn() = {
+                  let keyBytes = Bytes.repeat(<<7>>, keySize);
+                  let nonceBytes = Bytes.repeat(<<1>>, nonceSize);
+                  let message = String.toUtf8("a known message");
+                  let additionalData = String.toUtf8("known additional data");
+                  let key = Key(keyBytes);
+                  let nonce = Nonce(nonceBytes);
+                  let bindingCiphertext =
+                      Foreign.toBytes(rawEncrypt(message, additionalData, nonceBytes, keyBytes));
+                  let #(bindingDetached, bindingMac) =
+                      rawEncryptDetached(message, additionalData, nonceBytes, keyBytes);
+                  Test.equal(#(Some(seal(message, additionalData, nonce, key)),
+                               sealDetached(message, additionalData, nonce, key),
+                               Option.andThen(bindingCiphertext,
+                                              fn(ciphertext) =
+                                                  open(ciphertext, additionalData, nonce, key)),
+                               openDetached(bindingDetached,
+                                            bindingMac,
+                                            additionalData,
+                                            nonce,
+                                            key)),
+                             #(bindingCiphertext,
+                               #(bindingDetached, bindingMac),
+                               Some(message),
+                               Some(message)))
+              })
+
+// design §14: seal faults for a message longer than 274877906880
+// bytes, and takes one of that many, tested through the check of its size,
+// since no test builds such a message; open's check refuses a ciphertext
+// shorter than macSize or longer than that and macSize, and openDetached's a
+// ciphertext longer than that.
+let limitsChecked =
+    Test.Case(name = "seal faults past the largest message, and open refuses past it",
+              run = fn() = {
+                  Test.equal(#(Test.faults(fn() = checkMessageSize(maximumMessageSize + 1),
+                                           "a message is 274877906880 bytes or shorter"),
+                               checkMessageSize(maximumMessageSize),
+                               List.map([macSize - 1,
+                                         macSize,
+                                         maximumMessageSize + macSize,
+                                         maximumMessageSize + macSize + 1],
+                                        isCiphertextSize),
+                               List.map([maximumMessageSize, maximumMessageSize + 1],
+                                        isMessageSize)),
+                             #(Test.Passed, Unit, [false, true, true, false], [true, false]))
+              })
+
+// design §14: two keys drawn at random differ, each keySize bytes.
+let keysDiffer = Test.Case(name = "two random keys differ", run = fn() = {
+    let first = keyToBytes(randomKey());
+    let second = keyToBytes(randomKey());
+    Test.equal(#(first == second, Bytes.size(first)), #(false, keySize))
+})
+
+// design §4, §14: keyFromBytes and nonceFromBytes check the length alone, and
+// their conversions back answer the bytes they took.
+let keyAndNonceConvert =
+    Test.Case(name = "keyFromBytes and nonceFromBytes refuse a wrong length, and round-trip",
+              run = fn() = {
+                  let keyBytes = keyToBytes(randomKey());
+                  let nonceBytes = nonceToBytes(drawnNonce());
+                  let zeros = Bytes.repeat(<<0>>, keySize);
+                  Test.equal(#(Option.map(keyFromBytes(keyBytes), keyToBytes),
+                               Option.map(keyFromBytes(zeros), keyToBytes),
+                               Option.map(keyFromBytes(Bytes.slice(keyBytes, 0, keySize - 1)),
+                                          keyToBytes),
+                               Option.map(keyFromBytes(<<keyBytes:bytes, 0>>), keyToBytes),
+                               Option.map(nonceFromBytes(nonceBytes), nonceToBytes),
+                               Option.map(nonceFromBytes(Bytes.slice(nonceBytes, 0, nonceSize - 1)),
+                                          nonceToBytes),
+                               Option.map(nonceFromBytes(<<nonceBytes:bytes, 0>>), nonceToBytes)),
+                             #(Some(keyBytes),
+                               Some(zeros),
+                               None,
+                               None,
+                               Some(nonceBytes),
+                               None,
+                               None))
+              })
+
+// design §14: each size and the largest message are the binding's own, so a
+// binding that moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, nonceSize, macSize, maximumMessageSize],
+               [bindingKeySize(), bindingNonceSize(), bindingMacSize(), bindingMessageMaximum()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_keybytes/0"
+
+foreign fn bindingNonceSize() : Int =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_npubbytes/0"
+
+foreign fn bindingMacSize() : Int =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_abytes/0"
+
+foreign fn bindingMessageMaximum() : Int =
+    "libsodium_crypto_aead_chacha20poly1305:ietf_messagebytes_max/0"
