@@ -1,0 +1,439 @@
+/// Generic hashing, libsodium's `crypto_generichash`, over BLAKE2b.
+///
+/// A hash is a fingerprint of a message: the same message always has the
+/// same hash, and a message changed in any byte has another. Use it to
+/// identify a message, or a file read in parts, by a short value. Under a key,
+/// the hash is one that only the key's holders compute, a MAC or a PRF.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **No password hash.** A hash is fast to compute, so a guesser tries many
+/// passwords against it. Hash a password with `Libsodium.PasswordHash`.
+///
+/// **No verification.** The module answers hashes and compares none. Two
+/// hashes compared with `==` take a time that tells a forger how many of the
+/// first bytes match. Make a MAC that a program verifies with
+/// `Libsodium.Authentication`, whose `verifies` compares in constant time.
+///
+/// **The size.** Each hash takes the size of the hash it answers, in bytes,
+/// from `minimumHashSize`, 16, to `maximumHashSize`, 64, and answers `None`
+/// for any other. `hashSize`, 32, is libsodium's recommended least. A hash of
+/// one size is no prefix of a hash of another, so a program keeps one size
+/// for one purpose.
+///
+/// **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
+/// message given a part at a time, such as a file read in chunks. Where the
+/// message is split does not change its hash, which is the one `hash` or
+/// `hashWithKey` gives the whole.
+///
+/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+/// the binding's NIF, so it is bound to its node, as every foreign value is
+/// (report §3.11). The compiler refuses each operation that would carry one
+/// to another node.
+///
+/// **Keys.** A `Key` is an abstract type, made by `randomKey`, which draws
+/// `keySize` bytes, and from bytes by `keyFromBytes`, which takes
+/// `minimumKeySize` to `maximumKeySize` bytes. A `Key` and a `Parts` have no
+/// equality, and `Io.show` writes each as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// The fingerprint of a message, 32 bytes in hexadecimal:
+///
+/// ```ernest
+/// Option.map(Libsodium.GenericHash.hash(String.toUtf8("hello"), 32), Bytes.toHex)
+/// // => Some("324dcf027dd4a30a932c441f365a25e86b173defa4b8e58948253471b81b72cf")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Authentication` for a MAC verified in constant time, and
+/// `Libsodium.PasswordHash` to hash a password.
+///
+/// since 0.1.0
+
+/// A secret key, under which only its holders compute a message's hash. It
+/// has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.GenericHash.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// A message given a part at a time, with or without a key, which
+/// `hashParts` hashes whole to the size it was started with. It is bound to
+/// its node, and has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.GenericHash.startParts(32))
+/// // => "Some(<abstract>)"
+/// ```
+export abstract type Parts = Parts(state : State, size : Int)
+
+// The state of a message given in parts, a resource of the binding's NIF,
+// which no operation changes: each answers a new one.
+foreign type State
+
+/// The size of a hash in bytes that libsodium recommends as the least, 32.
+export let hashSize : Int = 32
+
+/// The least size of a hash in bytes, 16.
+export let minimumHashSize : Int = 16
+
+/// The greatest size of a hash in bytes, 64.
+export let maximumHashSize : Int = 64
+
+/// The size in bytes of a key that `randomKey` draws, 32.
+export let keySize : Int = 32
+
+/// The least size of a key in bytes, 16.
+export let minimumKeySize : Int = 16
+
+/// The greatest size of a key in bytes, 64.
+export let maximumKeySize : Int = 64
+
+/// The message's hash of `size` bytes, the same at every call. A size outside
+/// `minimumHashSize` to `maximumHashSize` answers `None`.
+///
+/// ### Examples
+///
+/// The empty message's hash, and a size too small:
+///
+/// ```ernest
+/// #(Option.map(Libsodium.GenericHash.hash(<<>>, 32), Bytes.toHex),
+///   Libsodium.GenericHash.hash(<<>>, 8))
+/// // => #(Some("0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8"), None)
+/// ```
+export fn hash(message : Bytes, size : Int) : Option(Bytes) =
+    if isHashSize(size) then Some(rawGenerichash(size, message, <<>>)) else None
+
+// The binding hashes with no key where the key is empty.
+foreign fn rawGenerichash(size : Int, message : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_generichash:crypto_generichash/3"
+
+// Whether a size is one libsodium hashes to.
+fn isHashSize(size : Int) : Bool =
+    size >= minimumHashSize && size <= maximumHashSize
+
+/// The message's hash of `size` bytes under the key, the same at every call,
+/// which only the key's holders compute. A size outside `minimumHashSize` to
+/// `maximumHashSize` answers `None`.
+///
+/// ### Examples
+///
+/// One message under two keys:
+///
+/// ```ernest
+/// {
+///     let message = String.toUtf8("hello");
+///     let key = Libsodium.GenericHash.randomKey();
+///     #(Libsodium.GenericHash.hashWithKey(message, key, 32)
+///           == Libsodium.GenericHash.hashWithKey(message, key, 32),
+///       Libsodium.GenericHash.hashWithKey(message, key, 32)
+///           == Libsodium.GenericHash.hashWithKey(message, Libsodium.GenericHash.randomKey(), 32))
+/// }
+/// // => #(true, false)
+/// ```
+export fn hashWithKey(message : Bytes, Key(keyBytes) as key : Key, size : Int) : Option(Bytes) =
+    if isHashSize(size) then Some(rawGenerichash(size, message, keyBytes)) else None
+
+/// A message of no parts yet, to which `addPart` adds them, hashed to `size`
+/// bytes. A size outside `minimumHashSize` to `maximumHashSize` answers
+/// `None`.
+///
+/// ### Examples
+///
+/// A file's contents read in two chunks, hashed as the whole is:
+///
+/// ```ernest
+/// {
+///     let chunks = [String.toUtf8("hel"), String.toUtf8("lo")];
+///     let parts =
+///         Option.map(Libsodium.GenericHash.startParts(32),
+///                    fn(parts) = List.foldLeft(chunks, parts, Libsodium.GenericHash.addPart));
+///     Option.map(parts, Libsodium.GenericHash.hashParts)
+///         == Libsodium.GenericHash.hash(String.toUtf8("hello"), 32)
+/// }
+/// // => true
+/// ```
+export fn startParts(size : Int) : Option(Parts) =
+    if isHashSize(size) then Some(Parts(state = rawInit(<<>>, size), =size)) else None
+
+// The binding starts a hash with no key where the key is empty.
+foreign fn rawInit(keyBytes : Bytes, size : Int) : State =
+    "libsodium_crypto_generichash:init/2"
+
+/// A message of no parts yet under the key, to which `addPart` adds them,
+/// hashed to `size` bytes. A size outside `minimumHashSize` to
+/// `maximumHashSize` answers `None`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.GenericHash.randomKey();
+///     let parts =
+///         Option.map(Libsodium.GenericHash.startPartsWithKey(key, 64),
+///                    fn(parts) = Libsodium.GenericHash.addPart(parts, <<1, 2, 3>>));
+///     #(Option.map(parts, Libsodium.GenericHash.hashParts)
+///           == Libsodium.GenericHash.hashWithKey(<<1, 2, 3>>, key, 64),
+///       Libsodium.GenericHash.startPartsWithKey(key, 65))
+/// }
+/// // => #(true, None)
+/// ```
+export fn startPartsWithKey(Key(keyBytes) as key : Key, size : Int) : Option(Parts) =
+    if isHashSize(size) then Some(Parts(state = rawInit(keyBytes, size), =size)) else None
+
+/// The parts with one more part after them. The parts it took are left as
+/// they were, and still hash as they did.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let first =
+///         Option.map(Libsodium.GenericHash.startParts(32),
+///                    fn(parts) = Libsodium.GenericHash.addPart(parts, <<1, 2>>));
+///     let longer = Option.map(first, fn(parts) = Libsodium.GenericHash.addPart(parts, <<3>>));
+///     #(Option.map(first, Libsodium.GenericHash.hashParts)
+///           == Libsodium.GenericHash.hash(<<1, 2>>, 32),
+///       Option.map(longer, Libsodium.GenericHash.hashParts)
+///           == Libsodium.GenericHash.hash(<<1, 2, 3>>, 32))
+/// }
+/// // => #(true, true)
+/// ```
+export fn addPart(Parts(=state, =size) as parts : Parts, part : Bytes) : Parts =
+    Parts(state = rawUpdate(state, part), =size)
+
+foreign fn rawUpdate(state : State, part : Bytes) : State =
+    "libsodium_crypto_generichash:update/2"
+
+/// The hash of the whole message that the parts make, under their key where
+/// they were started with one, of the size they were started with. Where the
+/// message is split into parts does not change it, and `hash` or
+/// `hashWithKey` gives the whole message the same hash.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Option.map(Option.map(Libsodium.GenericHash.startParts(16),
+///                       fn(parts) = Libsodium.GenericHash.addPart(parts, String.toUtf8("hello"))),
+///            fn(parts) = Bytes.toHex(Libsodium.GenericHash.hashParts(parts)))
+/// // => Some("46fb7408d4f285228f4af516ea25851b")
+/// ```
+export fn hashParts(Parts(=state, =size) as parts : Parts) : Bytes =
+    rawFinal(state, size)
+
+// The binding finishes a copy of the state, so the state is never finished
+// and libsodium never refuses it.
+foreign fn rawFinal(state : State, size : Int) : Bytes =
+    "libsodium_crypto_generichash:final/2"
+
+/// A key of `keySize` bytes drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_generichash:keygen/0"
+
+/// The key that bytes hold. Bytes outside `minimumKeySize` to
+/// `maximumKeySize` long answer `None`, and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 16);
+///     #(Option.map(Libsodium.GenericHash.keyFromBytes(bytes), Libsodium.GenericHash.keyToBytes)
+///           == Some(bytes),
+///       Libsodium.GenericHash.keyFromBytes(Bytes.repeat(<<9>>, 15)))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) >= minimumKeySize && Bytes.size(bytes) <= maximumKeySize then
+        Some(Key(bytes))
+    else
+        None
+
+/// The bytes of a key, as they were given or drawn.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes that hexadecimal text spells, for the published vectors.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// The bytes 0, 1, 2 and on, `count` of them, as libsodium's vectors take
+// their messages and keys.
+fn counting(count : Int) : Bytes =
+    match Bytes.fromList(List.range(0, count - 1)) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector counts past 255")
+    }
+
+// The hash of the parts of a list, started by `start`, given in order.
+fn hashOfParts(list : List(Bytes), start : Option(Parts)) : Option(Bytes) =
+    Option.map(start, fn(parts) = hashParts(List.foldLeft(list, parts, addPart)))
+
+// design §17: libsodium's own vectors of BLAKE2b at 64 bytes, under the key of
+// the bytes 0 to 63 for the empty message and for <<0>>, and with no key for
+// the bytes 0 to 63; and the empty message's 32-byte hash.
+let vectors = Test.Case(name = "BLAKE2b's published vectors", run = fn() = {
+    let vectorKey = keyFromBytes(counting(64));
+    Test.equal([Option.andThen(vectorKey, fn(key) = hashWithKey(<<>>, key, 64)),
+                Option.andThen(vectorKey, fn(key) = hashWithKey(<<0>>, key, 64)),
+                hash(counting(64), 64),
+                hash(<<>>, 32)],
+               [Some(bytesOf("10ebb67700b1868efb4417987acf4690ae9d972fb7a590c2f02871799aaa4786"
+                                 <> "b5e996e8f0f4eb981fc214b005f42d2ff4233499391653df7aefcbc13fc51568")),
+                Some(bytesOf("961f6dd1e4dd30f63901690c512e78e4b45e4742ed197c3c5e45c549fd25f2e4"
+                                 <> "187b0bc9fe30492b16b0d0bc4ef9b0f34c7003fac09a5ef1532e69430234cebd")),
+                Some(bytesOf("2fc6e69fa26a89a5ed269092cb9b2a449a4409a7a44011eecad13d7c4b045660"
+                                 <> "2d402fa5844f1a7a758136ce3d5d8d0e8b86921ffff4f692dd95bdc8e5ff0052")),
+                Some(bytesOf("0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8"))])
+})
+
+// design §17: one message hashes the same at every call, keyed and not, and a
+// hash of 32 bytes is no prefix of the hash of 64.
+let deterministic =
+    Test.Case(name = "a message hashes the same at every call, and no size is a prefix",
+              run = fn() = {
+                  let message = String.toUtf8("a message");
+                  let key = randomKey();
+                  let short = hash(message, 32);
+                  let long = hash(message, 64);
+                  Test.equal(#(hash(message, 32) == short,
+                               hashWithKey(message, key, 32) == hashWithKey(message, key, 32),
+                               Option.map(long, fn(bytes) = Bytes.slice(bytes, 0, 32)) == short,
+                               Option.map(short, Bytes.size),
+                               Option.map(long, Bytes.size)),
+                             #(true, true, false, Some(32), Some(64)))
+              })
+
+// design §17: each function that takes a size answers None for 15 and 65, and
+// a hash of 16 and of 64 bytes for those sizes.
+let sizesBounded =
+    Test.Case(name = "a size outside 16 to 64 answers None in every function", run = fn() = {
+        let key = randomKey();
+        let sizes = [15, 16, 64, 65];
+        let sizeOf = fn(hashed : Option(Bytes)) = Option.map(hashed, Bytes.size);
+        Test.equal([List.map(sizes, fn(size) = sizeOf(hash(<<1>>, size))),
+                    List.map(sizes, fn(size) = sizeOf(hashWithKey(<<1>>, key, size))),
+                    List.map(sizes, fn(size) = sizeOf(hashOfParts([<<1>>], startParts(size)))),
+                    List.map(sizes,
+                             fn(size) =
+                                 sizeOf(hashOfParts([<<1>>], startPartsWithKey(key, size))))],
+                   List.repeat([None, Some(16), Some(64), None], 4))
+    })
+
+// design §17: a hash in parts, split two ways and with an empty part, equals
+// the hash of the whole in one part, keyed and not, and no parts hash as the
+// empty message.
+let partsHash =
+    Test.Case(name = "hashParts equals hash and hashWithKey, wherever the message is split",
+              run = fn() = {
+                  let key = randomKey();
+                  let whole = <<1, 2, 3, 4, 5, 6>>;
+                  let first = [<<1, 2>>, <<3>>, <<>>, <<4, 5, 6>>];
+                  let second = [<<1>>, <<2, 3, 4, 5>>, <<6>>];
+                  Test.equal(#(hashOfParts(first, startParts(48)) == hash(whole, 48),
+                               hashOfParts(second, startParts(48)) == hash(whole, 48),
+                               hashOfParts([], startParts(48)) == hash(<<>>, 48),
+                               hashOfParts(first, startPartsWithKey(key, 48))
+                                   == hashWithKey(whole, key, 48),
+                               hashOfParts(second, startPartsWithKey(key, 48))
+                                   == hashWithKey(whole, key, 48),
+                               hashOfParts(first, startParts(48))
+                                   == hashOfParts(first, startPartsWithKey(key, 48))),
+                             #(true, true, true, true, true, false))
+              })
+
+// design §17: addPart leaves the parts it took as they were, so an earlier
+// Parts hashes as it did, and each Parts made from it its own message.
+let partsPersist =
+    Test.Case(name = "an earlier Parts hashes as it did after addPart", run = fn() = {
+        let first = Option.map(startParts(32), fn(parts) = addPart(parts, <<1, 2>>));
+        let before = Option.map(first, hashParts);
+        let longer = Option.map(first, fn(parts) = addPart(parts, <<3>>));
+        let other = Option.map(first, fn(parts) = addPart(parts, <<4>>));
+        Test.equal(#(Option.map(first, hashParts) == before,
+                     before == hash(<<1, 2>>, 32),
+                     Option.map(longer, hashParts) == hash(<<1, 2, 3>>, 32),
+                     Option.map(other, hashParts) == hash(<<1, 2, 4>>, 32)),
+                   #(true, true, true, true))
+    })
+
+// design §4, §17: keyFromBytes refuses 15 and 65 bytes and takes 16 and 64,
+// keyToBytes answers the bytes it took, a random key is keySize bytes, and
+// under another key a message hashes to another hash.
+let keysBounded =
+    Test.Case(name = "keyFromBytes takes 16 to 64 bytes, and another key hashes otherwise",
+              run = fn() = {
+                  let convert =
+                      fn(count : Int) =
+                          Option.map(keyFromBytes(Bytes.repeat(<<7>>, count)), keyToBytes);
+                  let short = keyFromBytes(Bytes.repeat(<<7>>, 16));
+                  let long = keyFromBytes(Bytes.repeat(<<7>>, 64));
+                  Test.equal(#(convert(15),
+                               convert(16) == Some(Bytes.repeat(<<7>>, 16)),
+                               convert(64) == Some(Bytes.repeat(<<7>>, 64)),
+                               convert(65),
+                               Bytes.size(keyToBytes(randomKey())),
+                               Option.andThen(short, fn(key) = hashWithKey(<<1>>, key, 32))
+                                   == Option.andThen(long, fn(key) = hashWithKey(<<1>>, key, 32)),
+                               hashWithKey(<<1>>, randomKey(), 32)
+                                   == hashWithKey(<<1>>, randomKey(), 32)),
+                             #(None, true, true, None, keySize, false, false))
+              })
+
+// design §17: each size is the binding's own, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([hashSize,
+                minimumHashSize,
+                maximumHashSize,
+                keySize,
+                minimumKeySize,
+                maximumKeySize],
+               [bindingBytes(),
+                bindingBytesMin(),
+                bindingBytesMax(),
+                bindingKeybytes(),
+                bindingKeybytesMin(),
+                bindingKeybytesMax()])
+})
+
+foreign fn bindingBytes() : Int =
+    "libsodium_crypto_generichash:bytes/0"
+
+foreign fn bindingBytesMin() : Int =
+    "libsodium_crypto_generichash:bytes_min/0"
+
+foreign fn bindingBytesMax() : Int =
+    "libsodium_crypto_generichash:bytes_max/0"
+
+foreign fn bindingKeybytes() : Int =
+    "libsodium_crypto_generichash:keybytes/0"
+
+foreign fn bindingKeybytesMin() : Int =
+    "libsodium_crypto_generichash:keybytes_min/0"
+
+foreign fn bindingKeybytesMax() : Int =
+    "libsodium_crypto_generichash:keybytes_max/0"

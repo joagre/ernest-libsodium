@@ -141,6 +141,14 @@ An address is a text that `Tcp.ipAddress` reads, an IPv4 address standing for it
 
 `decrypt` answers the address as libsodium writes one, an IPv4-mapped address in dotted IPv4 and an IPv6 address as RFC 5952 writes it, and `None` for a text that is no address or bytes that are not `ciphertextSize` long. A decryption under another key answers another address, which nothing detects. `randomKey()` answers a key drawn at random, and `keyFromBytes` checks the length alone.
 
+## 17. Generic hashing
+
+`Libsodium.GenericHash` binds libsodium's generic hashing, `crypto_generichash`, over BLAKE2b. Its types are `Key` and `Parts`. Its sizes are `hashSize`, 32, `minimumHashSize`, 16, `maximumHashSize`, 64, `keySize`, 32, `minimumKeySize`, 16, and `maximumKeySize`, 64.
+
+`hash(message, size)` answers the message's hash of `size` bytes, the same at every call, and `hashWithKey(message, key, size)` its hash under a key, which only the key's holders compute. A hash of one size is no prefix of a hash of another. `startParts(size)` and `startPartsWithKey(key, size)` answer a message of no parts, and `addPart(parts, part)` the message with one more part. No function changes the parts it takes. `hashParts` answers what `hash` or `hashWithKey` answers for the whole, of the size its parts were started with, wherever it was split. Each function that takes a size answers `None` for one outside `minimumHashSize` to `maximumHashSize`. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
+
+`randomKey()` answers a key of `keySize` bytes drawn at random. `keyFromBytes` answers `None` for bytes outside `minimumKeySize` to `maximumKeySize`. The module verifies no keyed hash, and its page sends a program that verifies one to `Authentication`. Generic hashing binds neither BLAKE2b's salt nor its personalization.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.

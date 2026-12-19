@@ -23,7 +23,8 @@
 /// - IP address encryption, a module for each variant:
 ///   `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
 ///   `Libsodium.IpCrypt.ExtendedNonDeterministic` and
-///   `Libsodium.IpCrypt.PrefixPreserving`.
+///   `Libsodium.IpCrypt.PrefixPreserving`;
+/// - generic hashing, `Libsodium.GenericHash`.
 ///
 /// The page that converts Ed25519 keys to X25519 keys is bound in
 /// `Libsodium.Box`, the module of the keys it makes.
@@ -65,8 +66,8 @@
 /// `Libsodium.ChaCha20Poly1305`, `Libsodium.Authentication`,
 /// `Libsodium.HmacSha256`, `Libsodium.HmacSha512`, `Libsodium.HmacSha512256`,
 /// `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
-/// `Libsodium.IpCrypt.ExtendedNonDeterministic` and
-/// `Libsodium.IpCrypt.PrefixPreserving`.
+/// `Libsodium.IpCrypt.ExtendedNonDeterministic`,
+/// `Libsodium.IpCrypt.PrefixPreserving` and `Libsodium.GenericHash`.
 ///
 /// since 0.1.0
 
