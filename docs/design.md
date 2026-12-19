@@ -24,7 +24,7 @@ A section's keys and nonces are abstract types of the section's module, a type t
 
 `keyPair()` answers a key pair drawn at random. `keyPairFromSeed(seed)` answers the key pair of a seed of `seedSize` bytes, and `None` for any other seed. `publicKey(secretKey)` answers the public key of a secret key. `randomNonce()` answers a nonce drawn at random. A nonce seals at most one message between two key pairs, in either direction, which the module's page states and nothing checks.
 
-`seal(message, nonce, recipient, sender)` answers the message sealed from the sender's secret key to the recipient's public key, `macSize` bytes longer than the message. `open(ciphertext, nonce, sender, recipient)` answers the message, and `None` for a ciphertext that does not open under those keys and that nonce, whatever its length. `sealDetached` answers the ciphertext, as long as the message, and the MAC apart. `openDetached` takes them apart, and answers `None` for a MAC that is not `macSize` bytes too.
+`seal(message, nonce, recipient, sender)` answers the message sealed from the sender's secret key to the recipient's public key, `macSize` bytes longer than the message. `open(ciphertext, nonce, sender, recipient)` answers the message, and `None` for a ciphertext that does not open under those keys and that nonce, whatever its length. `sealDetached` answers the ciphertext, as long as the message, and the MAC apart. `openDetached` takes them apart, and answers `None` for a MAC that is not `macSize` bytes too. `seal` answers the MAC that `sealDetached` answers followed by its ciphertext.
 
 `sharedKey(peer, secretKey)` answers the key that a public key and a secret key share, the same at both ends. `sealShared`, `openShared`, `sealSharedDetached` and `openSharedDetached` seal and open over it as the four above do over the two keys, and each opens what its counterpart over the two keys seals.
 
@@ -33,6 +33,16 @@ A section's keys and nonces are abstract types of the section's module, a type t
 ## 6. Sealed box
 
 `Libsodium.SealedBox` binds libsodium's sealed boxes, over `Box`'s key types. `seal(message, recipient)` answers the message sealed to the recipient's public key, `overheadSize`, 48, bytes longer than the message, which names no sender. Each seal draws a key pair of its own, so two seals of one message differ. `open(ciphertext, publicKey, secretKey)` answers the message, and `None` for a ciphertext that does not open under that key pair, whatever its length.
+
+## 7. Secret box
+
+`Libsodium.SecretBox` binds libsodium's secret-key authenticated encryption, `crypto_secretbox`, over XSalsa20 and Poly1305. Its types are `Key` and `Nonce`. Its sizes are `keySize`, 32, `nonceSize`, 24, and `macSize`, 16.
+
+`randomKey()` answers a key drawn at random, and `randomNonce()` a nonce drawn at random. A nonce seals at most one message under a key, and a key serves secret boxes alone, which the module's page states and nothing checks.
+
+`seal(message, nonce, key)` answers the message sealed under the key and the nonce, `macSize` bytes longer than the message. `open(ciphertext, nonce, key)` answers the message, and `None` for a ciphertext that does not open under that key and that nonce, whatever its length. `sealDetached` answers the ciphertext, as long as the message, and the MAC apart. `openDetached` takes them apart, and answers `None` for a MAC that is not `macSize` bytes too. `seal` answers the MAC that `sealDetached` answers followed by its ciphertext.
+
+`keyFromBytes` and `nonceFromBytes` check the length alone. Secret box binds neither the NaCl interface nor the XChaCha20 secret box.
 
 ## Glossary
 

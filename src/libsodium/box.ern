@@ -236,7 +236,8 @@ foreign fn rawOpenEasy(ciphertext : Bytes,
 
 /// The message sealed as `seal` seals it, answered as the ciphertext and the
 /// MAC apart, in that order. The ciphertext is as long as the message, and the
-/// MAC is `macSize` bytes.
+/// MAC is `macSize` bytes. Under the same keys and nonce, `seal` answers this
+/// MAC followed by this ciphertext.
 ///
 /// ### Examples
 ///
@@ -325,7 +326,8 @@ foreign fn rawOpenEasyAfternm(ciphertext : Bytes,
 
 /// The message sealed under the shared key as `sealDetached` seals it, the
 /// ciphertext and the MAC apart. `openSharedDetached` opens them, and so does
-/// `openDetached` under the two keys.
+/// `openDetached` under the two keys. Under the same shared key and nonce,
+/// `sealShared` answers this MAC followed by this ciphertext.
 ///
 /// ### Examples
 ///
@@ -636,6 +638,48 @@ let sharedRefuses =
                               openSharedDetached(detached, mac, nonce, eveKey),
                               openSharedDetached(<<>>, mac, nonce, key)],
                              [None, None, None, None, None, None, None, None, None])
+              })
+
+// design §5: under one nonce and key pair, seal answers the MAC that
+// sealDetached answers followed by its ciphertext, and sealShared so over
+// sealSharedDetached's, so each form opens what the other seals.
+let formsInteroperate =
+    Test.Case(name = "seal and sealShared answer the detached MAC and ciphertext joined",
+              run = fn() = {
+                  let #(alicePublic, aliceSecret) = keyPair();
+                  let #(bobPublic, bobSecret) = keyPair();
+                  let aliceShared = sharedKey(bobPublic, aliceSecret);
+                  let bobShared = sharedKey(alicePublic, bobSecret);
+                  let nonce = randomNonce();
+                  let message = <<5, 6, 7>>;
+                  let combined = seal(message, nonce, bobPublic, aliceSecret);
+                  let #(ciphertext, mac) = sealDetached(message, nonce, bobPublic, aliceSecret);
+                  let sharedCombined = sealShared(message, nonce, aliceShared);
+                  let #(sharedCiphertext, sharedMac) =
+                      sealSharedDetached(message, nonce, aliceShared);
+                  Test.equal(#(combined == <<mac:bytes, ciphertext:bytes>>,
+                               open(<<mac:bytes, ciphertext:bytes>>, nonce, alicePublic, bobSecret),
+                               openDetached(Bytes.slice(combined, macSize, Bytes.size(combined)),
+                                            Bytes.slice(combined, 0, macSize),
+                                            nonce,
+                                            alicePublic,
+                                            bobSecret),
+                               sharedCombined == <<sharedMac:bytes, sharedCiphertext:bytes>>,
+                               openShared(<<sharedMac:bytes, sharedCiphertext:bytes>>,
+                                          nonce,
+                                          bobShared),
+                               openSharedDetached(Bytes.slice(sharedCombined,
+                                                              macSize,
+                                                              Bytes.size(sharedCombined)),
+                                                  Bytes.slice(sharedCombined, 0, macSize),
+                                                  nonce,
+                                                  bobShared)),
+                             #(true,
+                               Some(message),
+                               Some(message),
+                               true,
+                               Some(message),
+                               Some(message)))
               })
 
 // design §4, §5: publicKeyFromBytes refuses a key of low order, the all-zero
