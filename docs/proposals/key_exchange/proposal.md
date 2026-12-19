@@ -1,6 +1,6 @@
 # Key exchange
 
-Status: drafted on 2026-12-19, for milestone 3's second item. Once its decisions are taken, the module enters `design.md` as its own section, with its tests.
+Status: drafted on 2026-12-19, and its five decisions taken as recommended with the user the same day, for milestone 3's second item. With its decisions taken, the module enters `design.md` as its own section, with its tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, a key is an abstract type of its module, a public key's type derives equality, a public key that libsodium refuses is refused where it is made, and a constant is a size.
 

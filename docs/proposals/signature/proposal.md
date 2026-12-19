@@ -1,6 +1,6 @@
 # Public-key signatures
 
-Status: drafted on 2026-12-19, for milestone 3's first item. Once its decisions are taken, the module enters `design.md` as its own section, with its tests.
+Status: drafted on 2026-12-19, and its seven decisions taken as recommended with the user the same day, for milestone 3's first item. With its decisions taken, the module enters `design.md` as its own section, with its tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, a key is an abstract type of its module, a public key's type derives equality, a constant is a size, and a combined mode and a detached mode are both bound, the combined one under the plain name.
 

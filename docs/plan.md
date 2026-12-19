@@ -12,9 +12,9 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 3: public-key cryptography
 
-1. **Signatures**: `libsodium_crypto_sign`, `libsodium_crypto_sign_ed25519`, with its conversion of Ed25519 keys to X25519, and `libsodium_crypto_sign_ed25519ph`.
-2. **Key exchange**: `libsodium_crypto_kx`.
-3. **Key encapsulation**: `libsodium_crypto_kem`, `libsodium_crypto_kem_xwing` and `libsodium_crypto_kem_mlkem768`.
+1. **Signatures**: `libsodium_crypto_sign` as `Libsodium.Signature`, with the conversion of its keys into `Box`'s, as [`proposals/signature/`](proposals/signature/README.md) decides.
+2. **Key exchange**: `libsodium_crypto_kx` as `Libsodium.KeyExchange`, as [`proposals/key_exchange/`](proposals/key_exchange/README.md) decides.
+3. **Key encapsulation**: `libsodium_crypto_kem` as `Libsodium.KeyEncapsulation`, over X-Wing, as [`proposals/key_encapsulation/`](proposals/key_encapsulation/README.md) decides.
 
 ## Milestone 4: secret-key cryptography
 
@@ -41,9 +41,10 @@ Each item designs its section's functions from libsodium's documentation and the
 1. **Point multiplication**: `libsodium_crypto_scalarmult`, `libsodium_crypto_scalarmult_curve25519`, `libsodium_crypto_scalarmult_ed25519` and `libsodium_crypto_scalarmult_ristretto255`.
 2. **Ristretto255 and Ed25519 arithmetic**: `libsodium_crypto_core_ristretto255` and `libsodium_crypto_core_ed25519`.
 3. **Scrypt**: `libsodium_crypto_pwhash_scryptsalsa208sha256` as `Libsodium.Scrypt`, the page libsodium's documentation places under *Advanced*.
-4. **One-time authentication**: `libsodium_crypto_onetimeauth` and `libsodium_crypto_onetimeauth_poly1305`.
-5. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xsalsa20`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, original and IETF, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012`.
-6. **The core functions**: `libsodium_crypto_core_hsalsa20`, `libsodium_crypto_core_hchacha20`, `libsodium_crypto_core_salsa20`, `libsodium_crypto_core_salsa2012` and `libsodium_crypto_core_keccak1600`.
+4. **ML-KEM768**: `libsodium_crypto_kem_mlkem768` as `Libsodium.MlKem768`, the page libsodium's documentation places under *Advanced*, as the log's *Signatures, key exchange and key encapsulation decided* moves it.
+5. **One-time authentication**: `libsodium_crypto_onetimeauth` and `libsodium_crypto_onetimeauth_poly1305`.
+6. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xsalsa20`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, original and IETF, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012`.
+7. **The core functions**: `libsodium_crypto_core_hsalsa20`, `libsodium_crypto_core_hchacha20`, `libsodium_crypto_core_salsa20`, `libsodium_crypto_core_salsa2012` and `libsodium_crypto_core_keccak1600`.
 
 ## Milestones
 
