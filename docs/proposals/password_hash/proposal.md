@@ -1,6 +1,6 @@
 # Password hashing
 
-Status: drafted on 2026-12-19, for milestone 2's first item, its six decisions open. Once they are decided, the module enters `design.md` as its own section, with its tests.
+Status: drafted on 2026-12-19, for milestone 2's first item, and its six decisions taken as recommended with the user the same day. Once they are decided, the module enters `design.md` as its own section, with its tests.
 
 What box and secret box decided holds here unchanged: a page of libsodium's documentation is a module, a conversion carries its type's name, a constant is a size, and no key is wiped.
 

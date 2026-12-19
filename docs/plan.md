@@ -12,7 +12,7 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 2: what a program reaches for first
 
-1. **Password hashing**, Argon2id first: `libsodium_crypto_pwhash`, `libsodium_crypto_pwhash_argon2id`, `libsodium_crypto_pwhash_argon2i` and `libsodium_crypto_pwhash_scryptsalsa208sha256`.
+1. **Password hashing**: `libsodium_crypto_pwhash` as `Libsodium.PasswordHash`, Argon2id alone, as [`proposals/password_hash/`](proposals/password_hash/README.md) decides.
 2. **Random data**: `libsodium_randombytes`. `Box` and `SecretBox` each declare their own draw of a nonce's bytes until it is built, and then draw through it.
 
 ## Milestone 3: public-key cryptography
@@ -45,9 +45,10 @@ Each item designs its section's functions from libsodium's documentation and the
 
 1. **Point multiplication**: `libsodium_crypto_scalarmult`, `libsodium_crypto_scalarmult_curve25519`, `libsodium_crypto_scalarmult_ed25519` and `libsodium_crypto_scalarmult_ristretto255`.
 2. **Ristretto255 and Ed25519 arithmetic**: `libsodium_crypto_core_ristretto255` and `libsodium_crypto_core_ed25519`.
-3. **One-time authentication**: `libsodium_crypto_onetimeauth` and `libsodium_crypto_onetimeauth_poly1305`.
-4. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xsalsa20`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, original and IETF, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012`.
-5. **The core functions**: `libsodium_crypto_core_hsalsa20`, `libsodium_crypto_core_hchacha20`, `libsodium_crypto_core_salsa20`, `libsodium_crypto_core_salsa2012` and `libsodium_crypto_core_keccak1600`.
+3. **Scrypt**: `libsodium_crypto_pwhash_scryptsalsa208sha256` as `Libsodium.Scrypt`, the page libsodium's documentation places under *Advanced*.
+4. **One-time authentication**: `libsodium_crypto_onetimeauth` and `libsodium_crypto_onetimeauth_poly1305`.
+5. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xsalsa20`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, original and IETF, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012`.
+6. **The core functions**: `libsodium_crypto_core_hsalsa20`, `libsodium_crypto_core_hchacha20`, `libsodium_crypto_core_salsa20`, `libsodium_crypto_core_salsa2012` and `libsodium_crypto_core_keccak1600`.
 
 ## Milestones
 
