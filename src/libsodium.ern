@@ -1,6 +1,42 @@
-/// libsodium, the cryptography library, over its Erlang binding, which compiles
-/// libsodium into a NIF. It offers nothing yet.
+/// libsodium, the cryptography library, over its Erlang binding `libsodium`,
+/// which compiles libsodium into a NIF.
+///
+/// So far the library answers libsodium's version, and binds nothing else of
+/// libsodium.
+///
+/// A program that calls the library runs with the binding's `ebin` directory
+/// on its load path. The binding loads its NIF from the `priv` directory
+/// beside that `ebin`. A program that names the package in its `package.conf`
+/// has both from the package. So does a program run against the
+/// installation's package, once the library's `make install` has entered the
+/// library there (report §11.9). A run in the library's repository takes them
+/// from `erl/`, by `--libs-dir erl`.
+///
+/// Run without the binding's `ebin`, a call faults with a cause that names the
+/// binding's module it calls, such as `foreign function
+/// libsodium_version:version_string/0: no module libsodium_version on the load path`.
+/// Run with that `ebin` and without the NIF, a call faults with a cause such
+/// as `foreign function libsodium_version:version_string/0 raised error:undef`.
+/// The host writes on standard error why the NIF did not load.
+///
+/// ## Examples
+///
+/// The version of the libsodium that the binding compiles in:
+///
+/// ```ernest
+/// Libsodium.version()
+/// // => "1.0.22"
+/// ```
+///
+/// since 0.1.0
 
-// design §1: the library offers nothing yet; this test goes once its first
-// function brings tests of its own.
-let nothingYet = Test.Case(name = "nothing yet", run = fn() = Test.equal(1 + 1, 2))
+/// The version of the libsodium that the binding compiles in, as libsodium's
+/// `sodium_version_string` writes it.
+export foreign fn version() : String =
+    "libsodium_version:version_string/0"
+
+// design §1, §2, §3: the binding answers the version of the libsodium it
+// compiles in, its ebin and its NIF on the load path by --libs-dir erl.
+let versionAnswered =
+    Test.Case(name = "version answers libsodium's version",
+              run = fn() = Test.equal(version(), "1.0.22"))

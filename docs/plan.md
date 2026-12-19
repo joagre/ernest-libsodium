@@ -6,15 +6,14 @@ Read *Where we are* first, then the milestones to come, in order; the table of m
 
 ## Where we are
 
-Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. The binding stands at `erl/libsodium`, pinned at its tag 3.0.1, and the build does not build it yet. Nothing is built. Milestone 1 builds the binding and answers one call through it. The milestones after it bind libsodium a section at a time, each section from the binding's modules that its item names.
+Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` builds the binding at `erl/libsodium`, pinned at its tag 3.0.1, and `Libsodium.version()` answers libsodium's version through it. Milestone 1's two decisions come next, the NIF first. The milestones after it bind libsodium a section at a time, each section from the binding's modules that its item names.
 
 Each item designs its section's functions from libsodium's documentation and the binding's modules, and builds them with their tests and pages. A function the binding has and libsodium's documentation does not, such as NaCl's zero-padded `crypto_box`, is left, as [`proposals/libsodium/`](proposals/libsodium/README.md) scopes the package.
 
-## Milestone 1: the binding and the first call
+## Milestone 1: the binding's two decisions
 
-1. **The binding built, and one call answered.** `ERL_DEPS` names `libsodium` and `ERL_PRIV` its NIF, `libsodium_nif.so`, so that `make` builds the binding and the archive carries the NIF. The binding's checkout holds libsodium's source without its `configure`, which the binding's build makes with autoconf, automake and libtool, so the README names them beside a C compiler and make. libsodium's version, from `libsodium_version:version_string/0`, is answered end to end: from a test, and from a program built against the package that `make install` installed. `THIRD_PARTY_LICENSES` carries the binding's license, MIT, and libsodium's, ISC.
-2. **Decision: the NIF.** Ernest's guide §8.6 begins with a port program, since a crash in a NIF ends the node. Recommended: the binding's NIF, as ernest-epx takes epx's. A call of libsodium is short, a long one runs on a dirty scheduler, and a port program would be a second binding to write and keep.
-3. **Decision: the type of a key**, made with box's first function, since every section follows it. The binding takes and answers bytes; a type each for a public key, a secret key and a nonce would make a swapped argument a compile error.
+1. **Decision: the NIF.** Ernest's guide §8.6 begins with a port program, since a crash in a NIF ends the node. Recommended: the binding's NIF, as ernest-epx takes epx's. A call of libsodium is short, a long one runs on a dirty scheduler, and a port program would be a second binding to write and keep.
+2. **Decision: the type of a key**, made with box's first function, since every section follows it. The binding takes and answers bytes; a type each for a public key, a secret key and a nonce would make a swapped argument a compile error.
 
 ## Milestone 2: what a program reaches for first
 

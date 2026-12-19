@@ -54,11 +54,11 @@ NAME        = libsodium
 # The Erlang applications under erl/, each of its own name, in build order:
 # a submodule for each the program stands on, and the application of the
 # program's name, a submodule or the program's own Erlang, tracked.
-ERL_DEPS    =
+ERL_DEPS    = libsodium
 # What of erl/NAME/priv/ the archive and the installation carry, and nothing
 # else of it: files or directories under it, each at its own path there, or
 # . for the whole.
-ERL_PRIV    =
+ERL_PRIV    = libsodium_nif.so
 # What each program of examples/ writes, named by make examples: the suffix of
 # the one path it is given.
 EXAMPLE_SUFFIX =
