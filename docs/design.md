@@ -149,6 +149,16 @@ An address is a text that `Tcp.ipAddress` reads, an IPv4 address standing for it
 
 `randomKey()` answers a key of `keySize` bytes drawn at random. `keyFromBytes` answers `None` for bytes outside `minimumKeySize` to `maximumKeySize`. The module verifies no keyed hash, and its page sends a program that verifies one to `Authentication`. Generic hashing binds neither BLAKE2b's salt nor its personalization.
 
+## 18. Key derivation
+
+`Libsodium.KeyDerivation` binds libsodium's key derivation, `crypto_kdf`, over BLAKE2b. Its type is `Key`. Its sizes are `keySize`, 32, and `contextSize`, 8.
+
+`randomKey()` answers a key drawn at random. `deriveKey(key, id, context, size)` answers the subkey of `size` bytes that the key gives for an id and a context, the same at every call, and another for another key, id or context. It answers `None` for an id outside 0 to 2^64 − 1, a context whose UTF-8 is not `contextSize` bytes, and a size outside 16 to 64. A subkey is bytes, which another module's `keyFromBytes` takes. `keyFromBytes` checks the length alone.
+
+`Libsodium.HkdfSha256` and `Libsodium.HkdfSha512` bind HKDF, RFC 5869, over SHA-256 and SHA-512, a module for each. Each has the types `Key`, HKDF's pseudorandom key, and `Parts`, and the sizes `keySize`, 32 and 64, and `maximumSize`, 8160 and 16320. `extract(salt, material)` answers the key that a salt and input keying material give, a salt of any length, an empty salt standing for none. A uniform key of `keySize` bytes needs no extraction, and `keyFromBytes` takes it.
+
+`startParts(salt)` answers material of no parts, `addPart(parts, part)` the material with one more part, and `extractParts` what `extract` answers for the whole. No function changes the parts it takes. `expand(key, context, size)` answers `size` bytes of output keying material for a context of any length, the same at every call and the start of every longer output, no bytes for a size below 1, and `None` for a size above `maximumSize`. `randomKey()` answers a key drawn at random, and `keyFromBytes` checks the length alone. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
@@ -159,3 +169,4 @@ The names that recur across modules, one for each concept, in every module. A na
 - **size**: a constant's count of bytes, `nonceSize`. Not `bytes`, which is a conversion's result.
 - **parts, part**: a message given a piece at a time, and one of its pieces.
 - **additional data**: `additionalData`, the bytes a sealed message is authenticated with and not encrypted with, `<<>>` where there are none.
+- **context**: what a derived key is for, which another context keeps apart: `KeyDerivation`'s text of `contextSize` bytes in UTF-8, and HKDF's bytes of any length, RFC 5869's `info`.

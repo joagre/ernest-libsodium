@@ -1,0 +1,272 @@
+/// Key derivation, libsodium's `crypto_kdf`, over BLAKE2b.
+///
+/// Use it for many subkeys from one master key, one for each purpose of a
+/// program: a key to seal messages, a key to authenticate tokens, a key for
+/// each user's files. The program keeps one secret, the master key, and
+/// derives each subkey again whenever it needs it.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **An id and a context.** A subkey is named by an id and a context. The id
+/// is a number from 0 to 18446744073709551615, 2^64 − 1, such as a counter or
+/// a user's number. The context names what the subkeys are for, in
+/// `contextSize`, 8, bytes of UTF-8, such as `"Messages"` or `"UserFile"`. One
+/// master key, one id and one context always give the same subkey, and
+/// another id or another context gives another.
+///
+/// **What a subkey tells.** A subkey tells nothing of the master key, nor of
+/// any other subkey derived from it.
+///
+/// **A subkey is bytes.** `deriveKey` answers from 16 to 64 bytes, as many as
+/// the program asks. Another module's `keyFromBytes` makes them its key, such
+/// as `Libsodium.SecretBox.keyFromBytes` for a subkey of 32 bytes.
+///
+/// **No password.** A master key is drawn at random or taken whole from
+/// outside. A key from a password comes from `Libsodium.PasswordHash`, whose
+/// `deriveKey` makes a guess slow.
+///
+/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from outside
+/// bytes by `keyFromBytes`, which checks the length alone. It has no equality,
+/// and `Io.show` writes it as `<abstract>`.
+///
+/// **No key is wiped.** The bytes of a master key and of a subkey stay in the
+/// node's memory until the host collects them, and nothing in the library
+/// erases them sooner.
+///
+/// ## Examples
+///
+/// A subkey for sealing messages, made a secret box's key, and derived again
+/// to open what it sealed:
+///
+/// ```ernest
+/// {
+///     let master = Libsodium.KeyDerivation.randomKey();
+///     let nonce = Libsodium.SecretBox.randomNonce();
+///     let messagesKey =
+///         fn() =
+///             Option.andThen(Libsodium.KeyDerivation.deriveKey(master, 1, "Messages", 32),
+///                            Libsodium.SecretBox.keyFromBytes);
+///     let opened = {
+///         let sealingKey <- messagesKey();
+///         let ciphertext = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, sealingKey);
+///         let openingKey <- messagesKey();
+///         Libsodium.SecretBox.open(ciphertext, nonce, openingKey)
+///     };
+///     Option.andThen(opened, String.fromUtf8)
+/// }
+/// // => Some("hello")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512` for HKDF, where a protocol
+/// names it or the material is not a uniform key, `Libsodium.PasswordHash` for
+/// a key from a password, and `Libsodium.SecretBox`, which a subkey of 32 bytes
+/// keys.
+///
+/// since 0.1.0
+
+/// A master key, from which subkeys are derived. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.KeyDerivation.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// The size of a master key in bytes, 32.
+export let keySize : Int = 32
+
+/// The size of a context in bytes of UTF-8, 8.
+export let contextSize : Int = 8
+
+/// A master key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_kdf:keygen/0"
+
+/// The subkey of `size` bytes that the master key gives for an id and a
+/// context, the same at every call. Another id or another context gives
+/// another subkey.
+///
+/// An id outside 0 to 18446744073709551615 answers `None`, and so do a context
+/// whose UTF-8 is not `contextSize` bytes and a size outside 16 to 64.
+///
+/// ### Examples
+///
+/// Two subkeys of one context, and a context too long:
+///
+/// ```ernest
+/// {
+///     let master = Libsodium.KeyDerivation.randomKey();
+///     let first = Libsodium.KeyDerivation.deriveKey(master, 1, "UserFile", 32);
+///     let second = Libsodium.KeyDerivation.deriveKey(master, 2, "UserFile", 32);
+///     #(Option.map(first, Bytes.size),
+///       first == second,
+///       Libsodium.KeyDerivation.deriveKey(master, 1, "UserFiles", 32))
+/// }
+/// // => #(Some(32), false, None)
+/// ```
+export fn deriveKey(Key(keyBytes) as key : Key,
+                    id : Int,
+                    context : String,
+                    size : Int) : Option(Bytes) = {
+    let contextBytes = String.toUtf8(context);
+    if isId(id) && Bytes.size(contextBytes) == contextSize && isSize(size) then
+        Some(rawDeriveFromKey(size, id, contextBytes, keyBytes))
+    else
+        None
+}
+
+// libsodium answers -1 for a size outside 16 to 64 alone, which deriveKey
+// answers before the call, so the binding answers the subkey.
+foreign fn rawDeriveFromKey(size : Int, id : Int, contextBytes : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_kdf:derive_from_key/4"
+
+// Whether a number is an id, one libsodium takes as a 64-bit unsigned number.
+fn isId(id : Int) : Bool =
+    id >= 0 && id <= maximumId
+
+// The greatest id, 2^64 - 1.
+let maximumId : Int = 0xFFFF_FFFF_FFFF_FFFF
+
+// Whether a size is one libsodium derives a subkey of.
+fn isSize(size : Int) : Bool =
+    size >= minimumSize && size <= maximumSize
+
+// libsodium's crypto_kdf_BYTES_MIN and crypto_kdf_BYTES_MAX, the sizes of a
+// subkey that deriveKey answers.
+let minimumSize : Int = 16
+
+let maximumSize : Int = 64
+
+/// The master key that bytes hold. Bytes that are not `keySize` long answer
+/// `None`, and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<3>>, 32);
+///     #(Option.map(Libsodium.KeyDerivation.keyFromBytes(bytes),
+///                  Libsodium.KeyDerivation.keyToBytes)
+///           == Some(bytes),
+///       Libsodium.KeyDerivation.keyFromBytes(<<3>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a master key, as libsodium writes them.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes 0, 1, 2 and on, `count` of them, as libsodium's vectors take
+// their keys.
+fn counting(count : Int) : Bytes =
+    match Bytes.fromList(List.range(0, count - 1)) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector counts past 255")
+    }
+
+// design §18: libsodium's own vectors, under the master key of the bytes 0
+// to 31 and the context "KDF test": the subkey of 64 bytes for the id 0, and
+// of 16 bytes for the id 16.
+let vectors = Test.Case(name = "libsodium's published vectors", run = fn() = {
+    let master = keyFromBytes(counting(32));
+    let derive =
+        fn(id : Int, size : Int) =
+            Option.map(Option.andThen(master, fn(key) = deriveKey(key, id, "KDF test", size)),
+                       Bytes.toHex);
+    Test.equal([derive(0, 64), derive(16, 16)],
+               [Some("a0c724404728c8bb95e5433eb6a9716171144d61efb23e74b873fcbeda51d807"
+                         <> "1b5d70aae12066dfc94ce943f145aa176c055040c3dd73b0a15e36254d450614"),
+                Some("a529216624ef9161e4cf117272aafff2")])
+})
+
+// design §18: one master key, id and context give the same subkey at every
+// call, and another id, another context or another master key another.
+let deterministic =
+    Test.Case(name = "a subkey is the same at every call, and another for another name",
+              run = fn() = {
+                  let master = randomKey();
+                  let subkey = deriveKey(master, 7, "Messages", 32);
+                  Test.equal(#(deriveKey(master, 7, "Messages", 32) == subkey,
+                               deriveKey(master, 8, "Messages", 32) == subkey,
+                               deriveKey(master, 7, "MessageZ", 32) == subkey,
+                               deriveKey(randomKey(), 7, "Messages", 32) == subkey,
+                               Option.map(subkey, Bytes.size)),
+                             #(true, false, false, false, Some(32)))
+              })
+
+// design §18: the ids 0 and 2^64 - 1 derive a subkey, and -1 and 2^64 answer
+// None before the binding, which refuses them.
+let idsBounded = Test.Case(name = "an id outside 0 to 2^64 - 1 answers None", run = fn() = {
+    let master = randomKey();
+    let sizeOf = fn(id : Int) = Option.map(deriveKey(master, id, "Messages", 16), Bytes.size);
+    Test.equal([sizeOf(0), sizeOf(maximumId), sizeOf(-1), sizeOf(maximumId + 1)],
+               [Some(16), Some(16), None, None])
+})
+
+// design §18: contexts of 7 and 9 bytes answer None, and one of 8 bytes in
+// UTF-8 of fewer characters derives a subkey, as one of 8 characters does.
+let contextsBounded =
+    Test.Case(name = "a context whose UTF-8 is not 8 bytes answers None", run = fn() = {
+        let master = randomKey();
+        let sizeOf =
+            fn(context : String) = Option.map(deriveKey(master, 1, context, 16), Bytes.size);
+        Test.equal(#([sizeOf("Message"), sizeOf("Messages!"), sizeOf(""), sizeOf("Ünïcod")],
+                     Bytes.size(String.toUtf8("Ünïcod")),
+                     sizeOf("Messages")),
+                   #([None, None, None, Some(16)], 8, Some(16)))
+    })
+
+// design §18: sizes 15 and 65 answer None, and 16 and 64 a subkey of that
+// size.
+let sizesBounded = Test.Case(name = "a size outside 16 to 64 answers None", run = fn() = {
+    let master = randomKey();
+    Test.equal(List.map([15, 16, 64, 65, -1],
+                        fn(size) = Option.map(deriveKey(master, 1, "Messages", size), Bytes.size)),
+               [None, Some(16), Some(64), None, None])
+})
+
+// design §4, §18: keyFromBytes checks the length alone, keyToBytes answers the
+// bytes it took, and a random key is keySize bytes.
+let keyConverts =
+    Test.Case(name = "keyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let bytes = keyToBytes(randomKey());
+        Test.equal(#(Option.map(keyFromBytes(bytes), keyToBytes),
+                     Option.map(keyFromBytes(Bytes.slice(bytes, 0, keySize - 1)), keyToBytes),
+                     Option.map(keyFromBytes(<<bytes:bytes, 0>>), keyToBytes),
+                     Bytes.size(bytes)),
+                   #(Some(bytes), None, None, keySize))
+    })
+
+// design §18: each size is the binding's own, the bounds of a subkey's among
+// them, so a binding that moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, contextSize, minimumSize, maximumSize],
+               [bindingKeySize(), bindingContextSize(), bindingMinimumSize(), bindingMaximumSize()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_kdf:keybytes/0"
+
+foreign fn bindingContextSize() : Int =
+    "libsodium_crypto_kdf:contextbytes/0"
+
+foreign fn bindingMinimumSize() : Int =
+    "libsodium_crypto_kdf:bytes_min/0"
+
+foreign fn bindingMaximumSize() : Int =
+    "libsodium_crypto_kdf:bytes_max/0"

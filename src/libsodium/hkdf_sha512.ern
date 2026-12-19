@@ -1,0 +1,377 @@
+/// HKDF-SHA-512, RFC 5869, from libsodium's HKDF,
+/// `crypto_kdf_hkdf_sha512`.
+///
+/// Use it for keys from material that is not a uniform key, such as the
+/// shared secret of a Diffie-Hellman exchange or a secret a protocol hands
+/// over. Use it too where a protocol names HKDF over SHA-512.
+/// libsodium binds it for such protocols, and recommends
+/// `Libsodium.HkdfSha256` where a program has the choice. Where no protocol
+/// asks for HKDF and the program holds a uniform master key,
+/// `Libsodium.KeyDerivation` is simpler.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Extract, then expand.** HKDF works in two steps. `extract` takes the
+/// input keying material and a salt, and answers a `Key`, HKDF's pseudorandom
+/// key of `keySize` bytes. `expand` takes that key and a context, HKDF's
+/// `info`, and answers as many bytes as the program asks, up to
+/// `maximumSize`. One key gives other bytes for each context, so one
+/// extraction serves a program's many purposes.
+///
+/// **The salt.** A salt is any bytes and need not be secret. It makes the key
+/// differ from the key the material gives under any other salt. An empty salt
+/// stands for none, as RFC 5869 has it.
+///
+/// **A uniform key needs no extraction.** A key of `keySize` bytes drawn at
+/// random is already a pseudorandom key: `keyFromBytes` takes it, and
+/// `expand` expands it. A shorter key, such as a key exchange's session key of
+/// 32 bytes, is material, which `extract` takes.
+///
+/// **Material in parts.** `startParts`, `addPart` and `extractParts` extract
+/// from material given a part at a time. Where the material is split does not
+/// change the key, which is the one `extract` gives the whole.
+///
+/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+/// the binding's NIF, so it is bound to its node, as every foreign value is
+/// (report §3.11). The compiler refuses each operation that would carry one
+/// to another node.
+///
+/// **Keys.** A `Key` is an abstract type, made by `extract`, `extractParts`
+/// and `randomKey`, and from outside bytes by `keyFromBytes`, which checks the
+/// length alone. A `Key` and a `Parts` have no equality, and `Io.show` writes
+/// each as `<abstract>`.
+///
+/// **No key is wiped.** The bytes of a key and of what `expand` answers stay
+/// in the node's memory until the host collects them, and nothing in the
+/// library erases them sooner.
+///
+/// ## Examples
+///
+/// Two keys of 32 bytes, one for each direction, from the material and the
+/// salt a protocol gives:
+///
+/// ```ernest
+/// {
+///     let material = String.toUtf8("a shared secret");
+///     let key = Libsodium.HkdfSha512.extract(String.toUtf8("a salt"), material);
+///     let toServer = Libsodium.HkdfSha512.expand(key, String.toUtf8("client to server"), 32);
+///     let toClient = Libsodium.HkdfSha512.expand(key, String.toUtf8("server to client"), 32);
+///     #(Option.map(toServer, Bytes.size), toServer == toClient)
+/// }
+/// // => #(Some(32), false)
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.HkdfSha256`, HKDF over SHA-256, `Libsodium.KeyDerivation` for
+/// subkeys of a uniform master key where no protocol asks for HKDF, and
+/// `Libsodium.KeyExchange`, whose session keys `extract` takes as material.
+///
+/// since 0.1.0
+
+/// HKDF's pseudorandom key, which `expand` expands. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.HkdfSha512.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// Input keying material given a part at a time under a salt, from which
+/// `extractParts` extracts a key. It is bound to its node, and has no
+/// equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.HkdfSha512.startParts(<<>>))
+/// // => "<abstract>"
+/// ```
+export abstract type Parts = Parts(State)
+
+// The state of material given in parts, a resource of the binding's NIF,
+// which no operation changes: each answers a new one.
+foreign type State
+
+/// The size of a key in bytes, 64.
+export let keySize : Int = 64
+
+/// The greatest size in bytes of what `expand` answers, 16320.
+export let maximumSize : Int = 16320
+
+/// A key of `keySize` bytes drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_kdf_hkdf_sha512:keygen/0"
+
+/// The key that a salt and input keying material give, the same at every
+/// call. An empty salt stands for none.
+///
+/// ### Examples
+///
+/// libsodium's own vector, with no salt:
+///
+/// ```ernest
+/// {
+///     let material = String.toUtf8("input key material");
+///     let key = Libsodium.HkdfSha512.extract(<<>>, material);
+///     let published =
+///         "9de16210cc0c481c771a1f30c77a041d8bb3837bc89c8e381c4cb76f0a04a014"
+///             <> "478cbd2e3ab919ec7a37e842ff7b9ff3e93b5f368651e97ceceebdb08f12398a";
+///     Bytes.toHex(Libsodium.HkdfSha512.keyToBytes(key)) == published
+/// }
+/// // => true
+/// ```
+export fn extract(salt : Bytes, material : Bytes) : Key =
+    Key(rawExtract(salt, material))
+
+// libsodium's extraction answers 0 for every salt and material, so the
+// binding answers the key.
+foreign fn rawExtract(salt : Bytes, material : Bytes) : Bytes =
+    "libsodium_crypto_kdf_hkdf_sha512:extract/2"
+
+/// Material of no parts yet under a salt, to which `addPart` adds them. An
+/// empty salt stands for none.
+///
+/// ### Examples
+///
+/// Material read in two chunks, extracted as the whole is:
+///
+/// ```ernest
+/// {
+///     let salt = String.toUtf8("a salt");
+///     let parts =
+///         List.foldLeft([String.toUtf8("a shared "), String.toUtf8("secret")],
+///                       Libsodium.HkdfSha512.startParts(salt),
+///                       Libsodium.HkdfSha512.addPart);
+///     let key = Libsodium.HkdfSha512.extractParts(parts);
+///     let whole = Libsodium.HkdfSha512.extract(salt, String.toUtf8("a shared secret"));
+///     Libsodium.HkdfSha512.keyToBytes(key) == Libsodium.HkdfSha512.keyToBytes(whole)
+/// }
+/// // => true
+/// ```
+export fn startParts(salt : Bytes) : Parts =
+    Parts(rawExtractInit(salt))
+
+foreign fn rawExtractInit(salt : Bytes) : State =
+    "libsodium_crypto_kdf_hkdf_sha512:extract_init/1"
+
+/// The parts with one more part after them. The parts it took are left as
+/// they were, and still extract as they did.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let keyOf =
+///         fn(parts) = Libsodium.HkdfSha512.keyToBytes(Libsodium.HkdfSha512.extractParts(parts));
+///     let first = Libsodium.HkdfSha512.addPart(Libsodium.HkdfSha512.startParts(<<>>), <<1, 2>>);
+///     let before = keyOf(first);
+///     let longer = Libsodium.HkdfSha512.addPart(first, <<3>>);
+///     #(keyOf(first) == before,
+///       keyOf(longer)
+///           == Libsodium.HkdfSha512.keyToBytes(Libsodium.HkdfSha512.extract(<<>>, <<1, 2, 3>>)))
+/// }
+/// // => #(true, true)
+/// ```
+export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
+    Parts(rawExtractUpdate(state, part))
+
+foreign fn rawExtractUpdate(state : State, part : Bytes) : State =
+    "libsodium_crypto_kdf_hkdf_sha512:extract_update/2"
+
+/// The key of the whole material that the parts make, under their salt. Where
+/// the material is split into parts does not change it, and `extract` gives
+/// the whole material the same key.
+export fn extractParts(Parts(state) as parts : Parts) : Key =
+    Key(rawExtractFinal(state))
+
+// The binding finishes a copy of the state, so the state is never finished,
+// and libsodium's finish answers 0 for every state, so the binding answers
+// the key.
+foreign fn rawExtractFinal(state : State) : Bytes =
+    "libsodium_crypto_kdf_hkdf_sha512:extract_final/1"
+
+/// The `size` bytes of output keying material that the key gives for a
+/// context, the same at every call. Another context gives other bytes, and a
+/// shorter size the start of a longer one. A size below 1 answers no bytes,
+/// and a size above `maximumSize` answers `None`.
+///
+/// ### Examples
+///
+/// libsodium's own vector, the first 32 of 200 bytes, and a size too large:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.HkdfSha512.extract(<<>>, String.toUtf8("input key material"));
+///     let expanded = Libsodium.HkdfSha512.expand(key, String.toUtf8("context"), 200);
+///     #(Option.map(expanded, fn(bytes) = Bytes.toHex(Bytes.slice(bytes, 0, 32))),
+///       Libsodium.HkdfSha512.expand(key, <<>>, 16321))
+/// }
+/// // => #(Some("f8f7a3d9d607725ce796b192216c4eb3cb95fc91b946eeaa9cc5d60998123b9a"), None)
+/// ```
+export fn expand(Key(keyBytes) as key : Key, context : Bytes, size : Int) : Option(Bytes) =
+    if size <= maximumSize then Some(rawExpand(Int.max(size, 0), context, keyBytes)) else None
+
+// libsodium answers -1 for a size above maximumSize alone, which expand
+// answers before the call, so the binding answers the bytes.
+foreign fn rawExpand(size : Int, context : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_kdf_hkdf_sha512:expand/3"
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<5>>, 64);
+///     #(Option.map(Libsodium.HkdfSha512.keyFromBytes(bytes), Libsodium.HkdfSha512.keyToBytes)
+///           == Some(bytes),
+///       Libsodium.HkdfSha512.keyFromBytes(<<5>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as libsodium writes them.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes 0, 1, 2 and on, `count` of them, as libsodium's vectors take
+// their material.
+fn counting(count : Int) : Bytes =
+    match Bytes.fromList(List.range(0, count - 1)) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector counts past 255")
+    }
+
+// The key that a salt and material give, in hexadecimal.
+fn keyHex(salt : Bytes, material : Bytes) : String =
+    Bytes.toHex(keyToBytes(extract(salt, material)))
+
+// The key of the parts of a list under a salt, given in order, in
+// hexadecimal.
+fn partsKeyHex(salt : Bytes, list : List(Bytes)) : String =
+    Bytes.toHex(keyToBytes(extractParts(List.foldLeft(list, startParts(salt), addPart))))
+
+// design §18: libsodium's own vectors: the key of 66 bytes of material,
+// counting from 0, under a salt of 77 bytes counting down from 255; and the
+// key of material with no salt, and what it expands to for a context, bytes 0
+// to 31 and 128 to 159 of 200.
+let vectors = Test.Case(name = "libsodium's published vectors", run = fn() = {
+    let downward = Bytes.fromList(List.reverse(List.range(179, 255)));
+    let material = String.toUtf8("input key material");
+    let expanded = expand(extract(<<>>, material), String.toUtf8("context"), 200);
+    let sliceHex =
+        fn(start : Int) =
+            Option.map(expanded, fn(bytes) = Bytes.toHex(Bytes.slice(bytes, start, start + 32)));
+    Test.equal([Option.map(downward, fn(salt) = keyHex(salt, counting(66))),
+                Some(keyHex(<<>>, material)),
+                sliceHex(0),
+                sliceHex(128)],
+               [Some("2502bc897dc1b23f9f2d8c35d519c5280ea960bf9154ebb07d377a12a81a4794"
+                         <> "ea8bdc0cb6ec59ab3303f5cbd713027825715f8af2ac0203e560fd2e55f4ff2b"),
+                Some("9de16210cc0c481c771a1f30c77a041d8bb3837bc89c8e381c4cb76f0a04a014"
+                         <> "478cbd2e3ab919ec7a37e842ff7b9ff3e93b5f368651e97ceceebdb08f12398a"),
+                Some("f8f7a3d9d607725ce796b192216c4eb3cb95fc91b946eeaa9cc5d60998123b9a"),
+                Some("521f83b9f328f046a1358214abf716e356987c02dceb04ee139f7c120a5c8c55")])
+})
+
+// design §18: an empty salt stands for none, which RFC 5869 makes keySize
+// zeros, and another salt gives another key.
+let emptySalt = Test.Case(name = "an empty salt is RFC 5869's absent salt", run = fn() = {
+    let material = <<1, 2, 3>>;
+    Test.equal(#(keyHex(<<>>, material) == keyHex(Bytes.repeat(<<0>>, keySize), material),
+                 keyHex(<<>>, material) == keyHex(<<1>>, material)),
+               #(true, false))
+})
+
+// design §18: extraction in parts, split two ways and with an empty part,
+// equals extraction of the whole, and no parts extract as no material.
+let partsExtract =
+    Test.Case(name = "extractParts equals extract, wherever the material is split", run = fn() = {
+        let salt = <<9, 9>>;
+        let whole = keyHex(salt, <<1, 2, 3, 4, 5, 6>>);
+        Test.equal(#(partsKeyHex(salt, [<<1, 2>>, <<3>>, <<>>, <<4, 5, 6>>]) == whole,
+                     partsKeyHex(salt, [<<1>>, <<2, 3, 4, 5>>, <<6>>]) == whole,
+                     partsKeyHex(salt, []) == keyHex(salt, <<>>),
+                     partsKeyHex(<<>>, [<<1, 2, 3, 4, 5, 6>>]) == whole),
+                   #(true, true, true, false))
+    })
+
+// design §18: addPart leaves the parts it took as they were, so an earlier
+// Parts extracts as it did, and each Parts made from it its own material.
+let partsPersist =
+    Test.Case(name = "an earlier Parts extracts as it did after addPart", run = fn() = {
+        let first = addPart(startParts(<<7>>), <<1, 2>>);
+        let keyOf = fn(parts : Parts) = Bytes.toHex(keyToBytes(extractParts(parts)));
+        let before = keyOf(first);
+        let longer = addPart(first, <<3>>);
+        let other = addPart(first, <<4>>);
+        Test.equal(#(keyOf(first) == before,
+                     before == keyHex(<<7>>, <<1, 2>>),
+                     keyOf(longer) == keyHex(<<7>>, <<1, 2, 3>>),
+                     keyOf(other) == keyHex(<<7>>, <<1, 2, 4>>)),
+                   #(true, true, true, true))
+    })
+
+// design §18: expand answers the same bytes at every call, other bytes for
+// another context, and a shorter size the start of a longer one.
+let expandDeterministic =
+    Test.Case(name = "expand is the same at every call, and another for another context",
+              run = fn() = {
+                  let key = randomKey();
+                  let long = expand(key, <<1>>, 64);
+                  Test.equal(#(expand(key, <<1>>, 64) == long,
+                               expand(key, <<2>>, 64) == long,
+                               expand(key, <<1>>, 64) == expand(randomKey(), <<1>>, 64),
+                               Option.map(long, fn(bytes) = Bytes.slice(bytes, 0, 40))
+                                   == expand(key, <<1>>, 40)),
+                             #(true, false, false, true))
+              })
+
+// design §18: expand answers no bytes for 0 and -1, maximumSize bytes for
+// maximumSize, and None above it, before the binding.
+let expandSizes =
+    Test.Case(name = "expand answers no bytes below 1, and None above maximumSize", run = fn() = {
+        let key = randomKey();
+        Test.equal(List.map([0, -1, 1, maximumSize, maximumSize + 1],
+                            fn(size) = Option.map(expand(key, <<>>, size), Bytes.size)),
+                   [Some(0), Some(0), Some(1), Some(maximumSize), None])
+    })
+
+// design §4, §18: keyFromBytes checks the length alone, keyToBytes answers the
+// bytes it took, a random key is keySize bytes, and two differ.
+let keyConverts =
+    Test.Case(name = "keyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let bytes = keyToBytes(randomKey());
+        Test.equal(#(Option.map(keyFromBytes(bytes), keyToBytes),
+                     Option.map(keyFromBytes(Bytes.slice(bytes, 0, keySize - 1)), keyToBytes),
+                     Option.map(keyFromBytes(<<bytes:bytes, 0>>), keyToBytes),
+                     Bytes.size(bytes),
+                     bytes == keyToBytes(randomKey())),
+                   #(Some(bytes), None, None, keySize, false))
+    })
+
+// design §18: each size is the binding's own, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, maximumSize], [bindingKeySize(), bindingMaximumSize()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_kdf_hkdf_sha512:keybytes/0"
+
+foreign fn bindingMaximumSize() : Int =
+    "libsodium_crypto_kdf_hkdf_sha512:bytes_max/0"

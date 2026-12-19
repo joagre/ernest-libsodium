@@ -155,3 +155,9 @@ Milestone 7 cuts by page, so its first two items became three modules, `X25519`,
 ## The binding's defects recorded
 
 *2026-12-20.* [`binding_defects.md`](binding_defects.md) holds what the Erlang binding does wrong, read in its C and in libsodium's: lengths past libsodium's limits that end the node through `sodium_misuse`, and AES256-GCM's functions on a processor without AES instructions. The user chose to keep the findings in the repository rather than file them on the binding's tracker now. A run on a node of its own showed that the binding already refuses IETF ChaCha20's counter past 2^32, which this session had counted among them, so that one is not a defect.
+
+## Key derivation built
+
+*2026-12-20.* `Libsodium.KeyDerivation`, `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512` build §18 with the proposal's signatures, and the binding, probed again, answered as the proposal says. libsodium's source answers `-1` only for a size the modules refuse first, so every foreign function declares its bytes or its state and no function faults. `deriveKey` checks the id, the context's UTF-8 length and the size before the binding, which would raise for the first two. HKDF-SHA-256 holds RFC 5869's three cases, and HKDF-SHA-512, which the RFC has no case for, libsodium's own vectors. The two HKDF modules share no private module, as the HMAC modules do not.
+
+§18 gained what a user meets and the build found unsaid: another key gives another subkey, a salt and a context are of any length, a uniform key needs no extraction, and a shorter expansion is the start of a longer one. The glossary gained *context*, which names one concept in two shapes, `KeyDerivation`'s 8 bytes of text and HKDF's `info` of any bytes. The build named that `Bytes.fromList` and `Bytes.fromHex` answer an `Option` for a literal list, so a test's vector takes a helper; no gap is claimed, since a bytes literal writes one, and a list or a text the program computes may be refused.
