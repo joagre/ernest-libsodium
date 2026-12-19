@@ -28,6 +28,12 @@
 /// **No key is wiped.** A key's bytes stay in the node's memory until the host
 /// collects them, and nothing in the library erases them sooner.
 ///
+/// **Keys from a signing key pair.** `publicKeyFromSignature` and
+/// `secretKeyFromSignature` convert a key pair of `Libsodium.Signature` into
+/// a box's key pair. They exist for a protocol that must sign and seal under
+/// one key pair. libsodium recommends distinct key pairs for signing and for
+/// boxes where a program can afford them.
+///
 /// ## Examples
 ///
 /// Alice seals a message to Bob, and Bob opens it:
@@ -61,7 +67,9 @@
 ///
 /// ## See also
 ///
-/// `Libsodium.SealedBox` to seal to a public key alone.
+/// `Libsodium.SealedBox` to seal to a public key alone, and
+/// `Libsodium.Signature`, whose key pairs `publicKeyFromSignature` and
+/// `secretKeyFromSignature` convert.
 ///
 /// since 0.1.0
 
@@ -454,6 +462,48 @@ export fn nonceFromBytes(bytes : Bytes) : Option(Nonce) =
 export fn nonceToBytes(Nonce(bytes) as nonce : Nonce) : Bytes =
     bytes
 
+/// The public key of a box that a signing public key converts to, the X25519
+/// key of the Ed25519 one. Every `Libsodium.Signature.PublicKey` converts.
+/// `secretKeyFromSignature` of the same key pair's secret key answers the
+/// matching secret key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(signingPublic, signingSecret) = Libsodium.Signature.keyPair();
+///     let publicKey = Libsodium.Box.publicKeyFromSignature(signingPublic);
+///     let secretKey = Libsodium.Box.secretKeyFromSignature(signingSecret);
+///     Libsodium.Box.publicKey(secretKey) == publicKey
+/// }
+/// // => true
+/// ```
+export fn publicKeyFromSignature(publicKey : Signature.PublicKey) : PublicKey =
+    match Foreign.toBytes(rawPkToCurve25519(Signature.publicKeyToBytes(publicKey))) {
+        Some(publicBytes) -> PublicKey(publicBytes)
+      | None -> fault(unconvertedCause)
+    }
+
+foreign fn rawPkToCurve25519(signingBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign_ed25519:pk_to_curve25519/1"
+
+// The cause where libsodium refuses to convert a signing key, which it does
+// only for a public key that Signature refuses.
+let unconvertedCause =
+    "libsodium refused to convert a key that Signature accepted, and it converts each one"
+
+/// The secret key of a box that a signing secret key converts to, the X25519
+/// key of the Ed25519 one. Its public key is the one `publicKeyFromSignature`
+/// answers for the same key pair's public key.
+export fn secretKeyFromSignature(secretKey : Signature.SecretKey) : SecretKey =
+    match Foreign.toBytes(rawSkToCurve25519(Signature.secretKeyToBytes(secretKey))) {
+        Some(secretBytes) -> SecretKey(secretBytes)
+      | None -> fault(unconvertedCause)
+    }
+
+foreign fn rawSkToCurve25519(signingBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign_ed25519:sk_to_curve25519/1"
+
 //
 // Tests, run by `ern test`
 //
@@ -714,6 +764,40 @@ let secretKeyAndNonceConvert =
                                           nonceToBytes)),
                              #(Some(secretBytes), Some(zeros), None, Some(nonceBytes), None))
               })
+
+// design §5, §10: keys converted from two signing key pairs seal a message
+// from one to the other that opens with them, and share one key at both ends.
+let signatureKeysSeal =
+    Test.Case(name = "keys converted from signing key pairs seal and open", run = fn() = {
+        let #(aliceSigningPublic, aliceSigningSecret) = Signature.keyPair();
+        let #(bobSigningPublic, bobSigningSecret) = Signature.keyPair();
+        let alicePublic = publicKeyFromSignature(aliceSigningPublic);
+        let aliceSecret = secretKeyFromSignature(aliceSigningSecret);
+        let bobPublic = publicKeyFromSignature(bobSigningPublic);
+        let bobSecret = secretKeyFromSignature(bobSigningSecret);
+        let nonce = randomNonce();
+        let ciphertext = seal(<<1, 2, 3>>, nonce, bobPublic, aliceSecret);
+        Test.equal(#(open(ciphertext, nonce, alicePublic, bobSecret),
+                     sharedKey(bobPublic, aliceSecret) == sharedKey(alicePublic, bobSecret)),
+                   #(Some(<<1, 2, 3>>), true))
+    })
+
+// design §5, §10: the public key converted from a signing key pair is the
+// public key of its converted secret key, of no low order, and one key pair
+// converts to the same keys at two calls.
+let signatureKeysAgree =
+    Test.Case(name = "the converted public key is the converted secret key's", run = fn() = {
+        let #(signingPublic, signingSecret) = Signature.keyPair();
+        let convertedPublic = publicKeyFromSignature(signingPublic);
+        let convertedSecret = secretKeyFromSignature(signingSecret);
+        Test.equal(#(publicKey(convertedSecret) == convertedPublic,
+                     publicKeyFromBytes(publicKeyToBytes(convertedPublic)) == Some(convertedPublic),
+                     publicKeyFromSignature(signingPublic) == convertedPublic,
+                     secretKeyToBytes(secretKeyFromSignature(signingSecret))
+                         == secretKeyToBytes(convertedSecret),
+                     Bytes.size(secretKeyToBytes(convertedSecret))),
+                   #(true, true, true, true, secretKeySize))
+    })
 
 // design §5: each size is the binding's own, so a binding that moves one
 // fails here.

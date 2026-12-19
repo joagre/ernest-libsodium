@@ -4,7 +4,7 @@ How the program is arranged, stated as rules: its processes and what each owns, 
 
 ## 1. What the library does
 
-Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page. It holds no C of its own.
+Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. It holds no C of its own.
 
 ## 2. The binding and its NIF
 
@@ -64,6 +64,18 @@ A section's keys, nonces and salts are abstract types of the section's module, a
 
 Random data binds neither `close`, `stir` nor the choice of the generator.
 
+## 10. Signatures
+
+`Libsodium.Signature` binds libsodium's public-key signatures, `crypto_sign`, over Ed25519. Its types are `PublicKey`, `SecretKey` and `Parts`. Its sizes are `publicKeySize`, 32, `secretKeySize`, 64, `signatureSize`, 64, and `seedSize`, 32.
+
+`keyPair()` answers a key pair drawn at random. `keyPairFromSeed(seed)` answers the key pair of a seed of `seedSize` bytes, and `None` for any other seed. `publicKey(secretKey)` and `seed(secretKey)` answer the public key and the seed that a secret key holds.
+
+`sign(message, secretKey)` answers the signature followed by the message. `open(signedMessage, publicKey)` answers the message, and `None` for a signed message that does not verify under the key, whatever its length. `signDetached(message, secretKey)` answers the signature alone. `verifies(signature, message, publicKey)` answers whether the signature verifies the message under the key, and `false` for a signature that is not `signatureSize` bytes. A signature is `Bytes`, the same at every call for one message and one key.
+
+`startParts()` answers a message of no parts, and `addPart(parts, part)` the message with one more part. No function changes the parts it takes. `signParts` and `verifiesParts` sign and verify the whole, wherever it was split, as `signDetached` and `verifies` do, under Ed25519ph, so a signature made in parts verifies only in parts. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
+
+`publicKeyFromBytes` answers `None` for bytes that libsodium's `crypto_core_ed25519_is_valid_point` refuses: no canonical encoding of an Ed25519 point of the main subgroup, or one of small order, which no key pair has. `secretKeyFromBytes` answers `None` for bytes whose second half is not the public key of the first. `Box.publicKeyFromSignature` and `Box.secretKeyFromSignature` answer the box's keys of a signature's keys, a pair that X25519 agrees on, and neither fails. Each module's page states that distinct key pairs for signing and for boxes are better where a program can afford them.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
@@ -72,3 +84,4 @@ The names that recur across modules, one for each concept, in every module. A na
 - **ciphertext**: what `seal` answers and `open` takes. Not `box`, which is a module.
 - **recipient, sender, peer**: the party whose key a parameter takes, by its role.
 - **size**: a constant's count of bytes, `nonceSize`. Not `bytes`, which is a conversion's result.
+- **parts, part**: a message given a piece at a time, and one of its pieces.

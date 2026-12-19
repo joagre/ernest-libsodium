@@ -1,0 +1,702 @@
+/// Public-key signatures, libsodium's `crypto_sign`, over Ed25519.
+///
+/// A signer signs a message with its secret key. Anyone who holds the
+/// signer's public key verifies that the message is the one the signer
+/// signed, unchanged. A verifier must already trust that the public key is
+/// the signer's, since a signature shows only that the holder of the matching
+/// secret key signed.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Two forms.** `sign` answers the signature followed by the message, and
+/// `open` answers the message back where the signature verifies.
+/// `signDetached` answers the signature alone, and `verifies` checks it
+/// beside the message.
+///
+/// **A signature hides nothing.** A signed message is readable by anyone who
+/// sees it. To keep it secret as well, seal it with `Libsodium.Box` or
+/// `Libsodium.SecretBox`.
+///
+/// **Signing is deterministic.** One message and one secret key always give
+/// the same signature, and signing draws nothing at random.
+///
+/// **Messages in parts.** `startParts`, `addPart` and `signParts` sign a
+/// message given a part at a time. Use them for a message too large to hold
+/// in memory, and only then: a message the program holds whole is signed
+/// whole. They sign under Ed25519ph, so a signature made in parts verifies
+/// only in parts, by `verifiesParts`, and never by `verifies` or `open`.
+///
+/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+/// the binding's NIF, so it is bound to its node, as every foreign value is
+/// (report §3.11). The compiler refuses each operation that would carry one
+/// to another node.
+///
+/// **What does not verify.** `open` answers `None` for a signed message that
+/// was changed, signed under another key or cut short, whatever its length.
+/// `verifies` and `verifiesParts` answer `false` for a message that was
+/// changed, a signature made under another key, and a signature that is not
+/// `signatureSize` bytes.
+///
+/// **Keys.** Each is an abstract type, made only by this module's functions,
+/// and from outside bytes by `publicKeyFromBytes` and `secretKeyFromBytes`.
+/// `publicKeyFromBytes` refuses bytes that are no Ed25519 point of the main
+/// subgroup, or a point of small order, which no key pair has.
+/// `secretKeyFromBytes` refuses a key whose public half does not belong to
+/// its seed. A `PublicKey` has equality, and a `SecretKey` and a `Parts` have
+/// none. `Io.show` writes each as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// **One key pair to a purpose.** `Libsodium.Box` converts a signing key pair
+/// into a box's key pair, for a protocol that must sign and seal under one
+/// key pair. libsodium recommends distinct key pairs for signing and for
+/// boxes where a program can afford them.
+///
+/// ## Examples
+///
+/// A message signed, and opened under the signer's public key:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+///     let signedMessage = Libsodium.Signature.sign(String.toUtf8("hello"), secretKey);
+///     Option.andThen(Libsodium.Signature.open(signedMessage, publicKey), String.fromUtf8)
+/// }
+/// // => Some("hello")
+/// ```
+///
+/// A detached signature, verified beside its message:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+///     let message = String.toUtf8("hello");
+///     let signature = Libsodium.Signature.signDetached(message, secretKey);
+///     Libsodium.Signature.verifies(signature, message, publicKey)
+/// }
+/// // => true
+/// ```
+///
+/// A message given in parts, as a program reads a large file a chunk at a
+/// time. Its signature verifies in parts, and not as one part:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+///     let chunks = [<<1, 2>>, <<3>>];
+///     let parts =
+///         List.foldLeft(chunks, Libsodium.Signature.startParts(), Libsodium.Signature.addPart);
+///     let signature = Libsodium.Signature.signParts(parts, secretKey);
+///     #(Libsodium.Signature.verifiesParts(signature, parts, publicKey),
+///       Libsodium.Signature.verifies(signature, <<1, 2, 3>>, publicKey))
+/// }
+/// // => #(true, false)
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Box`, whose `publicKeyFromSignature` and
+/// `secretKeyFromSignature` convert a signing key pair into a box's.
+///
+/// since 0.1.0
+
+/// A public key, the half of a key pair that the signer gives to those who
+/// verify. Two public keys are equal where their bytes are.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+///     Libsodium.Signature.publicKey(secretKey) == publicKey
+/// }
+/// // => true
+/// ```
+export abstract type PublicKey = PublicKey(Bytes) derives equality
+
+/// A secret key, the half of a key pair that the signer keeps. It holds its
+/// key pair's seed followed by its public key. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.Signature.keyPair();
+///     Io.show(secretKey)
+/// }
+/// // => "<abstract>"
+/// ```
+export abstract type SecretKey = SecretKey(Bytes)
+
+/// A message given a part at a time, which `signParts` signs whole and
+/// `verifiesParts` verifies whole. It is bound to its node, and has no
+/// equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Signature.startParts())
+/// // => "<abstract>"
+/// ```
+export abstract type Parts = Parts(State)
+
+// The state of a message given in parts, a resource of the binding's NIF,
+// which no operation changes: each answers a new one.
+foreign type State
+
+/// The size of a public key in bytes, 32.
+export let publicKeySize : Int = 32
+
+/// The size of a secret key in bytes, 64: the seed followed by the public
+/// key.
+export let secretKeySize : Int = 64
+
+/// The size of a signature in bytes, 64: a signed message is this much longer
+/// than its message.
+export let signatureSize : Int = 64
+
+/// The size of a seed in bytes, 32.
+export let seedSize : Int = 32
+
+/// A key pair drawn at random, its public key first.
+export fn keyPair() : #(PublicKey, SecretKey) =
+    keyPairOf(rawKeyPair())
+
+foreign fn rawKeyPair() : #(Bytes, Bytes) =
+    "libsodium_crypto_sign:keypair/0"
+
+fn keyPairOf(#(publicBytes, secretBytes) : #(Bytes, Bytes)) : #(PublicKey, SecretKey) =
+    #(PublicKey(publicBytes), SecretKey(secretBytes))
+
+/// The key pair of a seed, its public key first: one seed always gives the
+/// same pair. A seed that is not `seedSize` bytes answers `None`. The seed is
+/// as secret as the secret key, which it makes again.
+///
+/// ### Examples
+///
+/// `seed` answers the seed back:
+///
+/// ```ernest
+/// {
+///     let chosen = Bytes.repeat(<<7>>, Libsodium.Signature.seedSize);
+///     let pair = Libsodium.Signature.keyPairFromSeed(chosen);
+///     #(Option.map(pair, fn(#(_, secretKey)) = Libsodium.Signature.seed(secretKey))
+///           == Some(chosen),
+///       Libsodium.Signature.keyPairFromSeed(<<1, 2, 3>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyPairFromSeed(seed : Bytes) : Option(#(PublicKey, SecretKey)) =
+    if Bytes.size(seed) == seedSize then Some(keyPairOf(rawSeedKeyPair(seed))) else None
+
+foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
+    "libsodium_crypto_sign:seed_keypair/1"
+
+/// The public key that a secret key holds, its key pair's.
+export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey =
+    match Foreign.toBytes(rawSkToPk(secretBytes)) {
+        Some(publicBytes) -> PublicKey(publicBytes)
+      | None -> fault("libsodium answered no public key, and every secret key holds one")
+    }
+
+foreign fn rawSkToPk(secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign_ed25519:sk_to_pk/1"
+
+/// The seed that a secret key holds, from which `keyPairFromSeed` makes its
+/// key pair again. It is as secret as the key.
+export fn seed(SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
+    match Foreign.toBytes(rawSkToSeed(secretBytes)) {
+        Some(seedBytes) -> seedBytes
+      | None -> fault("libsodium answered no seed, and every secret key holds one")
+    }
+
+foreign fn rawSkToSeed(secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign_ed25519:sk_to_seed/1"
+
+/// The signature of the message under the secret key, followed by the
+/// message: `signatureSize` bytes longer than the message. `open` verifies it
+/// and answers the message.
+export fn sign(message : Bytes, SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
+    match Foreign.toBytes(rawSign(message, secretBytes)) {
+        Some(signedMessage) -> signedMessage
+      | None -> fault(refusedCause)
+    }
+
+foreign fn rawSign(message : Bytes, secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign:crypto_sign/2"
+
+// The cause where libsodium refuses to sign, which its Ed25519 code does for
+// no key and no message.
+let refusedCause = "libsodium refused to sign, which it does for no key and no message"
+
+/// The message that a signed message holds, where its signature verifies the
+/// message under the public key. A signed message that does not verify
+/// answers `None`, whatever its length.
+///
+/// ### Examples
+///
+/// A signed message opened under another public key:
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.Signature.keyPair();
+///     let #(otherPublic, _) = Libsodium.Signature.keyPair();
+///     let signedMessage = Libsodium.Signature.sign(<<1, 2, 3>>, secretKey);
+///     Libsodium.Signature.open(signedMessage, otherPublic)
+/// }
+/// // => None
+/// ```
+export fn open(signedMessage : Bytes,
+               PublicKey(publicBytes) as publicKey : PublicKey) : Option(Bytes) =
+    Foreign.toBytes(rawOpen(signedMessage, publicBytes))
+
+foreign fn rawOpen(signedMessage : Bytes, publicBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign:open/2"
+
+/// The signature of the message under the secret key, `signatureSize` bytes,
+/// without the message. Under the same key, `sign` answers this signature
+/// followed by the message.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.Signature.keyPair();
+///     let signature = Libsodium.Signature.signDetached(<<1, 2, 3>>, secretKey);
+///     Libsodium.Signature.sign(<<1, 2, 3>>, secretKey) == <<signature:bytes, 1, 2, 3>>
+/// }
+/// // => true
+/// ```
+export fn signDetached(message : Bytes, SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
+    match Foreign.toBytes(rawDetached(message, secretBytes)) {
+        Some(signature) -> signature
+      | None -> fault(refusedCause)
+    }
+
+foreign fn rawDetached(message : Bytes, secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign:detached/2"
+
+/// Whether the signature verifies the message under the public key. A
+/// signature that is not `signatureSize` bytes answers `false`.
+///
+/// ### Examples
+///
+/// A changed message, and a signature cut short:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+///     let signature = Libsodium.Signature.signDetached(<<1, 2, 3>>, secretKey);
+///     #(Libsodium.Signature.verifies(signature, <<1, 2, 4>>, publicKey),
+///       Libsodium.Signature.verifies(Bytes.slice(signature, 0, 32), <<1, 2, 3>>, publicKey))
+/// }
+/// // => #(false, false)
+/// ```
+export fn verifies(signature : Bytes,
+                   message : Bytes,
+                   PublicKey(publicBytes) as publicKey : PublicKey) : Bool =
+    Bytes.size(signature) == signatureSize
+        && rawVerifyDetached(signature, message, publicBytes) == 0
+
+foreign fn rawVerifyDetached(signature : Bytes, message : Bytes, publicBytes : Bytes) : Int =
+    "libsodium_crypto_sign:verify_detached/3"
+
+/// A message of no parts yet, to which `addPart` adds them.
+export fn startParts() : Parts =
+    Parts(rawInit())
+
+foreign fn rawInit() : State =
+    "libsodium_crypto_sign:init/0"
+
+/// The parts with one more part after them. The parts it took are left as
+/// they were, and still sign as they did.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.Signature.keyPair();
+///     let first = Libsodium.Signature.addPart(Libsodium.Signature.startParts(), <<1, 2>>);
+///     let before = Libsodium.Signature.signParts(first, secretKey);
+///     let longer = Libsodium.Signature.addPart(first, <<3>>);
+///     #(Libsodium.Signature.signParts(first, secretKey) == before,
+///       Libsodium.Signature.signParts(longer, secretKey) == before)
+/// }
+/// // => #(true, false)
+/// ```
+export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
+    Parts(rawUpdate(state, part))
+
+foreign fn rawUpdate(state : State, part : Bytes) : State =
+    "libsodium_crypto_sign:update/2"
+
+/// The signature under the secret key of the whole message that the parts
+/// make, `signatureSize` bytes. Where the message is split into parts does
+/// not change it. It signs under Ed25519ph, so `verifiesParts` verifies it,
+/// and neither `verifies` nor `open` does.
+export fn signParts(Parts(state) as parts : Parts,
+                    SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
+    match Foreign.toBytes(rawFinalCreate(state, secretBytes)) {
+        Some(signature) -> signature
+      | None -> fault(refusedCause)
+    }
+
+foreign fn rawFinalCreate(state : State, secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_sign:final_create/2"
+
+/// Whether the signature verifies, under the public key, the whole message
+/// that the parts make, as `signParts` signs it. A signature that is not
+/// `signatureSize` bytes answers `false`.
+export fn verifiesParts(signature : Bytes,
+                        Parts(state) as parts : Parts,
+                        PublicKey(publicBytes) as publicKey : PublicKey) : Bool =
+    Bytes.size(signature) == signatureSize && rawFinalVerify(state, signature, publicBytes) == 0
+
+foreign fn rawFinalVerify(state : State, signature : Bytes, publicBytes : Bytes) : Int =
+    "libsodium_crypto_sign:final_verify/3"
+
+/// The public key that bytes hold. Bytes that are not `publicKeySize` long,
+/// that are no Ed25519 point of the main subgroup, or that are a point of
+/// small order answer `None`. No key pair has such a public key.
+///
+/// ### Examples
+///
+/// The all-zero key is of small order:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, _) = Libsodium.Signature.keyPair();
+///     let bytes = Libsodium.Signature.publicKeyToBytes(publicKey);
+///     #(Libsodium.Signature.publicKeyFromBytes(bytes) == Some(publicKey),
+///       Libsodium.Signature.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)))
+/// }
+/// // => #(true, None)
+/// ```
+export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
+    if Bytes.size(bytes) == publicKeySize && rawIsValidPoint(bytes) == 1 then
+        Some(PublicKey(bytes))
+    else
+        None
+
+foreign fn rawIsValidPoint(bytes : Bytes) : Int =
+    "libsodium_crypto_core_ed25519:is_valid_point/1"
+
+/// The bytes of a public key, as libsodium writes them.
+export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
+    bytes
+
+/// The secret key that bytes hold. Bytes that are not `secretKeySize` long
+/// answer `None`. So do bytes whose second half is not the public key of
+/// their first, the seed, since such a key signs what no public key verifies.
+///
+/// ### Examples
+///
+/// A seed beside another key pair's public key:
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.Signature.keyPair();
+///     let #(otherPublic, _) = Libsodium.Signature.keyPair();
+///     let bytes = Libsodium.Signature.secretKeyToBytes(secretKey);
+///     let seed = Libsodium.Signature.seed(secretKey);
+///     let otherBytes = Libsodium.Signature.publicKeyToBytes(otherPublic);
+///     #(Option.map(Libsodium.Signature.secretKeyFromBytes(bytes),
+///                  Libsodium.Signature.secretKeyToBytes)
+///           == Some(bytes),
+///       Libsodium.Signature.secretKeyFromBytes(<<seed:bytes, otherBytes:bytes>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn secretKeyFromBytes(bytes : Bytes) : Option(SecretKey) =
+    if Bytes.size(bytes) == secretKeySize then {
+        let #(publicBytes, _) = rawSeedKeyPair(Bytes.slice(bytes, 0, seedSize));
+        if Bytes.slice(bytes, seedSize, secretKeySize) == publicBytes then
+            Some(SecretKey(bytes))
+        else
+            None
+    } else
+        None
+
+/// The bytes of a secret key, as libsodium writes them: the seed followed by
+/// the public key.
+export fn secretKeyToBytes(SecretKey(bytes) as secretKey : SecretKey) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes with their first octet changed, as a forger changes them.
+fn forged(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first, rest:bytes>> -> {
+            let changed = if first == 255 then 0 else first + 1;
+            <<changed, rest:bytes>>
+        }
+      | _ ->
+            <<1>>
+    }
+
+// The parts of a list of parts, given in order.
+fn partsOf(list : List(Bytes)) : Parts =
+    List.foldLeft(list, startParts(), addPart)
+
+// design §10: a signed message opens under the signer's public key, the empty
+// message too, and is the detached signature followed by the message; one
+// message and one key give one signature at two calls.
+let signOpens =
+    Test.Case(name = "sign and open round-trip, and sign is the signature and the message",
+              run = fn() = {
+                  let #(signerPublic, signerSecret) = keyPair();
+                  let message = String.toUtf8("a message from the signer");
+                  let signedMessage = sign(message, signerSecret);
+                  let signature = signDetached(message, signerSecret);
+                  Test.equal(#(open(signedMessage, signerPublic),
+                               open(sign(<<>>, signerSecret), signerPublic),
+                               signedMessage == <<signature:bytes, message:bytes>>,
+                               sign(message, signerSecret) == signedMessage,
+                               signDetached(message, signerSecret) == signature,
+                               Bytes.size(signature)),
+                             #(Some(message), Some(<<>>), true, true, true, signatureSize))
+              })
+
+// design §10: a detached signature verifies its message under the signer's
+// public key, the empty message too.
+let detachedVerifies =
+    Test.Case(name = "signDetached and verifies round-trip, the empty message too", run = fn() = {
+        let #(signerPublic, signerSecret) = keyPair();
+        let message = <<1, 2, 3>>;
+        Test.equal(#(verifies(signDetached(message, signerSecret), message, signerPublic),
+                     verifies(signDetached(<<>>, signerSecret), <<>>, signerPublic)),
+                   #(true, true))
+    })
+
+// design §10: a signed message that does not verify answers None, whatever
+// its length: forged, lengthened, under another key, of 63 bytes and empty.
+let openRefuses =
+    Test.Case(name = "open answers None for a signed message that does not verify", run = fn() = {
+        let #(signerPublic, signerSecret) = keyPair();
+        let #(otherPublic, _) = keyPair();
+        let signedMessage = sign(<<1, 2, 3>>, signerSecret);
+        Test.equal([open(forged(signedMessage), signerPublic),
+                    open(<<signedMessage:bytes, 0>>, signerPublic),
+                    open(signedMessage, otherPublic),
+                    open(Bytes.slice(signedMessage, 0, signatureSize - 1), signerPublic),
+                    open(<<>>, signerPublic)],
+                   [None, None, None, None, None])
+    })
+
+// design §10: verifies answers false for a forged message or signature,
+// another key, and a signature that is not signatureSize bytes, 63, 65 and 0,
+// which the shim answers before the binding.
+let verifiesRefuses =
+    Test.Case(name = "verifies answers false for what does not verify", run = fn() = {
+        let #(signerPublic, signerSecret) = keyPair();
+        let #(otherPublic, _) = keyPair();
+        let message = <<1, 2, 3>>;
+        let signature = signDetached(message, signerSecret);
+        Test.equal([verifies(signature, forged(message), signerPublic),
+                    verifies(forged(signature), message, signerPublic),
+                    verifies(signature, message, otherPublic),
+                    verifies(Bytes.slice(signature, 0, signatureSize - 1), message, signerPublic),
+                    verifies(<<signature:bytes, 0>>, message, signerPublic),
+                    verifies(<<>>, message, signerPublic)],
+                   [false, false, false, false, false, false])
+    })
+
+// design §10: a seed of seedSize bytes gives one key pair, the binding's, and
+// any other seed none; seed and publicKey answer the seed and the public key
+// that the pair's secret key holds.
+let seedDetermines =
+    Test.Case(name = "keyPairFromSeed is deterministic, and seed and publicKey give the pair's back",
+              run = fn() = {
+                  let chosen = Bytes.repeat(<<42>>, seedSize);
+                  let #(bindingPublic, bindingSecret) = rawSeedKeyPair(chosen);
+                  let pairBytes =
+                      fn(pair) =
+                          Option.map(pair,
+                                     fn(#(pairPublic, pairSecret)) =
+                                         #(publicKeyToBytes(pairPublic),
+                                           secretKeyToBytes(pairSecret)));
+                  let given =
+                      Option.map(keyPairFromSeed(chosen),
+                                 fn(#(pairPublic, pairSecret)) =
+                                     #(seed(pairSecret), publicKey(pairSecret) == pairPublic));
+                  Test.equal(#(pairBytes(keyPairFromSeed(chosen)),
+                               pairBytes(keyPairFromSeed(chosen)),
+                               pairBytes(keyPairFromSeed(Bytes.repeat(<<42>>, seedSize - 1))),
+                               pairBytes(keyPairFromSeed(Bytes.repeat(<<42>>, seedSize + 1))),
+                               given),
+                             #(Some(#(bindingPublic, bindingSecret)),
+                               Some(#(bindingPublic, bindingSecret)),
+                               None,
+                               None,
+                               Some(#(chosen, true))))
+              })
+
+// design §10: the public key of a key pair's secret key is the pair's public
+// key, and two key pairs drawn at random differ.
+let publicKeyOfSecret =
+    Test.Case(name = "publicKey answers the pair's public key, and key pairs differ", run = fn() = {
+        let #(pairPublic, pairSecret) = keyPair();
+        let #(otherPublic, otherSecret) = keyPair();
+        Test.equal(#(publicKey(pairSecret) == pairPublic,
+                     pairPublic == otherPublic,
+                     secretKeyToBytes(pairSecret) == secretKeyToBytes(otherSecret)),
+                   #(true, false, false))
+    })
+
+// design §10: a message signed in parts verifies in parts, split anywhere,
+// the message of no parts too, and not as one part, detached or combined; a
+// detached signature does not verify in parts.
+let partsVerify =
+    Test.Case(name = "signParts and verifiesParts round-trip, and a single part does not",
+              run = fn() = {
+                  let #(signerPublic, signerSecret) = keyPair();
+                  let parts = partsOf([<<1, 2>>, <<3>>, <<>>, <<4, 5, 6>>]);
+                  let whole = <<1, 2, 3, 4, 5, 6>>;
+                  let signature = signParts(parts, signerSecret);
+                  Test.equal(#(Bytes.size(signature),
+                               verifiesParts(signature, parts, signerPublic),
+                               verifiesParts(signature,
+                                             partsOf([<<1>>, <<2, 3, 4, 5>>, <<6>>]),
+                                             signerPublic),
+                               verifiesParts(signature, partsOf([whole]), signerPublic),
+                               verifiesParts(signParts(startParts(), signerSecret),
+                                             startParts(),
+                                             signerPublic),
+                               verifies(signature, whole, signerPublic),
+                               open(<<signature:bytes, whole:bytes>>, signerPublic),
+                               verifiesParts(signDetached(whole, signerSecret),
+                                             parts,
+                                             signerPublic)),
+                             #(signatureSize, true, true, true, true, false, None, false))
+              })
+
+// design §10: verifiesParts answers false for a forged part, a missing part,
+// a forged signature, another key, and a signature that is not signatureSize
+// bytes, 63, 65 and 0, which the shim answers before the binding.
+let partsRefuse =
+    Test.Case(name = "verifiesParts answers false for what does not verify", run = fn() = {
+        let #(signerPublic, signerSecret) = keyPair();
+        let #(otherPublic, _) = keyPair();
+        let parts = partsOf([<<1, 2>>, <<3>>]);
+        let signature = signParts(parts, signerSecret);
+        Test.equal([verifiesParts(signature, partsOf([<<1, 2>>, <<4>>]), signerPublic),
+                    verifiesParts(signature, partsOf([<<1, 2>>]), signerPublic),
+                    verifiesParts(forged(signature), parts, signerPublic),
+                    verifiesParts(signature, parts, otherPublic),
+                    verifiesParts(Bytes.slice(signature, 0, signatureSize - 1),
+                                  parts,
+                                  signerPublic),
+                    verifiesParts(<<signature:bytes, 0>>, parts, signerPublic),
+                    verifiesParts(<<>>, parts, signerPublic)],
+                   [false, false, false, false, false, false, false])
+    })
+
+// design §10: addPart leaves the parts it took as they were, so an earlier
+// Parts signs as it did and as the same parts made afresh do, and each Parts
+// made from it signs its own message.
+let partsPersist = Test.Case(name = "an earlier Parts signs as it did after addPart", run = fn() = {
+    let #(signerPublic, signerSecret) = keyPair();
+    let first = partsOf([<<1, 2>>]);
+    let before = signParts(first, signerSecret);
+    let longer = addPart(first, <<3>>);
+    let other = addPart(first, <<4>>);
+    Test.equal(#(signParts(first, signerSecret) == before,
+                 before == signParts(partsOf([<<1, 2>>]), signerSecret),
+                 verifiesParts(before, first, signerPublic),
+                 verifiesParts(signParts(longer, signerSecret), longer, signerPublic),
+                 verifiesParts(signParts(other, signerSecret), other, signerPublic),
+                 signParts(longer, signerSecret) == signParts(other, signerSecret)),
+               #(true, true, true, true, true, false))
+})
+
+// design §4, §10: publicKeyFromBytes refuses bytes of another length, the
+// all-zero key and the point 1, which are of small order, and a point of the
+// curve outside the main subgroup, and answers the key of a public key's own
+// bytes.
+let publicKeyConverts =
+    Test.Case(name = "publicKeyFromBytes refuses what is no key pair's public key, and round-trips",
+              run = fn() = {
+                  let #(pairPublic, _) = keyPair();
+                  let bytes = publicKeyToBytes(pairPublic);
+                  let zeros = Bytes.repeat(<<0>>, publicKeySize - 1);
+                  // The all-zero key is a point of order 4, so a public key
+                  // plus it is a point outside the main subgroup.
+                  let outside = rawAdd(bytes, <<0, zeros:bytes>>);
+                  Test.equal(#(publicKeyFromBytes(bytes),
+                               publicKeyFromBytes(<<0, zeros:bytes>>),
+                               publicKeyFromBytes(<<1, zeros:bytes>>),
+                               publicKeyFromBytes(outside),
+                               Bytes.size(outside),
+                               publicKeyFromBytes(Bytes.slice(bytes, 0, publicKeySize - 1)),
+                               publicKeyFromBytes(<<bytes:bytes, 0>>),
+                               Bytes.size(bytes)),
+                             #(Some(pairPublic),
+                               None,
+                               None,
+                               None,
+                               publicKeySize,
+                               None,
+                               None,
+                               publicKeySize))
+              })
+
+foreign fn rawAdd(point : Bytes, other : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:add/2"
+
+// design §4, §10: secretKeyFromBytes refuses bytes of another length and a
+// key whose second half is not the public key of its first, and answers the
+// key of a secret key's own bytes, which signs what its public key verifies.
+let secretKeyConverts =
+    Test.Case(name = "secretKeyFromBytes refuses a wrong length and halves apart, and round-trips",
+              run = fn() = {
+                  let #(pairPublic, pairSecret) = keyPair();
+                  let #(otherPublic, _) = keyPair();
+                  let bytes = secretKeyToBytes(pairSecret);
+                  let pairSeed = seed(pairSecret);
+                  let otherBytes = publicKeyToBytes(otherPublic);
+                  let converted = secretKeyFromBytes(bytes);
+                  Test.equal(#(Option.map(converted, secretKeyToBytes),
+                               Option.map(converted,
+                                          fn(secretKey) =
+                                              verifies(signDetached(<<1>>, secretKey),
+                                                       <<1>>,
+                                                       pairPublic)),
+                               Option.map(secretKeyFromBytes(<<pairSeed:bytes, otherBytes:bytes>>),
+                                          secretKeyToBytes),
+                               Option.map(secretKeyFromBytes(Bytes.repeat(<<0>>, secretKeySize)),
+                                          secretKeyToBytes),
+                               Option.map(secretKeyFromBytes(Bytes.slice(bytes,
+                                                                         0,
+                                                                         secretKeySize - 1)),
+                                          secretKeyToBytes),
+                               Option.map(secretKeyFromBytes(<<bytes:bytes, 0>>),
+                                          secretKeyToBytes)),
+                             #(Some(bytes), Some(true), None, None, None, None))
+              })
+
+// design §10: each size is the binding's own, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([publicKeySize, secretKeySize, signatureSize, seedSize],
+               [bindingPublicKeySize(),
+                bindingSecretKeySize(),
+                bindingSignatureSize(),
+                bindingSeedSize()])
+})
+
+foreign fn bindingPublicKeySize() : Int =
+    "libsodium_crypto_sign:publickeybytes/0"
+
+foreign fn bindingSecretKeySize() : Int =
+    "libsodium_crypto_sign:secretkeybytes/0"
+
+foreign fn bindingSignatureSize() : Int =
+    "libsodium_crypto_sign:bytes/0"
+
+foreign fn bindingSeedSize() : Int =
+    "libsodium_crypto_sign:seedbytes/0"
