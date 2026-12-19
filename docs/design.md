@@ -4,7 +4,7 @@ How the program is arranged, stated as rules: its processes and what each owns, 
 
 ## 1. What the library does
 
-Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. It holds no C of its own.
+Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page. It holds no C of its own.
 
 ## 2. The binding and its NIF
 
@@ -14,6 +14,31 @@ A program that calls the library runs with the binding's `ebin` on its load path
 
 `Libsodium.version()` answers the version of the libsodium that the binding compiles in, as libsodium's `sodium_version_string` writes it.
 
+## 4. Keys and nonces
+
+A section's keys and nonces are abstract types of the section's module, a type to a role. Only the module makes one: by its functions, and by a conversion from bytes, `publicKeyFromBytes` and its kin, that answers `None` for bytes of the wrong length or that the section's rule refuses. A conversion to bytes, `publicKeyToBytes` and its kin, answers the bytes libsodium writes. A public key's type derives equality, and no other key's type and no nonce's does. `Io.show` writes each as `<abstract>`. No key is wiped: its bytes stay in the node until the host collects them. A section's constants are sizes in bytes, named for what they measure, `nonceSize`.
+
+## 5. Box
+
+`Libsodium.Box` binds libsodium's public-key authenticated encryption, `crypto_box`, over X25519, XSalsa20 and Poly1305. Its types are `PublicKey`, `SecretKey`, `Nonce` and `SharedKey`. Its sizes are `publicKeySize`, 32, `secretKeySize`, 32, `nonceSize`, 24, `macSize`, 16, and `seedSize`, 32.
+
+`keyPair()` answers a key pair drawn at random. `keyPairFromSeed(seed)` answers the key pair of a seed of `seedSize` bytes, and `None` for any other seed. `publicKey(secretKey)` answers the public key of a secret key. `randomNonce()` answers a nonce drawn at random. A nonce seals at most one message between two key pairs, in either direction, which the module's page states and nothing checks.
+
+`seal(message, nonce, recipient, sender)` answers the message sealed from the sender's secret key to the recipient's public key, `macSize` bytes longer than the message. `open(ciphertext, nonce, sender, recipient)` answers the message, and `None` for a ciphertext that does not open under those keys and that nonce, whatever its length. `sealDetached` answers the ciphertext, as long as the message, and the MAC apart. `openDetached` takes them apart, and answers `None` for a MAC that is not `macSize` bytes too.
+
+`sharedKey(peer, secretKey)` answers the key that a public key and a secret key share, the same at both ends. `sealShared`, `openShared`, `sealSharedDetached` and `openSharedDetached` seal and open over it as the four above do over the two keys, and each opens what its counterpart over the two keys seals.
+
+`publicKeyFromBytes` answers `None` for a public key of low order, to which libsodium refuses to seal. `secretKeyFromBytes` and `nonceFromBytes` check the length alone. A shared key has no conversion. Box binds neither the NaCl interface nor the XChaCha20 box.
+
+## 6. Sealed box
+
+`Libsodium.SealedBox` binds libsodium's sealed boxes, over `Box`'s key types. `seal(message, recipient)` answers the message sealed to the recipient's public key, `overheadSize`, 48, bytes longer than the message, which names no sender. Each seal draws a key pair of its own, so two seals of one message differ. `open(ciphertext, publicKey, secretKey)` answers the message, and `None` for a ciphertext that does not open under that key pair, whatever its length.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
+
+- **seal, open**: what a box's module does to a message and to a ciphertext, in every section that seals.
+- **ciphertext**: what `seal` answers and `open` takes. Not `box`, which is a module.
+- **recipient, sender, peer**: the party whose key a parameter takes, by its role.
+- **size**: a constant's count of bytes, `nonceSize`. Not `bytes`, which is a conversion's result.

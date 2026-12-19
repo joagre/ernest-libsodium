@@ -1,0 +1,168 @@
+/// Sealed boxes, libsodium's `crypto_box_seal`: a message sealed to a
+/// recipient's public key alone, which names no sender.
+///
+/// Anyone who holds the recipient's public key can seal a message to it, and
+/// only the recipient's key pair opens it. The recipient learns nothing of who
+/// sealed it. Where the recipient must know the sender, use `Libsodium.Box`,
+/// whose key types a sealed box takes.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// A sealed box takes no nonce. Each seal draws a key pair of its own for the
+/// one message, and the ciphertext carries its public key.
+///
+/// **What does not open.** `open` answers `None` for a ciphertext that was
+/// forged, cut short or sealed to another public key, whatever its length.
+///
+/// **Keys.** The keys are `Libsodium.Box.PublicKey` and
+/// `Libsodium.Box.SecretKey`, whose rules hold here: a `PublicKey` has
+/// equality and a `SecretKey` none, and `Io.show` writes each as `<abstract>`.
+/// No key is wiped.
+///
+/// ## Examples
+///
+/// A message sealed to Bob, which Bob opens:
+///
+/// ```ernest
+/// {
+///     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
+///     let ciphertext = Libsodium.SealedBox.seal(String.toUtf8("hello"), bobPublic);
+///     Option.andThen(Libsodium.SealedBox.open(ciphertext, bobPublic, bobSecret), String.fromUtf8)
+/// }
+/// // => Some("hello")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Box` to seal from a sender's key pair.
+///
+/// since 0.1.0
+
+/// The size in bytes by which a sealed ciphertext is longer than its message,
+/// 48.
+export let overheadSize : Int = 48
+
+/// The message sealed to the recipient's public key, `overheadSize` bytes
+/// longer than the message. Each call seals under a key pair drawn for it, so
+/// two seals of one message differ.
+export fn seal(message : Bytes, recipient : Box.PublicKey) : Bytes =
+    match Foreign.toBytes(rawSeal(message, Box.publicKeyToBytes(recipient))) {
+        Some(ciphertext) -> ciphertext
+      | None -> fault("libsodium refused a public key of low order, and no Box.PublicKey is one")
+    }
+
+foreign fn rawSeal(message : Bytes, recipientBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_box:seal/2"
+
+/// The message a sealed ciphertext holds, opened with the recipient's key
+/// pair. A ciphertext that does not open under that key pair answers `None`,
+/// whatever its length.
+///
+/// ### Examples
+///
+/// A ciphertext opened with another key pair:
+///
+/// ```ernest
+/// {
+///     let #(bobPublic, _) = Libsodium.Box.keyPair();
+///     let #(evePublic, eveSecret) = Libsodium.Box.keyPair();
+///     let ciphertext = Libsodium.SealedBox.seal(<<1, 2, 3>>, bobPublic);
+///     Libsodium.SealedBox.open(ciphertext, evePublic, eveSecret)
+/// }
+/// // => None
+/// ```
+export fn open(ciphertext : Bytes,
+               publicKey : Box.PublicKey,
+               secretKey : Box.SecretKey) : Option(Bytes) =
+    if Bytes.size(ciphertext) < overheadSize then
+        None
+    else
+        Foreign.toBytes(rawSealOpen(ciphertext,
+                                    Box.publicKeyToBytes(publicKey),
+                                    Box.secretKeyToBytes(secretKey)))
+
+foreign fn rawSealOpen(ciphertext : Bytes,
+                       publicBytes : Bytes,
+                       secretBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_box:seal_open/3"
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes with their first octet changed, as a forger changes them.
+fn forged(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first, rest:bytes>> -> {
+            let changed = if first == 255 then 0 else first + 1;
+            <<changed, rest:bytes>>
+        }
+      | _ ->
+            <<1>>
+    }
+
+// design §6: a sealed message opens with the recipient's key pair, the empty
+// message too, and its ciphertext is overheadSize bytes longer than the
+// message.
+let sealOpens = Test.Case(name = "seal and open round-trip, the empty message too", run = fn() = {
+    let #(bobPublic, bobSecret) = Box.keyPair();
+    let message = String.toUtf8("a message for Bob");
+    let ciphertext = seal(message, bobPublic);
+    let empty = seal(<<>>, bobPublic);
+    Test.equal(#(open(ciphertext, bobPublic, bobSecret),
+                 open(empty, bobPublic, bobSecret),
+                 Bytes.size(ciphertext) - Bytes.size(message),
+                 Bytes.size(empty)),
+               #(Some(message), Some(<<>>), overheadSize, overheadSize))
+})
+
+// design §6: a ciphertext that does not open answers None, whatever its
+// length: under another key pair, forged, shorter than overheadSize, one
+// byte short of it, and empty.
+let openRefuses =
+    Test.Case(name = "open answers None for a ciphertext that does not open", run = fn() = {
+        let #(bobPublic, bobSecret) = Box.keyPair();
+        let #(evePublic, eveSecret) = Box.keyPair();
+        let ciphertext = seal(<<1, 2, 3>>, bobPublic);
+        Test.equal([open(ciphertext, evePublic, eveSecret),
+                    open(ciphertext, evePublic, bobSecret),
+                    open(forged(ciphertext), bobPublic, bobSecret),
+                    open(Bytes.slice(ciphertext, 0, overheadSize - 1), bobPublic, bobSecret),
+                    open(Bytes.slice(ciphertext, 0, overheadSize), bobPublic, bobSecret),
+                    open(<<>>, bobPublic, bobSecret)],
+                   [None, None, None, None, None, None])
+    })
+
+// design §6: a seal names no sender: each seals under a key pair drawn for
+// the one message, so two seals of one message differ.
+let sealsDiffer = Test.Case(name = "two seals of one message differ", run = fn() = {
+    let #(bobPublic, _) = Box.keyPair();
+    Test.equal(seal(<<1, 2, 3>>, bobPublic) == seal(<<1, 2, 3>>, bobPublic), false)
+})
+
+// design §4: outside Box, a public key has equality and Io.show writes a key
+// and a nonce as <abstract>. The test stands here, outside Box, since inside
+// Box a key is written as its constructor.
+let keysFromOutside =
+    Test.Case(name = "a public key has equality and Io.show writes a key as <abstract>",
+              run = fn() = {
+                  let #(bobPublic, bobSecret) = Box.keyPair();
+                  let #(evePublic, _) = Box.keyPair();
+                  Test.equal(#(Box.publicKey(bobSecret) == bobPublic,
+                               bobPublic == evePublic,
+                               Io.show(bobSecret),
+                               Io.show(bobPublic),
+                               Io.show(Box.randomNonce()),
+                               Io.show(Box.sharedKey(evePublic, bobSecret))),
+                             #(true, false, "<abstract>", "<abstract>", "<abstract>", "<abstract>"))
+              })
+
+// design §6: overheadSize is the binding's own, so a binding that moves it
+// fails here.
+let overheadIsTheBinding = Test.Case(name = "overheadSize equals the binding's", run = fn() = {
+    Test.equal(overheadSize, bindingOverheadSize())
+})
+
+foreign fn bindingOverheadSize() : Int =
+    "libsodium_crypto_box:sealbytes/0"

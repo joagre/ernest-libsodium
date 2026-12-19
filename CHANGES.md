@@ -5,3 +5,5 @@ Each release's note, newest first, from the first release on. Between releases t
 ## 0.1.0, unreleased
 
 - `Libsodium.version` answers the version of the libsodium that the binding compiles in, 1.0.22, over the Erlang binding `libsodium` 3.0.1, whose build needs a C compiler, make, autoconf, automake and libtool: §1, §2, §3, and README, *Building*.
+- `Libsodium.Box` seals a message from a sender's secret key to a recipient's public key and opens it, over libsodium's `crypto_box`, with key pairs, nonces, a shared key and the detached forms; what does not open answers `None`: §1, §4, §5.
+- `Libsodium.SealedBox` seals a message to a recipient's public key alone, naming no sender, and opens it with the recipient's key pair, over libsodium's sealed boxes: §4, §6.

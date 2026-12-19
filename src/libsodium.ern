@@ -1,8 +1,9 @@
 /// libsodium, the cryptography library, over its Erlang binding `libsodium`,
 /// which compiles libsodium into a NIF.
 ///
-/// So far the library answers libsodium's version, and binds nothing else of
-/// libsodium.
+/// The library answers libsodium's version, and binds two pages of libsodium's
+/// documentation, each a module of its own: public-key authenticated
+/// encryption as `Libsodium.Box`, and sealed boxes as `Libsodium.SealedBox`.
 ///
 /// A program that calls the library runs with the binding's `ebin` directory
 /// on its load path. The binding loads its NIF from the `priv` directory
@@ -30,6 +31,10 @@
 /// Libsodium.version()
 /// // => "1.0.22"
 /// ```
+///
+/// ## See also
+///
+/// `Libsodium.Box` and `Libsodium.SealedBox`.
 ///
 /// since 0.1.0
 
