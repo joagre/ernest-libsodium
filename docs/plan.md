@@ -19,11 +19,10 @@ Each item designs its section's functions from libsodium's documentation and the
 
 ## Milestone 5: hashing and key derivation
 
-1. **Generic hashing**: `libsodium_crypto_generichash` and `libsodium_crypto_generichash_blake2b`.
-2. **Key derivation**: `libsodium_crypto_kdf`, `libsodium_crypto_kdf_blake2b`, `libsodium_crypto_kdf_hkdf_sha256` and `libsodium_crypto_kdf_hkdf_sha512`.
-3. **Short-input hashing**: `libsodium_crypto_shorthash`, `libsodium_crypto_shorthash_siphash24` and `libsodium_crypto_shorthash_siphashx24`.
-4. **SHA-2 and SHA-3**: `libsodium_crypto_hash`, `libsodium_crypto_hash_sha256`, `libsodium_crypto_hash_sha512`, `libsodium_crypto_hash_sha3256` and `libsodium_crypto_hash_sha3512`.
-5. **Extendable output**: `libsodium_crypto_xof_shake128`, `libsodium_crypto_xof_shake256`, `libsodium_crypto_xof_turboshake128` and `libsodium_crypto_xof_turboshake256`.
+1. **Generic hashing**: `libsodium_crypto_generichash` as `Libsodium.GenericHash`, as [`proposals/generic_hash/`](proposals/generic_hash/README.md) decides.
+2. **Key derivation**: `libsodium_crypto_kdf` as `Libsodium.KeyDerivation`, and HKDF as `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512`, as [`proposals/key_derivation/`](proposals/key_derivation/README.md) decides.
+3. **Short-input hashing**: `libsodium_crypto_shorthash` and its 128-bit variant as `Libsodium.ShortHash`, as [`proposals/short_hash/`](proposals/short_hash/README.md) decides.
+4. **Extendable output**: the four `libsodium_crypto_xof_*`, a module each, from `Libsodium.TurboShake128` to `Libsodium.Shake256`, as [`proposals/xof/`](proposals/xof/README.md) decides.
 
 ## Milestone 6: the helpers
 
@@ -35,10 +34,11 @@ Each item designs its section's functions from libsodium's documentation and the
 1. **Point multiplication**: `libsodium_crypto_scalarmult`, `libsodium_crypto_scalarmult_curve25519`, `libsodium_crypto_scalarmult_ed25519` and `libsodium_crypto_scalarmult_ristretto255`.
 2. **Ristretto255 and Ed25519 arithmetic**: `libsodium_crypto_core_ristretto255` and `libsodium_crypto_core_ed25519`.
 3. **Scrypt**: `libsodium_crypto_pwhash_scryptsalsa208sha256` as `Libsodium.Scrypt`, the page libsodium's documentation places under *Advanced*.
-4. **ML-KEM768**: `libsodium_crypto_kem_mlkem768` as `Libsodium.MlKem768`, the page libsodium's documentation places under *Advanced*, as the log's *Signatures, key exchange and key encapsulation decided* moves it.
-5. **One-time authentication**: `libsodium_crypto_onetimeauth` and `libsodium_crypto_onetimeauth_poly1305`.
-6. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xsalsa20`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, original and IETF, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012`.
-7. **The core functions**: `libsodium_crypto_core_hsalsa20`, `libsodium_crypto_core_hchacha20`, `libsodium_crypto_core_salsa20`, `libsodium_crypto_core_salsa2012` and `libsodium_crypto_core_keccak1600`.
+4. **SHA-2 and SHA-3**: `libsodium_crypto_hash_sha256`, `libsodium_crypto_hash_sha512`, `libsodium_crypto_hash_sha3256` and `libsodium_crypto_hash_sha3512` as `Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and `Libsodium.Sha3512`, the pages libsodium's documentation places under *Advanced*, as the log's *Milestone 5 decided* moves them.
+5. **ML-KEM768**: `libsodium_crypto_kem_mlkem768` as `Libsodium.MlKem768`, the page libsodium's documentation places under *Advanced*, as the log's *Signatures, key exchange and key encapsulation decided* moves it.
+6. **One-time authentication**: `libsodium_crypto_onetimeauth` and `libsodium_crypto_onetimeauth_poly1305`.
+7. **Stream ciphers**: `libsodium_crypto_stream`, `libsodium_crypto_stream_xsalsa20`, `libsodium_crypto_stream_xchacha20`, `libsodium_crypto_stream_chacha20`, original and IETF, `libsodium_crypto_stream_salsa20` and `libsodium_crypto_stream_salsa2012`.
+8. **The core functions**: `libsodium_crypto_core_hsalsa20`, `libsodium_crypto_core_hchacha20`, `libsodium_crypto_core_salsa20`, `libsodium_crypto_core_salsa2012` and `libsodium_crypto_core_keccak1600`.
 
 ## Milestones
 

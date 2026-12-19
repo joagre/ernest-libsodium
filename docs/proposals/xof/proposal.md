@@ -1,6 +1,6 @@
 # Extendable output
 
-Status: drafted on 2026-12-19, for milestone 5's last item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-19, and its four decisions taken as recommended with the user the same day, for milestone 5's last item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a page binding several functions of one shape binds a module for each, a constant is a size, a message given a piece at a time is `Parts`, and a count below 0 is 0.
 

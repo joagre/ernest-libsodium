@@ -1,6 +1,6 @@
 # Key derivation
 
-Status: drafted on 2026-12-19, for milestone 5's second item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
+Status: drafted on 2026-12-19, and its five decisions taken as recommended with the user the same day, for milestone 5's second item. With its decisions taken, the modules enter `design.md` as one section, with their tests.
 
 What the earlier sections decided holds here unchanged: a page of libsodium's documentation is a module, a key is an abstract type of its module, a constant is a size, a page binding several functions of one shape binds a module for each, and a message given a piece at a time is `Parts`. `PasswordHash.deriveKey` names the operation.
 
