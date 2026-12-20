@@ -159,6 +159,18 @@ An address is a text that `Tcp.ipAddress` reads, an IPv4 address standing for it
 
 `startParts(salt)` answers material of no parts, `addPart(parts, part)` the material with one more part, and `extractParts` what `extract` answers for the whole. No function changes the parts it takes. `expand(key, context, size)` answers `size` bytes of output keying material for a context of any length, the same at every call and the start of every longer output, no bytes for a size below 1, and `None` for a size above `maximumSize`. `randomKey()` answers a key drawn at random, and `keyFromBytes` checks the length alone. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
 
+## 19. Short-input hashing
+
+`Libsodium.ShortHash` binds libsodium's short-input hashing, `crypto_shorthash`, over SipHash-2-4. Its type is `Key`. Its sizes are `keySize`, 16, `hashSize`, 8, and `wideHashSize`, 16.
+
+`hash(message, key)` answers the message's fingerprint of `hashSize` bytes under the key, the same at every call, and `wideHash(message, key)` its fingerprint of `wideHashSize` bytes under SipHash-2-4's 128-bit form, which does not begin with the other. A fingerprint picks a list in a hash table against crafted keys only while the key is secret, and resists no search for collisions, which the module's page states. `randomKey()` answers a key drawn at random, and `keyFromBytes` checks the length alone.
+
+## 20. Extendable output
+
+`Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128` and `Libsodium.Shake256` bind libsodium's extendable output functions, `crypto_xof`, a module for each. Each has the type `Parts`.
+
+`hash(message, size)` answers `size` bytes of the message's output, the same at every call, the first bytes of every longer output, and no bytes for a size below 1. `startParts()` answers a message of no parts, `startPartsInDomain(domain)` one under a domain separator from 1 to 127, and `None` for another, and `addPart(parts, part)` the message with one more part. No function changes the parts it takes. `hashParts(parts, size)` answers what `hash` answers for the whole, wherever it was split, and asked again with a larger size answers more. A message of no domain is a message of the standard domain, 31. `hash` and `hashParts` fault where the host refuses the memory for the size. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.

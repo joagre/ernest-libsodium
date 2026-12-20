@@ -1,0 +1,361 @@
+/// SHAKE256, FIPS 202, from libsodium's extendable output functions,
+/// `crypto_xof_shake256`.
+///
+/// An extendable output function answers as many bytes of a message's output
+/// as the program asks. Use it for a hash of any length, such as one a
+/// protocol fixes, for a key from a message, or for a stream of bytes that one
+/// message makes again at every call.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Which of the four.** libsodium binds TurboSHAKE128 and TurboSHAKE256, of
+/// RFC 9861, and SHAKE128 and SHAKE256, of FIPS 202. TurboSHAKE runs about
+/// twice as fast as SHAKE, and libsodium recommends TurboSHAKE128 for most
+/// programs. Use SHAKE where a protocol or a standard names it. The number is
+/// the security level in bits: 128 serves nearly every program, and 256 a
+/// program that asks for more.
+///
+/// **A shorter output begins a longer one.** One message's output of 32 bytes
+/// is the first 32 bytes of its output of 64. So two uses of one message are
+/// related whatever sizes they ask, and a program that needs them unrelated
+/// gives each use its own domain.
+///
+/// **Domains.** A domain separator is a number from 1 to 127 that keeps one
+/// use of the function apart from another. One message gives unrelated
+/// outputs under two domains. `startPartsInDomain` starts a message under a
+/// domain, and `hash` and `startParts` use the standard domain, 31.
+///
+/// **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
+/// message given a part at a time, such as a file read in chunks. Where the
+/// message is split does not change its output, which is the one `hash` gives
+/// the whole. `hashParts` leaves the parts as they were, so asking again for
+/// a larger size answers more of the same output.
+///
+/// **No password hash.** The function is fast, so a guesser tries many
+/// passwords against its output. Hash a password with
+/// `Libsodium.PasswordHash`.
+///
+/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+/// the binding's NIF, so it is bound to its node, as every foreign value is
+/// (report §3.11). The compiler refuses each operation that would carry one
+/// to another node. A `Parts` has no equality, and `Io.show` writes it as
+/// `<abstract>`.
+///
+/// ## Examples
+///
+/// The output of 32 bytes of the message `abc`, in hexadecimal:
+///
+/// ```ernest
+/// Bytes.toHex(Libsodium.Shake256.hash(String.toUtf8("abc"), 32))
+/// // => "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739"
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.TurboShake128`, `Libsodium.TurboShake256` and `Libsodium.Shake128`,
+/// the other extendable output functions, and `Libsodium.GenericHash` for a
+/// hash of 16 to 64 bytes, with or without a key.
+///
+/// since 0.1.0
+
+/// A message given a part at a time, under a domain, whose output
+/// `hashParts` answers. It is bound to its node, and has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Shake256.startParts())
+/// // => "<abstract>"
+/// ```
+export abstract type Parts = Parts(State)
+
+// The state of a message given in parts, a resource of the binding's NIF,
+// which no operation changes: each answers a new one.
+foreign type State
+
+/// The first `size` bytes of the message's output, the same at every call.
+/// A shorter size answers the start of a longer one, and a size below 1
+/// answers no bytes.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory for `size` bytes, with the cause
+/// the binding raises. For a size below 18446744073709551616, 2^64, the cause
+/// begins `foreign function
+/// libsodium_crypto_xof_shake256:crypto_xof_shake256/2 raised
+/// error:` and holds `Can't allocate memory`. For a size of 2^64 or more,
+/// which no host holds, the cause is `foreign function
+/// libsodium_crypto_xof_shake256:crypto_xof_shake256/2 raised
+/// error:badarg`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let message = String.toUtf8("abc");
+///     #(Bytes.slice(Libsodium.Shake256.hash(message, 64), 0, 32)
+///           == Libsodium.Shake256.hash(message, 32),
+///       Libsodium.Shake256.hash(message, -1))
+/// }
+/// // => #(true, <<>>)
+/// ```
+export fn hash(message : Bytes, size : Int) : Bytes =
+    rawHash(Int.max(size, 0), message)
+
+// libsodium's single call answers 0 for every size the binding allocates, so
+// the binding never answers -1.
+foreign fn rawHash(size : Int, message : Bytes) : Bytes =
+    "libsodium_crypto_xof_shake256:crypto_xof_shake256/2"
+
+/// A message of no parts yet, under the standard domain, to which `addPart`
+/// adds them.
+///
+/// ### Examples
+///
+/// A file's contents read in two chunks, whose output is the whole's:
+///
+/// ```ernest
+/// {
+///     let chunks = [String.toUtf8("ab"), String.toUtf8("c")];
+///     let parts =
+///         List.foldLeft(chunks, Libsodium.Shake256.startParts(), Libsodium.Shake256.addPart);
+///     Libsodium.Shake256.hashParts(parts, 32) == Libsodium.Shake256.hash(String.toUtf8("abc"), 32)
+/// }
+/// // => true
+/// ```
+export fn startParts() : Parts =
+    Parts(rawInit())
+
+// libsodium answers 0 at every start, so the binding never answers -1.
+foreign fn rawInit() : State =
+    "libsodium_crypto_xof_shake256:init/0"
+
+/// A message of no parts yet, under a domain separator from 1 to 127, to
+/// which `addPart` adds them. A domain outside 1 to 127 answers `None`.
+///
+/// ### Examples
+///
+/// One message under the domain 1, whose output is not the standard
+/// domain's, and a domain too large:
+///
+/// ```ernest
+/// {
+///     let message = String.toUtf8("abc");
+///     let parts =
+///         Option.map(Libsodium.Shake256.startPartsInDomain(1),
+///                    fn(parts) = Libsodium.Shake256.addPart(parts, message));
+///     #(Option.map(parts, fn(parts) = Libsodium.Shake256.hashParts(parts, 32))
+///           == Some(Libsodium.Shake256.hash(message, 32)),
+///       Libsodium.Shake256.startPartsInDomain(128))
+/// }
+/// // => #(false, None)
+/// ```
+export fn startPartsInDomain(domain : Int) : Option(Parts) =
+    if domain >= 1 && domain <= 127 then Some(Parts(rawInitWithDomain(domain))) else None
+
+// libsodium answers 0 at every start, so the binding never answers -1. The
+// binding takes 0 to 255, where libsodium's page takes 1 to 127.
+foreign fn rawInitWithDomain(domain : Int) : State =
+    "libsodium_crypto_xof_shake256:init_with_domain/1"
+
+/// The parts with one more part after them. The parts it took are left as
+/// they were, and still answer as they did.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let first = Libsodium.Shake256.addPart(Libsodium.Shake256.startParts(), <<1, 2>>);
+///     let before = Libsodium.Shake256.hashParts(first, 32);
+///     let longer = Libsodium.Shake256.addPart(first, <<3>>);
+///     #(Libsodium.Shake256.hashParts(first, 32) == before,
+///       Libsodium.Shake256.hashParts(longer, 32) == Libsodium.Shake256.hash(<<1, 2, 3>>, 32))
+/// }
+/// // => #(true, true)
+/// ```
+export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
+    Parts(rawUpdate(state, part))
+
+// libsodium refuses a part only after output, and the binding answers output
+// from a copy of the state, so no state of a Parts has given output and the
+// binding never answers -1.
+foreign fn rawUpdate(state : State, part : Bytes) : State =
+    "libsodium_crypto_xof_shake256:update/2"
+
+/// The first `size` bytes of the output of the whole message that the parts
+/// make, under their domain. Where the message is split into parts does not
+/// change it, and `hash` gives the whole message the same output under the
+/// standard domain. The parts are left as they were, so asking again with a
+/// larger size answers more, and a size below 1 answers no bytes.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory for `size` bytes, with the cause
+/// the binding raises. For a size below 18446744073709551616, 2^64, the cause
+/// begins `foreign function libsodium_crypto_xof_shake256:squeeze/2
+/// raised error:` and holds `Can't allocate memory`. For a size of 2^64 or
+/// more, which no host holds, the cause is `foreign function
+/// libsodium_crypto_xof_shake256:squeeze/2 raised error:badarg`.
+///
+/// ### Examples
+///
+/// The output asked for 16 bytes, and then for 32:
+///
+/// ```ernest
+/// {
+///     let parts = Libsodium.Shake256.addPart(Libsodium.Shake256.startParts(), <<1, 2, 3>>);
+///     let short = Libsodium.Shake256.hashParts(parts, 16);
+///     let long = Libsodium.Shake256.hashParts(parts, 32);
+///     #(Bytes.size(long), Bytes.slice(long, 0, 16) == short)
+/// }
+/// // => #(32, true)
+/// ```
+export fn hashParts(Parts(state) as parts : Parts, size : Int) : Bytes = {
+    let #(_, output) = rawSqueeze(state, Int.max(size, 0));
+    output
+}
+
+// The binding squeezes a copy of the state and answers it beside the output,
+// leaving the state it took as it was; libsodium answers 0 at every squeeze,
+// so the binding never answers -1.
+foreign fn rawSqueeze(state : State, size : Int) : #(State, Bytes) =
+    "libsodium_crypto_xof_shake256:squeeze/2"
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes that hexadecimal text spells, for the published vectors.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// The parts of a list of parts, given in order under the standard domain.
+fn partsOf(list : List(Bytes)) : Parts =
+    List.foldLeft(list, startParts(), addPart)
+
+// libsodium's own vectors: a message, the size asked and the output, in
+// hexadecimal. The last message is a block of the function's rate, 136 bytes
+// of zeros.
+let vectors : List(#(Bytes, Int, String)) = {
+    let fox = String.toUtf8("The quick brown fox jumps over the lazy dog");
+    [#(<<>>, 32, "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f"),
+     #(<<>>,
+       64,
+       "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f"
+           <> "d75dc4ddd8c0f200cb05019d67b592f6fc821c49479ab48640292eacb3b7c4be"),
+     #(String.toUtf8("abc"),
+       32,
+       "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739"),
+     #(fox, 32, "2f671343d9b2e1604dc9dcf0753e5fe15c7c64a0d283cbbf722d411a0e36f6ca"),
+     #(fox,
+       64,
+       "2f671343d9b2e1604dc9dcf0753e5fe15c7c64a0d283cbbf722d411a0e36f6ca"
+           <> "1d01d1369a23539cd80f7c054b6e5daf9c962cad5b8ed5bd11998b40d5734442"),
+     #(Bytes.repeat(<<0>>, 136),
+       32,
+       "ea947b835fec1f9b0a7eabba901deb7881fd9999a1cbd5ccbb5a9afab7f6fe70")]
+}
+
+// design §20: libsodium's own vectors, by hash and by hashParts in one part.
+let publishedVectors = Test.Case(name = "SHAKE256's published vectors", run = fn() = {
+    let expected = List.map(vectors, fn(#(_, _, hex)) = bytesOf(hex));
+    Test.equal(#(List.map(vectors, fn(#(message, size, _)) = hash(message, size)),
+                 List.map(vectors, fn(#(message, size, _)) = hashParts(partsOf([message]), size))),
+               #(expected, expected))
+})
+
+// design §20: one message's output is the same at every call, and a shorter
+// output is the start of a longer one, past the binding's threshold for a
+// dirty scheduler too.
+let outputsExtend =
+    Test.Case(name = "hash is the same at every call, and a shorter output begins a longer one",
+              run = fn() = {
+                  let message = String.toUtf8("a message");
+                  let long = hash(message, 64);
+                  let longest = hash(message, 65_537);
+                  Test.equal(#(hash(message, 64) == long,
+                               Bytes.slice(long, 0, 32) == hash(message, 32),
+                               Bytes.slice(longest, 0, 64) == long,
+                               Bytes.size(longest)),
+                             #(true, true, true, 65_537))
+              })
+
+// design §20: an output in parts, split two ways and with an empty part,
+// equals the output of the whole, and no parts answer the empty message's.
+let partsHash =
+    Test.Case(name = "hashParts equals hash, wherever the message is split", run = fn() = {
+        let whole = <<1, 2, 3, 4, 5, 6>>;
+        Test.equal(#(hashParts(partsOf([<<1, 2>>, <<3>>, <<>>, <<4, 5, 6>>]), 48)
+                         == hash(whole, 48),
+                     hashParts(partsOf([<<1>>, <<2, 3, 4, 5>>, <<6>>]), 48) == hash(whole, 48),
+                     hashParts(startParts(), 48) == hash(<<>>, 48)),
+                   #(true, true, true))
+    })
+
+// design §20: hashParts leaves the parts as they were, so asked twice it
+// answers the same, asked again larger it answers more of the same output,
+// and parts it has answered still take a part; addPart leaves an earlier
+// Parts as it was.
+let partsPersist =
+    Test.Case(name = "hashParts and addPart leave the parts they take as they were", run = fn() = {
+        let first = partsOf([<<1, 2>>]);
+        let before = hashParts(first, 32);
+        let longer = addPart(first, <<3>>);
+        let other = addPart(first, <<4>>);
+        Test.equal(#(hashParts(first, 32) == before,
+                     Bytes.slice(hashParts(first, 80), 0, 32) == before,
+                     before == hash(<<1, 2>>, 32),
+                     hashParts(longer, 32) == hash(<<1, 2, 3>>, 32),
+                     hashParts(other, 32) == hash(<<1, 2, 4>>, 32)),
+                   #(true, true, true, true, true))
+    })
+
+// design §20: a size of 0 or below 0 answers no bytes, in hash and in
+// hashParts.
+let sizesBelowOne = Test.Case(name = "a size below 1 answers no bytes", run = fn() = {
+    let parts = partsOf([<<1, 2, 3>>]);
+    Test.equal([hash(<<1, 2, 3>>, 0),
+                hash(<<1, 2, 3>>, -1),
+                hashParts(parts, 0),
+                hashParts(parts, -1)],
+               [<<>>, <<>>, <<>>, <<>>])
+})
+
+// design §20: startPartsInDomain answers None for 0, 128, -1 and 255, before
+// the binding, which takes 0 to 255; under 1 and 127 a message's output is
+// neither the standard domain's nor the other's.
+let domainsBounded =
+    Test.Case(name = "a domain outside 1 to 127 answers None, and a domain changes the output",
+              run = fn() = {
+                  let message = <<1, 2, 3>>;
+                  let output =
+                      fn(domain : Int) =
+                          Option.map(startPartsInDomain(domain),
+                                     fn(parts) = hashParts(addPart(parts, message), 32));
+                  let standard = Some(hash(message, 32));
+                  Test.equal(#(List.map([0, 128, -1, 255], output),
+                               Option.map(output(1), Bytes.size),
+                               output(1) == standard,
+                               output(127) == standard,
+                               output(1) == output(127)),
+                             #([None, None, None, None], Some(32), false, false, false))
+              })
+
+// design §20: a message of no domain is one of the standard domain, the
+// binding's own, which is 31.
+let standardDomain =
+    Test.Case(name = "startPartsInDomain of the standard domain answers what startParts does",
+              run = fn() = {
+                  let message = <<1, 2, 3>>;
+                  Test.equal(#(Option.map(startPartsInDomain(bindingDomainStandard()),
+                                          fn(parts) = hashParts(addPart(parts, message), 32)),
+                               bindingDomainStandard()),
+                             #(Some(hash(message, 32)), 31))
+              })
+
+foreign fn bindingDomainStandard() : Int =
+    "libsodium_crypto_xof_shake256:domain_standard/0"

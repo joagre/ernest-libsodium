@@ -27,7 +27,11 @@
 /// - generic hashing, `Libsodium.GenericHash`;
 /// - key derivation, `Libsodium.KeyDerivation`;
 /// - HKDF, a module for each hash function: `Libsodium.HkdfSha256` and
-///   `Libsodium.HkdfSha512`.
+///   `Libsodium.HkdfSha512`;
+/// - short-input hashing, `Libsodium.ShortHash`;
+/// - extendable output functions, a module for each function:
+///   `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128`
+///   and `Libsodium.Shake256`.
 ///
 /// The page that converts Ed25519 keys to X25519 keys is bound in
 /// `Libsodium.Box`, the module of the keys it makes.
@@ -71,8 +75,9 @@
 /// `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
 /// `Libsodium.IpCrypt.ExtendedNonDeterministic`,
 /// `Libsodium.IpCrypt.PrefixPreserving`, `Libsodium.GenericHash`,
-/// `Libsodium.KeyDerivation`, `Libsodium.HkdfSha256` and
-/// `Libsodium.HkdfSha512`.
+/// `Libsodium.KeyDerivation`, `Libsodium.HkdfSha256`,
+/// `Libsodium.HkdfSha512`, `Libsodium.ShortHash`, `Libsodium.TurboShake128`,
+/// `Libsodium.TurboShake256`, `Libsodium.Shake128` and `Libsodium.Shake256`.
 ///
 /// since 0.1.0
 

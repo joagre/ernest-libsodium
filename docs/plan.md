@@ -6,14 +6,9 @@ Read *Where we are* first, then the milestones to come, in order; the table of m
 
 ## Where we are
 
-Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` builds the binding at `erl/libsodium`, pinned at its tag 3.0.1, and `Libsodium.version()` answers libsodium's version through it. The library runs libsodium in the node, through the binding's NIF. Milestone 2 is built: box, sealed box, secret box, password hashing and random data, as `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`, `Libsodium.PasswordHash` and `Libsodium.RandomBytes`. Milestone 3 is built: signatures, key exchange and key encapsulation, as `Libsodium.Signature`, `Libsodium.KeyExchange` and `Libsodium.KeyEncapsulation`. Milestone 4 is built: encrypted streams, AEAD, authentication and IP address encryption. Milestone 5's generic hashing and key derivation are built, and its short-input hashing comes next, and the milestones after it bind libsodium a section at a time, each section from the binding's modules that its item names.
+Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` builds the binding at `erl/libsodium`, pinned at its tag 3.0.1, and `Libsodium.version()` answers libsodium's version through it. The library runs libsodium in the node, through the binding's NIF. Milestone 2 is built: box, sealed box, secret box, password hashing and random data, as `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`, `Libsodium.PasswordHash` and `Libsodium.RandomBytes`. Milestone 3 is built: signatures, key exchange and key encapsulation, as `Libsodium.Signature`, `Libsodium.KeyExchange` and `Libsodium.KeyEncapsulation`. Milestone 4 is built: encrypted streams, AEAD, authentication and IP address encryption. Milestone 5 is built: generic hashing, key derivation, short-input hashing and extendable output. Milestone 6's helpers come next, and the milestones after it bind libsodium a section at a time, each section from the binding's modules that its item names.
 
 Each item designs its section's functions from libsodium's documentation and the binding's modules, and builds them with their tests and pages. A function the binding has and libsodium's documentation does not, such as NaCl's zero-padded `crypto_box`, is left, as [`proposals/libsodium/`](proposals/libsodium/README.md) scopes the package. Each section's keys, nonces and salts are abstract types of its module, a type to a role, as the log's *The type of a key* decides and design §4 holds.
-
-## Milestone 5: hashing and key derivation
-
-1. **Short-input hashing**: `libsodium_crypto_shorthash` and its 128-bit variant as `Libsodium.ShortHash`, as [`proposals/short_hash/`](proposals/short_hash/README.md) decides.
-2. **Extendable output**: the four `libsodium_crypto_xof_*`, a module each, from `Libsodium.TurboShake128` to `Libsodium.Shake256`, as [`proposals/xof/`](proposals/xof/README.md) decides.
 
 ## Milestone 6: the helpers
 
@@ -39,3 +34,4 @@ Each item designs its section's functions from libsodium's documentation and the
 | Milestone 2 | what a program reaches for first: box, sealed box, secret box, password hashing and random data | 2026-12-19 | *Box and sealed box decided* and *built*, *Secretbox decided* and *built*, *Password hashing decided* and *built*, *Random data decided* and *built* |
 | Milestone 3 | public-key cryptography: signatures, key exchange and key encapsulation | 2026-12-19 | *Signatures, key exchange and key encapsulation decided*, *Signatures built*, *Key exchange built*, *Key encapsulation built* |
 | Milestone 4 | secret-key cryptography: encrypted streams, AEAD, authentication and IP address encryption | 2026-12-20 | *Milestone 4 decided*, *Encrypted streams built*, *AEAD built*, *Authentication built*, *IP address encryption built* |
+| Milestone 5 | hashing and key derivation: generic hashing, key derivation and HKDF, short-input hashing and extendable output | 2026-12-20 | *Milestone 5 decided*, *Generic hashing built*, *Key derivation built*, *Short-input hashing built*, *Extendable output built* |

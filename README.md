@@ -19,7 +19,9 @@ Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [
 - IP address encryption, a module for each variant: `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`, `Libsodium.IpCrypt.ExtendedNonDeterministic` and `Libsodium.IpCrypt.PrefixPreserving`;
 - generic hashing, `Libsodium.GenericHash`;
 - key derivation, `Libsodium.KeyDerivation`;
-- HKDF, a module for each hash function: `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512`.
+- HKDF, a module for each hash function: `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512`;
+- short-input hashing, `Libsodium.ShortHash`;
+- extendable output functions, a module for each function: `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128` and `Libsodium.Shake256`.
 
 [`docs/plan.md`](docs/plan.md) says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
 

@@ -1,0 +1,259 @@
+/// Short-input hashing, libsodium's `crypto_shorthash`, over SipHash-2-4.
+///
+/// A fingerprint is a short hash of a message under a secret key. Use it to
+/// pick a list in a hash table, a Bloom filter or a cache, where the keys
+/// come from outside, such as a request's names or its addresses. A sender
+/// who could predict the fingerprints would craft keys that all land in one
+/// list, and make each lookup slow. Under a secret key nobody outside
+/// predicts them.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Only while the key is secret.** A sender who learns the key crafts
+/// colliding keys again, so the key stays in the program. Draw one with
+/// `randomKey` when the program starts, or keep one per table.
+///
+/// **No collision resistance.** A fingerprint is 8 bytes, or 16 from
+/// `wideHash`, and a search finds two messages with one fingerprint. For a
+/// fingerprint that must resist such a search, such as a file's or a
+/// message's identity, use `Libsodium.GenericHash`.
+///
+/// **Deterministic.** One message and one key always give the same
+/// fingerprint, the one every implementation of SipHash-2-4 gives.
+///
+/// **The wide form.** `wideHash` answers 16 bytes under the same key, by
+/// SipHash-2-4's 128-bit form, for a table that wants fewer collisions
+/// between fingerprints. Its fingerprint is not `hash`'s made longer.
+///
+/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
+/// outside bytes by `keyFromBytes`, which checks the length alone. A `Key`
+/// has no equality, and `Io.show` writes it as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// One of 16 lists picked for a name a client sent, by the fingerprint read as
+/// a number:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ShortHash.randomKey();
+///     let fingerprint = Libsodium.ShortHash.hash(String.toUtf8("a client's name"), key);
+///     let number =
+///         List.foldLeft(Bytes.toList(fingerprint), 0, fn(acc, octet) = acc * 256 + octet);
+///     let index = number % 16;
+///     index >= 0 && index < 16
+/// }
+/// // => true
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.GenericHash` for a hash that resists a search for collisions,
+/// and `Libsodium.Authentication` for a MAC that proves a message.
+///
+/// since 0.1.0
+
+/// A secret key, under which only its holders predict a fingerprint. It has no
+/// equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.ShortHash.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// The size of a key in bytes, 16.
+export let keySize : Int = 16
+
+/// The size in bytes of a fingerprint that `hash` answers, 8.
+export let hashSize : Int = 8
+
+/// The size in bytes of a fingerprint that `wideHash` answers, 16.
+export let wideHashSize : Int = 16
+
+/// A key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_shorthash:keygen/0"
+
+/// The message's fingerprint under the key, `hashSize` bytes, the same at
+/// every call.
+///
+/// ### Examples
+///
+/// The empty message under the key of the bytes 0 to 15, SipHash-2-4's
+/// published vector:
+///
+/// ```ernest
+/// Option.map(Option.andThen(Bytes.fromHex("000102030405060708090a0b0c0d0e0f"),
+///                           Libsodium.ShortHash.keyFromBytes),
+///            fn(key) = Bytes.toHex(Libsodium.ShortHash.hash(<<>>, key)))
+/// // => Some("310e0edd47db6f72")
+/// ```
+export fn hash(message : Bytes, Key(keyBytes) as key : Key) : Bytes =
+    rawShorthash(message, keyBytes)
+
+// libsodium's SipHash-2-4 answers 0 for every message, so the binding never
+// answers -1.
+foreign fn rawShorthash(message : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_shorthash:crypto_shorthash/2"
+
+/// The message's fingerprint under the key, `wideHashSize` bytes, by
+/// SipHash-2-4's 128-bit form, the same at every call.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ShortHash.randomKey();
+///     let message = String.toUtf8("a client's name");
+///     #(Bytes.size(Libsodium.ShortHash.wideHash(message, key)),
+///       Libsodium.ShortHash.wideHash(message, key) == Libsodium.ShortHash.wideHash(message, key))
+/// }
+/// // => #(16, true)
+/// ```
+export fn wideHash(message : Bytes, Key(keyBytes) as key : Key) : Bytes =
+    rawSiphashx24(message, keyBytes)
+
+// libsodium's 128-bit SipHash-2-4 answers 0 for every message, so the binding
+// never answers -1.
+foreign fn rawSiphashx24(message : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_shorthash_siphashx24:crypto_shorthash_siphashx24/2"
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 16);
+///     #(Option.map(Libsodium.ShortHash.keyFromBytes(bytes), Libsodium.ShortHash.keyToBytes)
+///           == Some(bytes),
+///       Libsodium.ShortHash.keyFromBytes(<<9>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as they were given or drawn.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes that hexadecimal text spells, for the published vectors.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// The bytes 0, 1, 2 and on, `count` of them, as libsodium's vectors take
+// their messages and keys.
+fn counting(count : Int) : Bytes =
+    match Bytes.fromList(List.range(0, count - 1)) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector counts past 255")
+    }
+
+// The key of the bytes 0 to 15, under which libsodium's vectors hash.
+fn vectorKey() : Key =
+    match keyFromBytes(counting(keySize)) {
+        Some(key) -> key
+      | None -> fault("the vectors' key is keySize bytes")
+    }
+
+// design §19: libsodium's own vectors of SipHash-2-4, the messages of the
+// bytes 0 to n - 1 under the key of the bytes 0 to 15, for n of 0, 1, 7, 8,
+// 15 and 63: across a word of 8 bytes and to the longest the test holds.
+let hashVectors = Test.Case(name = "SipHash-2-4's published vectors", run = fn() = {
+    Test.equal(List.map([0, 1, 7, 8, 15, 63], fn(count) = hash(counting(count), vectorKey())),
+               List.map(["310e0edd47db6f72",
+                         "fd67dc93c539f874",
+                         "37d1018bf50002ab",
+                         "6224939a79f5f593",
+                         "e545be4961ca29a1",
+                         "724506eb4c328a95"],
+                        bytesOf))
+})
+
+// design §19: libsodium's own vectors of SipHash-2-4's 128-bit form, the same
+// messages under the same key.
+let wideHashVectors = Test.Case(name = "SipHash-2-4's 128-bit published vectors", run = fn() = {
+    Test.equal(List.map([0, 1, 7, 8, 15, 63], fn(count) = wideHash(counting(count), vectorKey())),
+               List.map(["a3817f04ba25a8e66df67214c7550293",
+                         "da87c1d86b99af44347659119b22fc45",
+                         "a1f1ebbed8dbc153c0b84aa61ff08239",
+                         "3b62a9ba6258f5610f83e264f31497b4",
+                         "5493e99933b0a8117e08ec0f97cfc3d9",
+                         "5150d1772f50834a503e069a973fbd7c"],
+                        bytesOf))
+})
+
+// design §19: one message under one key has the same fingerprint at every
+// call, in both forms, each of its size, another under another key, and the
+// wide fingerprint does not begin with the narrow one.
+let deterministic =
+    Test.Case(name = "a fingerprint is the same at every call, and another under another key",
+              run = fn() = {
+                  let key = randomKey();
+                  let other = randomKey();
+                  let message = String.toUtf8("a client's name");
+                  let narrow = hash(message, key);
+                  let wide = wideHash(message, key);
+                  Test.equal(#(hash(message, key) == narrow,
+                               wideHash(message, key) == wide,
+                               Bytes.size(narrow),
+                               Bytes.size(wide),
+                               hash(message, other) == narrow,
+                               wideHash(message, other) == wide,
+                               Bytes.slice(wide, 0, hashSize) == narrow),
+                             #(true, true, hashSize, wideHashSize, false, false, false))
+              })
+
+// design §4, §19: keyFromBytes checks the length alone, keyToBytes answers the
+// bytes it took, and a random key is keySize bytes, another at each draw.
+let keyConverts =
+    Test.Case(name = "keyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let keyBytes = keyToBytes(randomKey());
+        let zeros = Bytes.repeat(<<0>>, keySize);
+        Test.equal(#(Option.map(keyFromBytes(keyBytes), keyToBytes),
+                     Option.map(keyFromBytes(zeros), keyToBytes),
+                     Option.map(keyFromBytes(Bytes.slice(keyBytes, 0, keySize - 1)), keyToBytes),
+                     Option.map(keyFromBytes(<<keyBytes:bytes, 0>>), keyToBytes),
+                     Option.map(keyFromBytes(<<>>), keyToBytes),
+                     Bytes.size(keyBytes),
+                     keyBytes == keyToBytes(randomKey())),
+                   #(Some(keyBytes), Some(zeros), None, None, None, keySize, false))
+    })
+
+// design §19: each size is the binding's own, the wide form's key among them,
+// so a binding that moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, keySize, hashSize, wideHashSize],
+               [bindingKeySize(), bindingWideKeySize(), bindingHashSize(), bindingWideHashSize()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_shorthash:keybytes/0"
+
+foreign fn bindingWideKeySize() : Int =
+    "libsodium_crypto_shorthash_siphashx24:keybytes/0"
+
+foreign fn bindingHashSize() : Int =
+    "libsodium_crypto_shorthash:bytes/0"
+
+foreign fn bindingWideHashSize() : Int =
+    "libsodium_crypto_shorthash_siphashx24:bytes/0"
