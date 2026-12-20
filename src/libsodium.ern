@@ -37,7 +37,11 @@
 /// - point multiplication over Curve25519, `Libsodium.X25519`;
 /// - arithmetic over edwards25519, `Libsodium.Ed25519`;
 /// - the ristretto255 group, `Libsodium.Ristretto255`;
-/// - the scrypt memory-hard function, `Libsodium.Scrypt`.
+/// - the scrypt memory-hard function, `Libsodium.Scrypt`;
+/// - the SHA-2 and SHA-3 hashes, a module for each function:
+///   `Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and
+///   `Libsodium.Sha3512`;
+/// - single-message authentication, `Libsodium.OneTimeAuthentication`.
 ///
 /// The page that converts Ed25519 keys to X25519 keys is bound in
 /// `Libsodium.Box`, the module of the keys it makes.
@@ -86,7 +90,10 @@
 /// `Libsodium.TurboShake256`, `Libsodium.Shake128`, `Libsodium.Shake256`,
 /// `Libsodium.Helpers` and `Libsodium.Padding`. To build a protocol over
 /// Curve25519, `Libsodium.X25519`, `Libsodium.Ed25519` and
-/// `Libsodium.Ristretto255`. To match scrypt, `Libsodium.Scrypt`.
+/// `Libsodium.Ristretto255`. To match scrypt, `Libsodium.Scrypt`, and to
+/// match the SHA-2 and SHA-3 hashes, `Libsodium.Sha256`, `Libsodium.Sha512`,
+/// `Libsodium.Sha3256` and `Libsodium.Sha3512`. To build over Poly1305,
+/// `Libsodium.OneTimeAuthentication`.
 ///
 /// since 0.1.0
 

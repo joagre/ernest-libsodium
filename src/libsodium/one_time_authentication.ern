@@ -1,0 +1,380 @@
+/// One-time authentication, libsodium's `crypto_onetimeauth`, over Poly1305.
+///
+/// A program computes a MAC of one message under a key used for that message
+/// alone, and later verifies that the message and its MAC came from a holder
+/// of the key, unchanged. Use it to build a construction that names Poly1305,
+/// where a fresh key comes with each message. For a key that authenticates
+/// many messages, use `Libsodium.Authentication`.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **A key authenticates one message.** Two MACs under one key give the key
+/// away, and with it a forger makes a MAC of any message. So a key is drawn
+/// at random for each message, or taken from the first bytes of a stream
+/// cipher's output under a secret key and a nonce used once, as secret boxes
+/// do. Nothing checks which messages a key has met.
+///
+/// **A MAC hides nothing.** A MAC shows that a holder of the key made the
+/// message, and the message stays readable by anyone who sees it. To keep it
+/// secret as well, seal it with `Libsodium.SecretBox`.
+///
+/// **Verified in constant time.** `verifies` and `verifiesParts` compare the
+/// MAC in a time that depends on its length alone, so a forger learns nothing
+/// from how long they take. They answer `false` for a MAC that was changed,
+/// made under another key or for another message, and a MAC that is not
+/// `macSize` bytes.
+///
+/// **Messages in parts.** `startParts`, `addPart` and `authenticateParts`
+/// authenticate a message given a part at a time, such as a body read in
+/// chunks, and `verifiesParts` verifies it. Where the message is split does
+/// not change its MAC, which is the one `authenticate` gives the whole.
+///
+/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+/// the binding's NIF, so it is bound to its node, as every foreign value is
+/// (report §3.11). The compiler refuses each operation that would carry one
+/// to another node.
+///
+/// **Keys.** A `Key` is an abstract type, made only by `randomKey`, and from
+/// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` and
+/// a `Parts` have no equality, and `Io.show` writes each as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// A message authenticated under a key drawn for it alone, and verified:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.OneTimeAuthentication.randomKey();
+///     let message = String.toUtf8("transfer 10 to account 7");
+///     let mac = Libsodium.OneTimeAuthentication.authenticate(message, key);
+///     #(Libsodium.OneTimeAuthentication.verifies(mac, message, key),
+///       Libsodium.OneTimeAuthentication.verifies(mac,
+///                                                String.toUtf8("transfer 99 to account 7"),
+///                                                key))
+/// }
+/// // => #(true, false)
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Authentication` for a key that authenticates many messages,
+/// `Libsodium.HmacSha256` for a MAC another service defines,
+/// `Libsodium.GenericHash` for a keyed hash, and `Libsodium.SecretBox` to seal
+/// a message as well.
+///
+/// since 0.1.0
+
+/// A secret key, which authenticates one message. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.OneTimeAuthentication.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// A message given a part at a time under a key, which `authenticateParts`
+/// authenticates whole and `verifiesParts` verifies whole. It is bound to its
+/// node, and has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.OneTimeAuthentication.startParts(Libsodium.OneTimeAuthentication.randomKey()))
+/// // => "<abstract>"
+/// ```
+export abstract type Parts = Parts(State)
+
+// The state of a message given in parts, a resource of the binding's NIF,
+// which no operation changes: each answers a new one.
+foreign type State
+
+/// The size of a key in bytes, 32.
+export let keySize : Int = 32
+
+/// The size of a MAC in bytes, 16.
+export let macSize : Int = 16
+
+/// A key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_onetimeauth:keygen/0"
+
+/// The MAC of the message under the key, `macSize` bytes. One message and one
+/// key always give the same MAC.
+///
+/// ### Examples
+///
+/// RFC 8439's example of Poly1305, its section 2.5.2:
+///
+/// ```ernest
+/// {
+///     let keyBytes =
+///         Bytes.fromHex("85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b");
+///     let message = String.toUtf8("Cryptographic Forum Research Group");
+///     Option.map(Option.andThen(keyBytes, Libsodium.OneTimeAuthentication.keyFromBytes),
+///                fn(key) =
+///                    Bytes.toHex(Libsodium.OneTimeAuthentication.authenticate(message, key)))
+/// }
+/// // => Some("a8061dc1305136c6c22b8baf0c0127a9")
+/// ```
+export fn authenticate(message : Bytes, Key(keyBytes) as key : Key) : Bytes =
+    rawCryptoOnetimeauth(message, keyBytes)
+
+// libsodium's Poly1305 answers 0 for every message.
+foreign fn rawCryptoOnetimeauth(message : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_onetimeauth:crypto_onetimeauth/2"
+
+/// Whether the MAC is the message's under the key, compared in constant time.
+/// A MAC that is not `macSize` bytes answers `false`.
+///
+/// ### Examples
+///
+/// A MAC under another key, and a MAC cut short:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.OneTimeAuthentication.randomKey();
+///     let mac = Libsodium.OneTimeAuthentication.authenticate(<<1, 2, 3>>, key);
+///     #(Libsodium.OneTimeAuthentication.verifies(mac,
+///                                                <<1, 2, 3>>,
+///                                                Libsodium.OneTimeAuthentication.randomKey()),
+///       Libsodium.OneTimeAuthentication.verifies(Bytes.slice(mac, 0, 8), <<1, 2, 3>>, key))
+/// }
+/// // => #(false, false)
+/// ```
+export fn verifies(mac : Bytes, message : Bytes, Key(keyBytes) as key : Key) : Bool =
+    Bytes.size(mac) == macSize && rawVerify(mac, message, keyBytes) == 0
+
+// 0 for a MAC that holds and -1 otherwise; the binding raises for a MAC that
+// is not macSize bytes, which the shim answers first.
+foreign fn rawVerify(mac : Bytes, message : Bytes, keyBytes : Bytes) : Int =
+    "libsodium_crypto_onetimeauth:verify/3"
+
+/// A message of no parts yet under the key, to which `addPart` adds them.
+export fn startParts(Key(keyBytes) as key : Key) : Parts =
+    Parts(rawInit(keyBytes))
+
+foreign fn rawInit(keyBytes : Bytes) : State =
+    "libsodium_crypto_onetimeauth:init/1"
+
+/// The parts with one more part after them. The parts it took are left as
+/// they were, and still authenticate as they did.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.OneTimeAuthentication.randomKey();
+///     let first =
+///         Libsodium.OneTimeAuthentication.addPart(Libsodium.OneTimeAuthentication.startParts(key),
+///                                                 <<1, 2>>);
+///     let before = Libsodium.OneTimeAuthentication.authenticateParts(first);
+///     let longer = Libsodium.OneTimeAuthentication.addPart(first, <<3>>);
+///     #(Libsodium.OneTimeAuthentication.authenticateParts(first) == before,
+///       Libsodium.OneTimeAuthentication.authenticateParts(longer)
+///           == Libsodium.OneTimeAuthentication.authenticate(<<1, 2, 3>>, key))
+/// }
+/// // => #(true, true)
+/// ```
+export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
+    Parts(rawUpdate(state, part))
+
+foreign fn rawUpdate(state : State, part : Bytes) : State =
+    "libsodium_crypto_onetimeauth:update/2"
+
+/// The MAC under the parts' key of the whole message that the parts make,
+/// `macSize` bytes. Where the message is split into parts does not change it,
+/// and `authenticate` gives the whole message the same MAC.
+export fn authenticateParts(Parts(state) as parts : Parts) : Bytes =
+    rawFinal(state)
+
+// libsodium's Poly1305 answers 0 for every state.
+foreign fn rawFinal(state : State) : Bytes =
+    "libsodium_crypto_onetimeauth:final/1"
+
+/// Whether the MAC is that of the whole message the parts make, under their
+/// key, compared in constant time. A MAC that is not `macSize` bytes answers
+/// `false`.
+///
+/// ### Examples
+///
+/// A body read in two chunks, verified against the MAC of the whole:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.OneTimeAuthentication.randomKey();
+///     let mac = Libsodium.OneTimeAuthentication.authenticate(<<1, 2, 3>>, key);
+///     let parts =
+///         List.foldLeft([<<1, 2>>, <<3>>],
+///                       Libsodium.OneTimeAuthentication.startParts(key),
+///                       Libsodium.OneTimeAuthentication.addPart);
+///     Libsodium.OneTimeAuthentication.verifiesParts(mac, parts)
+/// }
+/// // => true
+/// ```
+export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
+    Bytes.size(mac) == macSize && rawMemcmp(mac, authenticateParts(parts)) == 0
+
+// libsodium's comparison in constant time: 0 for equal bytes, -1 otherwise.
+foreign fn rawMemcmp(first : Bytes, second : Bytes) : Int =
+    "libsodium_utils:memcmp/2"
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let key = Libsodium.OneTimeAuthentication.keyFromBytes(bytes);
+///     #(Option.map(key, Libsodium.OneTimeAuthentication.keyToBytes) == Some(bytes),
+///       Libsodium.OneTimeAuthentication.keyFromBytes(<<9>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as libsodium writes them.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes with their first octet changed, as a forger changes them.
+fn forged(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first, rest:bytes>> -> {
+            let changed = if first == 255 then 0 else first + 1;
+            <<changed, rest:bytes>>
+        }
+      | _ ->
+            <<1>>
+    }
+
+// The parts of a list of parts under a key, given in order.
+fn partsOf(list : List(Bytes), key : Key) : Parts =
+    List.foldLeft(list, startParts(key), addPart)
+
+// design §27: RFC 8439's example of Poly1305, its section 2.5.2, gives its
+// published MAC, whole and in parts, and verifies.
+let rfc8439 = Test.Case(name = "RFC 8439's example of Poly1305", run = fn() = {
+    let key =
+        Option.andThen(Bytes.fromHex("85d6be7857556d337f4452fe42d506a8"
+                                         <> "0103808afb0db2fd4abff6af4149f51b"),
+                       keyFromBytes);
+    let message = String.toUtf8("Cryptographic Forum Research Group");
+    let parts = [String.toUtf8("Cryptographic "), String.toUtf8("Forum Research Group")];
+    let mac = "a8061dc1305136c6c22b8baf0c0127a9";
+    let verified =
+        fn(key : Key) = Option.map(Bytes.fromHex(mac), fn(bytes) = verifies(bytes, message, key));
+    Test.equal(#(Option.map(key, fn(key) = Bytes.toHex(authenticate(message, key))),
+                 Option.map(key, fn(key) = Bytes.toHex(authenticateParts(partsOf(parts, key)))),
+                 Option.andThen(key, verified)),
+               #(Some(mac), Some(mac), Some(true)))
+})
+
+// design §27: verifies and verifiesParts answer true for the MAC, and false
+// for a forged MAC, another message, another key, and a MAC that is not
+// macSize bytes, 15, 17 and 0, which they answer before the binding.
+let verifiesRefuses =
+    Test.Case(name = "verifies and verifiesParts answer true for the MAC alone", run = fn() = {
+        let key = randomKey();
+        let other = randomKey();
+        let message = <<1, 2, 3>>;
+        let mac = authenticate(message, key);
+        let parts = partsOf([<<1, 2>>, <<3>>], key);
+        let short = Bytes.slice(mac, 0, macSize - 1);
+        let long = <<mac:bytes, 0>>;
+        Test.equal(#([verifies(mac, message, key), verifiesParts(mac, parts)],
+                     [verifies(forged(mac), message, key),
+                      verifies(mac, forged(message), key),
+                      verifies(mac, message, other),
+                      verifies(short, message, key),
+                      verifies(long, message, key),
+                      verifies(<<>>, message, key)],
+                     [verifiesParts(forged(mac), parts),
+                      verifiesParts(mac, partsOf([<<1, 2>>, <<4>>], key)),
+                      verifiesParts(mac, partsOf([<<1, 2>>, <<3>>], other)),
+                      verifiesParts(short, parts),
+                      verifiesParts(long, parts),
+                      verifiesParts(<<>>, parts)]),
+                   #([true, true],
+                     [false, false, false, false, false, false],
+                     [false, false, false, false, false, false]))
+    })
+
+// design §27: a MAC in parts, split two ways and with an empty part, equals
+// the MAC of the whole in one part, and the empty message's MAC is that of
+// no parts.
+let partsAuthenticate =
+    Test.Case(name = "authenticateParts equals authenticate, wherever the message is split",
+              run = fn() = {
+                  let key = randomKey();
+                  let whole = <<1, 2, 3, 4, 5, 6>>;
+                  let mac = authenticate(whole, key);
+                  Test.equal(#(authenticateParts(partsOf([<<1, 2>>, <<3>>, <<>>, <<4, 5, 6>>], key))
+                                   == mac,
+                               authenticateParts(partsOf([<<1>>, <<2, 3, 4, 5>>, <<6>>], key))
+                                   == mac,
+                               authenticateParts(startParts(key)) == authenticate(<<>>, key),
+                               authenticate(whole, key) == mac,
+                               Bytes.size(mac)),
+                             #(true, true, true, true, macSize))
+              })
+
+// design §27: addPart leaves the parts it took as they were, so an earlier
+// Parts authenticates as it did, and each Parts made from it its own message.
+let partsPersist =
+    Test.Case(name = "an earlier Parts authenticates as it did after addPart", run = fn() = {
+        let key = randomKey();
+        let first = partsOf([<<1, 2>>], key);
+        let before = authenticateParts(first);
+        let longer = addPart(first, <<3>>);
+        let other = addPart(first, <<4>>);
+        Test.equal(#(authenticateParts(first) == before,
+                     before == authenticate(<<1, 2>>, key),
+                     authenticateParts(longer) == authenticate(<<1, 2, 3>>, key),
+                     authenticateParts(other) == authenticate(<<1, 2, 4>>, key)),
+                   #(true, true, true, true))
+    })
+
+// design §4, §27: keyFromBytes checks the length alone, and keyToBytes
+// answers the bytes it took; two keys drawn at random differ, each keySize
+// bytes.
+let keyConverts =
+    Test.Case(name = "keyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let bytes = keyToBytes(randomKey());
+        let zeros = Bytes.repeat(<<0>>, keySize);
+        Test.equal(#([Option.map(keyFromBytes(bytes), keyToBytes),
+                      Option.map(keyFromBytes(zeros), keyToBytes),
+                      Option.map(keyFromBytes(Bytes.slice(bytes, 0, keySize - 1)), keyToBytes),
+                      Option.map(keyFromBytes(<<bytes:bytes, 0>>), keyToBytes),
+                      Option.map(keyFromBytes(<<>>), keyToBytes)],
+                     Bytes.size(bytes),
+                     bytes == keyToBytes(randomKey())),
+                   #([Some(bytes), Some(zeros), None, None, None], keySize, false))
+    })
+
+// design §27: each size is the binding's own, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, macSize], [bindingKeySize(), bindingMacSize()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_onetimeauth:keybytes/0"
+
+foreign fn bindingMacSize() : Int =
+    "libsodium_crypto_onetimeauth:bytes/0"

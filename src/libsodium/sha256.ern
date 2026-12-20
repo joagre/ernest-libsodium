@@ -1,0 +1,213 @@
+/// SHA-256, FIPS 180-4, from libsodium's SHA-2 hashes, `crypto_hash_sha256`.
+///
+/// A digest is a fingerprint of a message: the same message always has the
+/// same digest, and a message changed in any byte has another. libsodium
+/// binds SHA-256 for interoperability, where a protocol, a file format or
+/// another program names it. For a program's own fingerprints, use
+/// `Libsodium.GenericHash`, as libsodium asks.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Ernest's own SHA-256.** `Crypto.sha256` answers the digest that `hash`
+/// answers. The module adds a message hashed in parts.
+///
+/// **No password hash.** A digest is fast to compute, so a guesser tries many
+/// passwords against it. Hash a password with `Libsodium.PasswordHash`.
+///
+/// **No MAC.** A digest takes no key, so anyone computes it. The digest of a
+/// secret followed by a message is open to length extension. From that digest
+/// and the message's length, anyone computes the digest of the secret followed
+/// by the message, its padding and more bytes of their choosing. Make a MAC with
+/// `Libsodium.HmacSha256`, or with `Libsodium.Authentication` for a program's
+/// own.
+///
+/// **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
+/// message given a part at a time, such as a file read in chunks. Where the
+/// message is split does not change its digest, which is the one `hash` gives
+/// the whole.
+///
+/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+/// the binding's NIF, so it is bound to its node, as every foreign value is
+/// (report §3.11). The compiler refuses each operation that would carry one
+/// to another node. A `Parts` has no equality, and `Io.show` writes it as
+/// `<abstract>`.
+///
+/// ## Examples
+///
+/// The digest of the message `abc`, in hexadecimal, as FIPS 180-4 gives it:
+///
+/// ```ernest
+/// Bytes.toHex(Libsodium.Sha256.hash(String.toUtf8("abc")))
+/// // => "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Sha512`, `Libsodium.Sha3256` and `Libsodium.Sha3512`, the other
+/// SHA-2 and SHA-3 hashes, `Libsodium.GenericHash` for a program's own
+/// fingerprints, and `Libsodium.HmacSha256` and `Libsodium.Authentication`
+/// for a MAC.
+///
+/// since 0.1.0
+
+/// A message given a part at a time, which `hashParts` hashes whole. It is
+/// bound to its node, and has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Sha256.startParts())
+/// // => "<abstract>"
+/// ```
+export abstract type Parts = Parts(State)
+
+// The state of a message given in parts, a resource of the binding's NIF,
+// which no operation changes: each answers a new one.
+foreign type State
+
+/// The size of a digest in bytes, 32.
+export let hashSize : Int = 32
+
+/// The message's digest, `hashSize` bytes, the same at every call and the one
+/// `Crypto.sha256` answers.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let message = String.toUtf8("hello");
+///     Libsodium.Sha256.hash(message) == Crypto.sha256(message)
+/// }
+/// // => true
+/// ```
+export fn hash(message : Bytes) : Bytes =
+    rawCryptoHash(message)
+
+// libsodium's SHA-256 answers 0 for every message.
+foreign fn rawCryptoHash(message : Bytes) : Bytes =
+    "libsodium_crypto_hash_sha256:crypto_hash_sha256/1"
+
+/// A message of no parts yet, to which `addPart` adds them.
+///
+/// ### Examples
+///
+/// A file's contents read in two chunks, hashed as the whole is:
+///
+/// ```ernest
+/// {
+///     let chunks = [String.toUtf8("hel"), String.toUtf8("lo")];
+///     let parts = List.foldLeft(chunks, Libsodium.Sha256.startParts(), Libsodium.Sha256.addPart);
+///     Libsodium.Sha256.hashParts(parts) == Libsodium.Sha256.hash(String.toUtf8("hello"))
+/// }
+/// // => true
+/// ```
+export fn startParts() : Parts =
+    Parts(rawInit())
+
+foreign fn rawInit() : State =
+    "libsodium_crypto_hash_sha256:init/0"
+
+/// The parts with one more part after them. The parts it took are left as
+/// they were, and still hash as they did.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let first = Libsodium.Sha256.addPart(Libsodium.Sha256.startParts(), <<1, 2>>);
+///     let longer = Libsodium.Sha256.addPart(first, <<3>>);
+///     #(Libsodium.Sha256.hashParts(first) == Libsodium.Sha256.hash(<<1, 2>>),
+///       Libsodium.Sha256.hashParts(longer) == Libsodium.Sha256.hash(<<1, 2, 3>>))
+/// }
+/// // => #(true, true)
+/// ```
+export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
+    Parts(rawUpdate(state, part))
+
+foreign fn rawUpdate(state : State, part : Bytes) : State =
+    "libsodium_crypto_hash_sha256:update/2"
+
+/// The digest of the whole message that the parts make, `hashSize` bytes.
+/// Where the message is split into parts does not change it, and `hash` gives
+/// the whole message the same digest.
+///
+/// ### Examples
+///
+/// No parts make the empty message:
+///
+/// ```ernest
+/// Bytes.toHex(Libsodium.Sha256.hashParts(Libsodium.Sha256.startParts()))
+/// // => "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+/// ```
+export fn hashParts(Parts(state) as parts : Parts) : Bytes =
+    rawFinal(state)
+
+// libsodium's SHA-256 answers 0 for every state.
+foreign fn rawFinal(state : State) : Bytes =
+    "libsodium_crypto_hash_sha256:final/1"
+
+//
+// Tests, run by `ern test`
+//
+
+// The digest of the parts of a list, given in order.
+fn hashOfParts(list : List(Bytes)) : Bytes =
+    hashParts(List.foldLeft(list, startParts(), addPart))
+
+// design §26: FIPS 180-4's examples, the messages "abc" and
+// "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", and the empty
+// message, give their published digests, whole and in parts.
+let vectors = Test.Case(name = "FIPS 180-4's published digests", run = fn() = {
+    let long = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    Test.equal([Bytes.toHex(hash(String.toUtf8("abc"))),
+                Bytes.toHex(hash(String.toUtf8(long))),
+                Bytes.toHex(hash(<<>>)),
+                Bytes.toHex(hashOfParts([String.toUtf8("ab"), String.toUtf8("c")]))],
+               ["ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"])
+})
+
+// design §26: hash answers the digest that Ernest's Crypto.sha256 answers,
+// for the empty message, one byte, and a message longer than a block.
+let crypto = Test.Case(name = "hash equals Crypto.sha256", run = fn() = {
+    let messages = [<<>>, <<0>>, Bytes.repeat(<<97>>, 1000)];
+    Test.equal(List.map(messages, hash), List.map(messages, Crypto.sha256))
+})
+
+// design §26: a digest in parts, split two ways and with an empty part,
+// equals the digest of the whole, and no parts hash as the empty message.
+let partsHash =
+    Test.Case(name = "hashParts equals hash, wherever the message is split", run = fn() = {
+        let whole = <<1, 2, 3, 4, 5, 6>>;
+        Test.equal(#(hashOfParts([<<1, 2>>, <<3>>, <<>>, <<4, 5, 6>>]) == hash(whole),
+                     hashOfParts([<<1>>, <<2, 3, 4, 5>>, <<6>>]) == hash(whole),
+                     hashOfParts([]) == hash(<<>>)),
+                   #(true, true, true))
+    })
+
+// design §26: addPart leaves the parts it took as they were, so an earlier
+// Parts hashes as it did, and each Parts made from it its own message.
+let partsPersist =
+    Test.Case(name = "an earlier Parts hashes as it did after addPart", run = fn() = {
+        let first = addPart(startParts(), <<1, 2>>);
+        let before = hashParts(first);
+        let longer = addPart(first, <<3>>);
+        let other = addPart(first, <<4>>);
+        Test.equal(#(hashParts(first) == before,
+                     before == hash(<<1, 2>>),
+                     hashParts(longer) == hash(<<1, 2, 3>>),
+                     hashParts(other) == hash(<<1, 2, 4>>)),
+                   #(true, true, true, true))
+    })
+
+// design §26: the size is the binding's own, so a binding that moves it fails
+// here, and a digest is that size.
+let sizeIsTheBinding = Test.Case(name = "hashSize equals the binding's", run = fn() = {
+    Test.equal([hashSize, Bytes.size(hash(<<1>>))], [bindingBytes(), bindingBytes()])
+})
+
+foreign fn bindingBytes() : Int =
+    "libsodium_crypto_hash_sha256:bytes/0"

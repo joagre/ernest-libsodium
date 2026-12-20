@@ -215,6 +215,18 @@ A point is the canonical encoding of an element of the group, the identity among
 
 `hash`, `deriveKey` and `deriveKeyWithParameters` fault where the host refuses the memory the limits, the parameters or the size ask. A password of 65 bytes or more is hashed as its SHA-256, which the module's page states.
 
+## 26. SHA-2 and SHA-3
+
+`Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and `Libsodium.Sha3512` bind libsodium's SHA-2 and SHA-3 hashes, a module for each. Each has the type `Parts` and the size `hashSize`, 32, 64, 32 and 64.
+
+`hash(message)` answers the message's digest, the same at every call, and `Sha256.hash` the digest that Ernest's `Crypto.sha256` answers. `startParts()` answers a message of no parts, and `addPart(parts, part)` the message with one more part. No function changes the parts it takes. `hashParts` answers what `hash` answers for the whole, wherever it was split. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`. The pages of SHA-256 and SHA-512 state that a digest of a secret followed by a message is open to length extension, where `HmacSha256` and `HmacSha512` serve.
+
+## 27. One-time authentication
+
+`Libsodium.OneTimeAuthentication` binds libsodium's one-time authentication, `crypto_onetimeauth`, over Poly1305. Its types are `Key` and `Parts`. Its sizes are `keySize`, 32, and `macSize`, 16.
+
+A key authenticates one message, since two MACs under one key give the key away, which the module's page states and nothing checks. `randomKey()` answers a key drawn at random. `authenticate`, `verifies`, `startParts`, `addPart`, `authenticateParts` and `verifiesParts` are `HmacSha256`'s, and `verifies` and `verifiesParts` answer `false` for a MAC that is not `macSize` bytes. `keyFromBytes` checks the length alone.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
