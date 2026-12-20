@@ -15,4 +15,4 @@ The lines stand under headings by what meets them, and a new line goes in its fa
 
 ## A program that takes the release's archive
 
-- **The release's archive serves Linux on x86-64 alone.** `make release` carries the binding's NIF as the release's machine built it, and `ern unpack` builds no C, so on another system the NIF does not load, and the library's first call faults with `undef` after the host's report that it failed to load. The README says so, and a user there builds the library from a checkout. Ernest's package names no platform for its native code, joagre/ernest#97, and the line goes when Ernest answers it.
+- **The release's archive serves Linux on x86-64 with glibc 2.33 or later alone.** `make release` carries the binding's NIF as the release's machine built it, which sets the least glibc, and `ern unpack` builds no C, so on another system the NIF does not load, and the library's first call faults with `undef` after the host's report that it failed to load. The README says so, and a user there builds the library from a checkout. Ernest's package names no platform for its native code, joagre/ernest#97, and the line goes when Ernest answers it.
