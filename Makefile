@@ -21,18 +21,20 @@
 #   make lib      fills lib/: each package package.conf names unpacked there
 #                 from its archive by ern unpack, and then, in a checkout and
 #                 wherever erl/ stands, each Erlang application under erl/
-#                 built by its own make, naming no path of the checkout; it
-#                 then lays the program's Erlang out at the top, ebin/ and
-#                 priv/, as a package holds it
+#                 built by its own make, the C it builds naming no path of
+#                 the checkout; it then lays the program's Erlang out at the
+#                 top, ebin/ and priv/, as a package holds it
 #   make doc      the module pages, CommonMark under build/doc/, and the
 #                 manual pages, roff in one directory, build/man/man3/
 #   make format   lays every module out
 #   make release  in a checkout: the archive, build/NAME-VERSION.tar.gz, staged
 #                 in stage/NAME-VERSION/, and its checksum beside it: its
 #                 refusals first, then make test, then those that need erl/
-#                 built; each .so of its priv/ stripped of its debug
-#                 information, and a file of its ebin/ or priv/ that names
-#                 the checkout's path refused
+#                 built; where ERL_DEPS names an application, each .beam of
+#                 its ebin/ stripped to what the loader reads and the
+#                 module's attributes; each .so of its priv/ stripped of its
+#                 debug information; and a file of its ebin/ or priv/ that
+#                 names the checkout's path refused
 #                 a library: the archive also carries the module pages under
 #                 docs/modules/ and the manual pages under docs/man/man3/
 #   make install  builds, then installs under PREFIX, /usr/local by default,
@@ -141,24 +143,22 @@ all: lib build
 # where package.conf names a package and lib/ is not there (report §11.9). The
 # Erlang applications are built in a checkout, where .git stands, and wherever
 # erl/ stands; an unpacked archive has neither, and holds their modules in its
-# own ebin/. Each is built with two variables in its make's environment: CC,
-# make's compiler with -ffile-prefix-map=CURDIR=., and ERL_COMPILER_OPTIONS,
-# deterministic, so that what it builds names no path of the checkout. An
-# application whose own make sets CC keeps its own. Where ERL_DEPS names an
-# application and erl/ stands, the applications are then laid out at the top
-# by erlang, as a package holds them, so that a checkout linked under another
-# program's lib/ loads them (report §11.9). Before anything there is written,
-# privs and carried refuse another application's priv/ and ERL_PRIV as make
-# release does, and ebin/ and priv/ are emptied, so that no module removed
-# under erl/ stays. Elsewhere, as in an unpacked archive, nothing at the top
-# is removed or written.
+# own ebin/. Each is built with CC in its make's environment, make's compiler
+# with -ffile-prefix-map=CURDIR=., so that the C it builds names no path of
+# the checkout. An application whose own make sets CC keeps its own. Where
+# ERL_DEPS names an application and erl/ stands, the applications are then
+# laid out at the top by erlang, as a package holds them, so that a checkout
+# linked under another program's lib/ loads them (report §11.9). Before
+# anything there is written, privs and carried refuse another application's
+# priv/ and ERL_PRIV as make release does, and ebin/ and priv/ are emptied, so
+# that no module removed under erl/ stays. Elsewhere, as in an unpacked
+# archive, nothing at the top is removed or written.
 lib:
 	$(ERN) unpack
 	@test ! -e .git && test ! -d erl || for app in $(ERL_DEPS); do \
 	    test -f erl/$$app/Makefile || \
 	        { echo "erl/$$app is empty: git submodule update --init"; exit 1; }; \
-	    CC="$(CC) -ffile-prefix-map=$(CURDIR)=." ERL_COMPILER_OPTIONS=deterministic \
-	        $(MAKE) -C erl/$$app || exit 1; \
+	    CC="$(CC) -ffile-prefix-map=$(CURDIR)=." $(MAKE) -C erl/$$app || exit 1; \
 	done
 	@if test -n "$(ERL_DEPS)" && test -d erl; then \
 	    $(privs); \
@@ -382,6 +382,18 @@ erlang = { if test -n "$(ERL_DEPS)" && test -d erl; then \
 	    done; \
 	done; }
 
+# The .beam files given after it stripped in place by beam_lib to the chunks
+# the loader reads and the module's attributes, so that no compile
+# information or debug information names the checkout. A file it cannot
+# strip fails the step, in beam_lib's words and with no crash dump.
+stripped = erl -noshell -eval \
+	'case beam_lib:strip_files(init:get_plain_arguments(), ["Attr"]) of \
+	    {ok, _} -> halt(); \
+	    {error, beam_lib, Reason} -> \
+	        io:format(standard_error, "~ts", [beam_lib:format_error(Reason)]), halt(1); \
+	    Other -> io:format(standard_error, "~p~n", [Other]), halt(1) \
+	end' -extra
+
 # The archive unpacks to NAME-VERSION/, a package as report §11.9 has one, so
 # that ern unpack takes it: package.conf and VERSION, the launcher where
 # there is one, the sources of SOURCES and the compiled modules, the program's
@@ -412,11 +424,13 @@ erlang = { if test -n "$(ERL_DEPS)" && test -d erl; then \
 # NAME, ERL_DEPS empty among them, and a path it names that the build did
 # not make.
 #
-# Where ERL_PRIV names anything, strip -S strips the debug information from
-# each .so of the stage's priv/, and the checkout's build stays as it was.
-# Before the archive is written, it refuses a file of the stage's ebin/ or
-# priv/ that names the checkout's path, each file by its path in the stage,
-# and leaves the stage as it is.
+# Where ERL_DEPS names an application, stripped strips each .beam of the
+# stage's ebin/ to what the loader reads and the module's attributes, by
+# beam_lib:strip_files. Where ERL_PRIV names anything, strip -S strips the
+# debug information from each .so of the stage's priv/. The checkout's build
+# stays as it was. Before the archive is written, it refuses a file of the
+# stage's ebin/ or priv/ that names the checkout's path, each file by its path
+# in the stage, and leaves the stage as it is.
 #
 # A library's archive carries its pages too, which ern doc writes from the
 # committed sources into the stage, so that no page an earlier ern left under
@@ -453,6 +467,7 @@ release:
 	@$(call ercs,.,stage/$(NAME)-$(VERSION))
 	@$(call packages,stage/$(NAME)-$(VERSION))
 	@$(call erlang,stage/$(NAME)-$(VERSION))
+	$(if $(strip $(ERL_DEPS)),find stage/$(NAME)-$(VERSION)/ebin -type f -name '*.beam' -exec $(stripped) {} +)
 	$(if $(strip $(ERL_PRIV)),find stage/$(NAME)-$(VERSION)/priv -type f -name '*.so' -exec strip -S {} +)
 	if test -x bin/$(NAME); then mkdir -p stage/$(NAME)-$(VERSION)/bin && \
 	    cp bin/$(NAME) stage/$(NAME)-$(VERSION)/bin/; fi
