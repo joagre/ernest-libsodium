@@ -137,9 +137,10 @@ all: lib build
 
 # ern unpack refuses an ern earlier than the release package.conf names, from
 # 0.14.0 on, and names each archive that is not under lib/, and the URL to
-# download it from where package.conf gives one (report §11.9). The Erlang
-# applications are built in a checkout, where .git stands, and wherever erl/
-# stands; an unpacked archive has neither, and holds their modules in its
+# download it from where package.conf gives one; from 0.14.1 on it makes lib/
+# where package.conf names a package and lib/ is not there (report §11.9). The
+# Erlang applications are built in a checkout, where .git stands, and wherever
+# erl/ stands; an unpacked archive has neither, and holds their modules in its
 # own ebin/. Each is built with two variables in its make's environment: CC,
 # make's compiler with -ffile-prefix-map=CURDIR=., and ERL_COMPILER_OPTIONS,
 # deterministic, so that what it builds names no path of the checkout. An
@@ -152,7 +153,6 @@ all: lib build
 # under erl/ stays. Elsewhere, as in an unpacked archive, nothing at the top
 # is removed or written.
 lib:
-	@mkdir -p lib
 	$(ERN) unpack
 	@test ! -e .git && test ! -d erl || for app in $(ERL_DEPS); do \
 	    test -f erl/$$app/Makefile || \
@@ -531,13 +531,15 @@ listed = test ! -e .git || $(GIT) ls-files >/dev/null || \
 #
 # A library's install builds it too, then enters it into the installation of
 # the ern that runs, by ern install (report §11.9). It refuses a PREFIX given
-# first, then a checkout where git does not list the files it tracks, and
-# then another application's priv/ and ERL_PRIV as make release does. From a
+# first, then a checkout where git does not list the files it tracks, and then
+# another application's priv/ and ERL_PRIV as make release does. From a
 # checkout it gives ern install a tree staged in stage/NAME-VERSION/ as make
 # release stages one: package.conf, VERSION, the sources of SOURCES and the
-# program's Erlang, emptied first and removed however the step ends, with
-# stage/ where nothing else stands in it. From an unpacked archive it gives
-# the archive's own directory, which holds those at its top.
+# program's Erlang, with LICENSE and THIRD_PARTY_LICENSES where each exists,
+# which ern install copies with the package (report §11.9), emptied first and
+# removed however the step ends, with stage/ where nothing else stands in it.
+# From an unpacked archive it gives the archive's own directory, which holds
+# those at its top.
 install: $(if $(PREFIX_GIVEN),,all)
 ifeq ($(LIBRARY),yes)
 	@$(prefixed)
@@ -548,7 +550,8 @@ ifeq ($(LIBRARY),yes)
 	    trap 'rm -rf stage/$(NAME)-$(VERSION); rmdir stage 2>/dev/null' EXIT; \
 	    trap 'exit 1' HUP INT TERM; \
 	    rm -rf stage/$(NAME)-$(VERSION) && mkdir -p stage/$(NAME)-$(VERSION) && \
-	    tar chf - $(SOURCES) VERSION package.conf | tar xf - -C stage/$(NAME)-$(VERSION) && \
+	    tar chf - $(SOURCES) VERSION package.conf $(wildcard LICENSE THIRD_PARTY_LICENSES) | \
+	        tar xf - -C stage/$(NAME)-$(VERSION) && \
 	    $(call erlang,stage/$(NAME)-$(VERSION)) && \
 	    echo "$(ERN) install stage/$(NAME)-$(VERSION)" && \
 	    $(ERN) install stage/$(NAME)-$(VERSION); \

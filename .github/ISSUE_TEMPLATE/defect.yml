@@ -14,7 +14,7 @@ body:
     attributes:
       label: ern --version
       description: What `ern --version` prints, and the OTP release Ernest runs on.
-      placeholder: ern 0.14.0, OTP 29
+      placeholder: ern 0.15.0, OTP 29
     validations:
       required: true
   - type: input
