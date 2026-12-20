@@ -5,8 +5,10 @@
 /// to a block: pad the message to a multiple of a block size before sealing it,
 /// and unpad it after opening it.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **The padding.** `pad` adds the byte 128 and then zeros, up to the next
 /// multiple of the block size. It always adds at least one byte, so a message

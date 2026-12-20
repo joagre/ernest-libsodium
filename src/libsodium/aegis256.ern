@@ -11,8 +11,10 @@
 /// not guaranteed to resist side channels, and libsodium recommends
 /// `Libsodium.XChaCha20Poly1305`.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Nonces.** Seal at most one message with a nonce under a key.
 /// `randomNonce` draws a nonce at random, which libsodium calls safe: at 32

@@ -7,8 +7,10 @@
 /// not be secret. To seal to a recipient without naming a sender, use
 /// `Libsodium.SealedBox`.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Nonces.** Seal at most one message with a nonce between two key pairs, in
 /// either direction, since both directions share one key. `randomNonce` draws
@@ -22,10 +24,9 @@
 /// **Keys and nonces.** Each is an abstract type that only this module's
 /// functions make, `publicKeyFromBytes` and its kin from outside bytes.
 /// `publicKeyFromBytes` refuses a public key of low order, to which libsodium
-/// refuses to seal. It refuses too the bytes that encode a key a second time,
-/// so a public key has one encoding, and two `PublicKey`s are one key only
-/// where they are equal. A `PublicKey` has equality, and a `SecretKey`, a
-/// `Nonce` and a `SharedKey` have none. `Io.show` writes each as `<abstract>`.
+/// refuses to seal. It also refuses a non-canonical encoding, so equal keys
+/// have equal bytes. A `PublicKey` has equality, and a `SecretKey`, a `Nonce`
+/// and a `SharedKey` have none. `Io.show` writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes stay in the node's memory until the host
 /// collects them, and nothing in the library erases them sooner.

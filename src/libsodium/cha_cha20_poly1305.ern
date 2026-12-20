@@ -12,14 +12,19 @@
 /// The original ChaCha20-Poly1305 is there for a protocol or a program that
 /// asks for it.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Nonces.** Seal at most one message with a nonce under a key. At 8 bytes,
 /// nonces drawn at random repeat too soon, so the module draws none. A program
 /// makes each nonce by `nonceFromBytes`, from a counter or from what its
 /// protocol gives. libsodium advises drawing the first nonce at random and
 /// incrementing it for each later message under the key.
+/// `Libsodium.RandomBytes.draw(nonceSize)` draws the first nonce's bytes, and
+/// `Libsodium.Helpers.increment` answers each later nonce's bytes from the
+/// previous nonce's bytes.
 ///
 /// **Two directions.** Two parties who seal under one key keep their nonces
 /// apart. libsodium advises a key for each direction, or else one bit of the

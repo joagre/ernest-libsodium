@@ -1,8 +1,8 @@
 /// libsodium, the cryptography library, over its Erlang binding `libsodium`,
 /// which compiles libsodium into a NIF.
 ///
-/// The library answers libsodium's version. It binds these pages of
-/// libsodium's documentation, a module each:
+/// The library answers libsodium's version, and has a module for each of
+/// these pages of libsodium's documentation:
 ///
 /// - public-key authenticated encryption, `Libsodium.Box`;
 /// - sealed boxes, `Libsodium.SealedBox`;
@@ -46,12 +46,16 @@
 /// - stream ciphers, a module for each cipher: `Libsodium.XSalsa20`,
 ///   `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`,
 ///   `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
-/// - HChaCha20, which the page of key derivation gives to extend a nonce,
-///   `Libsodium.HChaCha20`;
+/// - HChaCha20, which libsodium's page of key derivation describes for
+///   extending a nonce, `Libsodium.HChaCha20`;
 /// - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
 ///
 /// libsodium's page on converting Ed25519 keys to X25519 keys is bound in
-/// `Libsodium.Box`, whose keys the conversion answers.
+/// `Libsodium.Box`, by `Libsodium.Box.publicKeyFromSignature` and
+/// `Libsodium.Box.secretKeyFromSignature`.
+///
+/// A page's *Since* line, such as *Since libsodium 0.1.0*, gives this
+/// library's version, not the C library's.
 ///
 /// A program that calls the library runs with the binding's `ebin` directory
 /// on its load path. The binding loads its NIF from the `priv` directory

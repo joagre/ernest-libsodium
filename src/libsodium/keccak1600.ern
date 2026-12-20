@@ -12,8 +12,10 @@
 /// example shows. For SHA-3, SHAKE and TurboSHAKE, use their modules, as
 /// libsodium asks: they pad and separate for the program.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Offsets.** `absorb` and `extract` take bytes at an offset into the
 /// state, counted from 0. Where the bytes would fall outside the state's 200,

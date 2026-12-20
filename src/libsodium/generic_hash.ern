@@ -5,8 +5,10 @@
 /// identify a message, or a file read in parts, by a short value. Under a key,
 /// the hash is one that only the key's holders compute, a MAC or a PRF.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **No password hash.** A hash is fast to compute, so a guesser tries many
 /// passwords against it. Hash a password with `Libsodium.PasswordHash`.

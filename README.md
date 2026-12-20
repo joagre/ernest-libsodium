@@ -2,7 +2,7 @@
 
 *The Importance of Being Ernest, a Trivial Comedy for Serious People*
 
-This library is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium 1.0.22 into a NIF. It answers libsodium's version, `Libsodium.version()`, and binds these pages of libsodium's documentation, a module each:
+This library is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium 1.0.22 into a NIF. It answers libsodium's version, `Libsodium.version()`, and has a module for each of these pages of libsodium's documentation:
 
 - public-key authenticated encryption, `Libsodium.Box`;
 - sealed boxes, `Libsodium.SealedBox`;
@@ -32,7 +32,7 @@ This library is [libsodium](https://libsodium.org), the cryptography library, fo
 - single-message authentication, `Libsodium.OneTimeAuthentication`;
 - key encapsulation by ML-KEM768 alone, `Libsodium.MlKem768`;
 - stream ciphers, a module for each cipher: `Libsodium.XSalsa20`, `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`, `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
-- HChaCha20, which the page of key derivation gives to extend a nonce, `Libsodium.HChaCha20`;
+- HChaCha20, which libsodium's page of key derivation describes for extending a nonce, `Libsodium.HChaCha20`;
 - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
 
 `docs/plan.md`, in the repository, says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
@@ -69,36 +69,9 @@ ern build --load-path <repo>/build main.ern
 ern run --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ```
 
-`examples/secret_box.ern` is a whole program over the library. It seals a message under a secret key, opens it, and shows that a changed ciphertext does not open:
+`examples/secret_box.ern` is a whole program over the library. Its heart seals a message under a secret key, opens it, and shows that a changed ciphertext does not open; the file holds the rest, which prints the lines and checks each:
 
 ```ernest
-//
-// Secret box: a message sealed under a secret key, and opened with it
-//
-// Two parties who share a secret key seal a message under the key and a
-// nonce, and open it with the same two. The nonce travels beside the
-// ciphertext and need not be secret. A ciphertext changed in a single bit
-// does not open: `open` answers `None` for it. `Libsodium.SecretBox`'s page
-// says the rest.
-//
-// The program prints a line for each step. Where a step does not do what its
-// line says, the program faults instead, so a broken library fails
-// `make test`. Given a path, it also writes the lines there, as
-// `make examples` runs it.
-//
-// Run it by hand from the checkout, once `make` has built the library:
-//
-//     ern build --source-root examples --build-root examples/build --load-path build examples
-//     ern run --load-path build --libs-dir erl examples/build/secret_box.erc
-//
-
-export fn main() : Unit = {
-    let output = outputPath(Os.arguments);
-    let lines = sealAndOpen();
-    List.forEach(lines, Io.println);
-    Option.forEach(output, fn(path) = write(path, lines))
-}
-
 fn sealAndOpen() : List(String) = {
     let key = Libsodium.SecretBox.randomKey();
     let nonce = Libsodium.SecretBox.randomNonce();
@@ -114,56 +87,32 @@ fn sealAndOpen() : List(String) = {
      checked("a ciphertext changed in one bit does not open",
              Libsodium.SecretBox.open(changed, nonce, key) == None)]
 }
-
-// The ciphertext with the lowest bit of its first byte flipped.
-fn flipFirstBit(ciphertext : Bytes) : Bytes =
-    match ciphertext {
-        <<first, rest:bytes>> -> <<Int.bitXor(first, 1)>> <> rest
-      | _ -> fault("a ciphertext is never empty: it holds a MAC of 16 bytes")
-    }
-
-// The line, where what it says holds, and a fault where it does not.
-fn checked(line : String, holds : Bool) : String =
-    if holds then line else fault("the library did not do what the line says: \{line}")
-
-// The path to write the lines to, where one is given. Other arguments end
-// the program with status 2.
-fn outputPath(arguments : List(String)) : Option(Path) =
-    match arguments {
-        [] ->
-            None
-      | [path] ->
-            Some(Path(path))
-      | _ -> {
-            Io.printlnError("usage: secret_box [path]");
-            Os.exit(2)
-        }
-    }
-
-// Writes the lines to the path, and ends with status 1 where it cannot.
-fn write(path : Path, lines : List(String)) : Unit =
-    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
-        Right(Unit) ->
-            Unit
-      | Left(error) -> {
-            let errorText = Io.errorText(error);
-            Io.printlnError("secret_box: cannot write \{path}: \{errorText}");
-            Os.exit(1)
-        }
-    }
 ```
 
 Beside it, `examples/box.ern` seals a message from one key pair to another, and `examples/sealed_box.ern` seals one to a public key from a sender with no key pair. `examples/signature.ern` signs a message and verifies it, and `examples/password.ern` hashes a password for storage and checks a login against it. `examples/secret_stream.ern` seals a message in parts as a stream and refuses one cut short, and `examples/generic_hash.ern` hashes bytes, with a key and without. `make test` builds and runs each.
 
-The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from.
+The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from. A page's *Since* line gives this library's version, not the C library's.
 
 `make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out.
 
-A program that names the library in its `package.conf` takes it from the release's archive. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later, and Ernest does not check it. Elsewhere the archive unpacks and builds without a word, and the first call that reaches the NIF's module faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program names by its own digest.
+A program that names the library in its `package.conf` takes it from the release's archive, which stands with its checksum on the repository's [releases page](https://github.com/joagre/ernest-libsodium/releases), its `sha256` in the `.sha256` file beside it:
+
+```json
+"packages": [
+  {
+    "name": "libsodium",
+    "version": "0.1.0",
+    "url": "https://github.com/joagre/ernest-libsodium/releases/download/v0.1.0/libsodium-0.1.0.tar.gz",
+    "sha256": "<the 64 hexadecimal digits of libsodium-0.1.0.tar.gz.sha256>"
+  }
+]
+```
+
+The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later, and Ernest does not check it. Elsewhere the archive unpacks and builds without a word, and the first call that reaches the NIF's module faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program names by its own digest.
 
 ## The documents
 
-`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design; in the repository, `docs/README.md` says what each other document is.
+`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design; in the repository, `docs/README.md` says what each other document is. [`SECURITY.md`](SECURITY.md) says where a security hole is reported.
 
 The tests live in the modules they test, which `make test` runs. `test/`, where it exists, holds tests run end to end, modules of tests that run the library with the checkout as their working directory, and `make test` runs them too. `tools/` holds the checker of the documents, which `make test` runs last.
 

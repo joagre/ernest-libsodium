@@ -6,8 +6,10 @@
 /// where a fresh key comes with each message. For a key that authenticates
 /// many messages, use `Libsodium.Authentication`.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **A key authenticates one message.** Two MACs under one key give the key
 /// away, and with it a forger makes a MAC of any message. So a key is drawn
@@ -35,7 +37,7 @@
 /// (report §3.11). The compiler refuses each operation that would carry one
 /// to another node.
 ///
-/// **Keys.** A `Key` is an abstract type, made only by `randomKey`, and from
+/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
 /// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` and
 /// a `Parts` have no equality, and `Io.show` writes each as `<abstract>`.
 ///

@@ -7,8 +7,10 @@
 /// peer's, since the exchange shows only that the peer holds the matching
 /// secret key.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Two keys, one for each direction.** The session keys are a
 /// `SessionKeys`, whose field `incoming` opens what the peer sends and whose
@@ -26,11 +28,11 @@
 /// **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
 /// module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
 /// outside bytes. `publicKeyFromBytes` refuses the bytes that
-/// `Libsodium.Box.publicKeyFromBytes` refuses. So a public key has one
-/// encoding, and none is of low order, which libsodium refuses to exchange
-/// with, so `clientSessionKeys` and `serverSessionKeys` never fail. A
-/// `PublicKey` has equality, and a `SecretKey` and a `SessionKeys` have none.
-/// `Io.show` writes each key as `<abstract>`.
+/// `Libsodium.Box.publicKeyFromBytes` refuses. A public key therefore has one
+/// encoding and is never of low order. libsodium's exchange fails only for a
+/// key of low order, so `clientSessionKeys` and `serverSessionKeys` never
+/// fail. A `PublicKey` has equality, and a `SecretKey` and a `SessionKeys`
+/// have none. `Io.show` writes each key as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes, a session key's among them, stay in the
 /// node's memory until the host collects them, and nothing in the library

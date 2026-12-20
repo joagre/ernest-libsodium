@@ -6,8 +6,10 @@
 /// network, and their readers should not see the addresses. A holder of the
 /// key decrypts an encrypted address back.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **What shows.** Two IPv4 addresses, or two IPv6 addresses, whose first bits
 /// are equal encrypt to addresses whose first bits are equal, as many and no
@@ -38,7 +40,7 @@
 /// `decrypt` under another key answers another address, and nothing tells it
 /// from the right one.
 ///
-/// **Keys.** A `Key` is an abstract type, made only by `randomKey`, and from
+/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
 /// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` has
 /// no equality, and `Io.show` writes it as `<abstract>`.
 ///

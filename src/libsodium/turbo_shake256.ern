@@ -6,8 +6,10 @@
 /// protocol fixes, for a key from a message, or for a stream of bytes that one
 /// message makes again at every call.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Which of the four.** libsodium binds TurboSHAKE128 and TurboSHAKE256, of
 /// RFC 9861, and SHAKE128 and SHAKE256, of FIPS 202. TurboSHAKE runs about

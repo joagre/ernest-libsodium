@@ -5,15 +5,17 @@
 /// webhook or of a request to an API. The service and the program share a
 /// secret key, and the service's documentation says how the MAC is written,
 /// often in hexadecimal. For a program's own MACs under a key it draws, use
-/// `Libsodium.Authentication`, as libsodium asks. Under a key of 32 bytes, it
-/// computes the MAC this module does.
+/// `Libsodium.Authentication`, as libsodium asks. Under a key of 32 bytes,
+/// `Libsodium.Authentication` computes the MAC this module does.
 ///
 /// **Not HMAC over SHA-512/256.** SHA-512/256 is a hash of its own, and HMAC
 /// over it gives other MACs than this module does. libsodium does not provide
 /// it.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **A MAC hides nothing.** A MAC shows that a holder of the key made the
 /// message, and the message stays readable by anyone who sees it. To keep it

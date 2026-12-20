@@ -8,8 +8,10 @@
 /// The sender must already trust that the public key it holds is the
 /// recipient's.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Post-quantum.** X-Wing combines ML-KEM768 with X25519, and stays secure
 /// while either of them does. libsodium names it its default choice for new

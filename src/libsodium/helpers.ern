@@ -1,8 +1,10 @@
 /// libsodium's helpers: bytes compared in constant time, hexadecimal and
 /// Base64, and bytes read as numbers, such as a nonce kept as a counter.
 ///
-/// A program that calls the module runs with the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says.
+/// A program that calls the module needs the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says. The library's installation and its
+/// package give the `ebin`, and a run against a checkout of the library names
+/// the checkout's `erl` by `--libs-dir`.
 ///
 /// **Comparing a secret.** `areEqual` compares two byte strings in a time that
 /// depends on their length alone. Compare a secret, a MAC or a key through it
@@ -295,7 +297,7 @@ foreign fn rawCompareNumbers(first : Bytes, second : Bytes) : Int =
     "libsodium_utils:compare/2"
 
 /// Whether the number is zero, every byte of it zero, in a time that depends
-/// on its length alone. No bytes are zero.
+/// on its length alone. An empty byte string is zero.
 ///
 /// ### Examples
 ///
