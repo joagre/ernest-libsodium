@@ -25,15 +25,15 @@
 /// holds ASCII characters other than NUL, and any other `ignore` answers
 /// `None`. So does a text that holds a NUL.
 ///
-/// **Numbers.** `increment`, `add`, `subtract`, `compare` and `isZero` read
-/// bytes as an unsigned number of their length, little-endian, the first byte
-/// the lowest. Each runs in a time that depends on the length alone. A number
-/// wraps around past its largest value, to zero.
+/// **Numbers.** `increment`, `add`, `subtract`, `compareNumbers` and `isZero`
+/// read bytes as an unsigned number of their length, little-endian, the first
+/// byte the lowest. Each runs in a time that depends on the length alone. A
+/// number wraps around past its largest value, to zero.
 ///
 /// **A nonce kept as a counter.** A party that numbers its messages keeps its
 /// nonce as such a number: `increment` gives each message the next nonce. The
-/// receiver refuses a message whose nonce `compare` does not find above the
-/// last one it opened, so a message replayed is refused.
+/// receiver refuses a message whose nonce `compareNumbers` does not find above
+/// the last one it opened, so a message replayed is refused.
 ///
 /// ## Examples
 ///
@@ -54,7 +54,8 @@
 /// {
 ///     let first = Bytes.repeat(<<0>>, Libsodium.SecretBox.nonceSize);
 ///     let second = Libsodium.Helpers.increment(first);
-///     #(Libsodium.Helpers.compare(second, first), Libsodium.Helpers.compare(first, second))
+///     #(Libsodium.Helpers.compareNumbers(second, first),
+///       Libsodium.Helpers.compareNumbers(first, second))
 /// }
 /// // => #(Some(Greater), Some(Less))
 /// ```
@@ -269,14 +270,14 @@ foreign fn rawSub(first : Bytes, second : Bytes) : Bytes =
 /// The last byte is the highest:
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.compare(<<255, 1>>, <<0, 2>>),
-///   Libsodium.Helpers.compare(<<1, 2>>, <<1, 2>>),
-///   Libsodium.Helpers.compare(<<1>>, <<1, 2>>))
+/// #(Libsodium.Helpers.compareNumbers(<<255, 1>>, <<0, 2>>),
+///   Libsodium.Helpers.compareNumbers(<<1, 2>>, <<1, 2>>),
+///   Libsodium.Helpers.compareNumbers(<<1>>, <<1, 2>>))
 /// // => #(Some(Less), Some(Equal), None)
 /// ```
-export fn compare(first : Bytes, second : Bytes) : Option(Ordering) =
+export fn compareNumbers(first : Bytes, second : Bytes) : Option(Ordering) =
     if Bytes.size(first) == Bytes.size(second) then
-        Some(ordering(rawCompare(first, second)))
+        Some(ordering(rawCompareNumbers(first, second)))
     else
         None
 
@@ -286,7 +287,7 @@ fn ordering(order : Int) : Ordering =
 
 // libsodium's comparison of two numbers of one length, in constant time: -1,
 // 0 or 1.
-foreign fn rawCompare(first : Bytes, second : Bytes) : Int =
+foreign fn rawCompareNumbers(first : Bytes, second : Bytes) : Int =
     "libsodium_utils:compare/2"
 
 /// Whether the number is zero, every byte of it zero, in a time that depends
@@ -462,26 +463,27 @@ let numbersWrap =
                      Some(<<100, 2>>)))
     })
 
-// design §21: compare orders little-endian numbers by their last byte first,
-// so numbers that differ only in the last byte order by it, whichever way the
-// first byte would order them.
-let compareOrders = Test.Case(name = "compare orders by the last byte first", run = fn() = {
-    Test.equal([compare(<<255, 1>>, <<0, 2>>),
-                compare(<<0, 2>>, <<255, 1>>),
-                compare(<<7, 2>>, <<7, 2>>),
-                compare(<<>>, <<>>),
-                compare(<<0, 0, 1>>, <<255, 255, 0>>)],
-               [Some(Less), Some(Greater), Some(Equal), Some(Equal), Some(Greater)])
-})
+// design §21: compareNumbers orders little-endian numbers by their last byte
+// first, so numbers that differ only in the last byte order by it, whichever
+// way the first byte would order them.
+let compareNumbersOrders =
+    Test.Case(name = "compareNumbers orders by the last byte first", run = fn() = {
+        Test.equal([compareNumbers(<<255, 1>>, <<0, 2>>),
+                    compareNumbers(<<0, 2>>, <<255, 1>>),
+                    compareNumbers(<<7, 2>>, <<7, 2>>),
+                    compareNumbers(<<>>, <<>>),
+                    compareNumbers(<<0, 0, 1>>, <<255, 255, 0>>)],
+                   [Some(Less), Some(Greater), Some(Equal), Some(Equal), Some(Greater)])
+    })
 
-// design §21: add, subtract and compare answer None for two lengths, which
-// they answer before the binding.
+// design §21: add, subtract and compareNumbers answer None for two lengths,
+// which they answer before the binding.
 let numbersOfTwoLengths =
-    Test.Case(name = "add, subtract and compare answer None for two lengths", run = fn() = {
+    Test.Case(name = "add, subtract and compareNumbers answer None for two lengths", run = fn() = {
         Test.equal(#(add(<<1>>, <<1, 0>>),
                      subtract(<<1, 0>>, <<1>>),
-                     compare(<<1>>, <<1, 0>>),
-                     compare(<<>>, <<0>>)),
+                     compareNumbers(<<1>>, <<1, 0>>),
+                     compareNumbers(<<>>, <<0>>)),
                    #(None, None, None, None))
     })
 

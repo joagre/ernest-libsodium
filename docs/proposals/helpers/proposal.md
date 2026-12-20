@@ -47,7 +47,7 @@ export fn fromBase64(text : String, variant : Base64, ignore : String) : Option(
 export fn increment(number : Bytes) : Bytes
 export fn add(first : Bytes, second : Bytes) : Option(Bytes)
 export fn subtract(first : Bytes, second : Bytes) : Option(Bytes)
-export fn compare(first : Bytes, second : Bytes) : Option(Ordering)
+export fn compareNumbers(first : Bytes, second : Bytes) : Option(Ordering)
 export fn isZero(number : Bytes) : Bool
 
 // src/libsodium/padding.ern, the namespace Libsodium.Padding
@@ -55,12 +55,12 @@ export fn pad(message : Bytes, blockSize : Int) : Option(Bytes)
 export fn unpad(padded : Bytes, blockSize : Int) : Option(Bytes)
 ```
 
-A `Base64` has equality by its structure, since Ernest takes `derives equality` on an abstract type alone, corrected at the build. `areEqual` answers `false` for two lengths. `add`, `subtract` and `compare` answer `None` for two lengths. `pad` and `unpad` answer `None` for a block size below 1, and `unpad` for bytes not padded to the block size.
+A `Base64` has equality by its structure, since Ernest takes `derives equality` on an abstract type alone, corrected at the build. `areEqual` answers `false` for two lengths. `add`, `subtract` and `compareNumbers` answer `None` for two lengths. `pad` and `unpad` answer `None` for a block size below 1, and `unpad` for bytes not padded to the block size.
 
 ## The decisions
 
 1. **`Libsodium.Helpers` for the *Helpers* page, and `Libsodium.Padding` for *Padding***, as design §1 names a module for its page. Recommended. The alternative splits the helpers by what they do, `ConstantTime`, `Base64` and the like, which no page names.
-2. **The names `areEqual`, `toHex`, `fromHex`, `toBase64`, `fromBase64`, `increment`, `add`, `subtract`, `compare` and `isZero`.** Recommended by the style guide: a yes-or-no reads as the question; a conversion is named by the other type, as `Bytes.toHex` and `Bytes.fromHex` are; `subtract` spells out `sub`; and `compare` answers Ernest's `Ordering`, as every compare of Ernest's does. The alternatives are libsodium's names, `memcmp`, `bin2hex` and the like.
+2. **The names `areEqual`, `toHex`, `fromHex`, `toBase64`, `fromBase64`, `increment`, `add`, `subtract`, `compareNumbers` and `isZero`.** Recommended by the style guide: a yes-or-no reads as the question; a conversion is named by the other type, as `Bytes.toHex` and `Bytes.fromHex` are; `subtract` spells out `sub`; and `compareNumbers` answers Ernest's `Ordering`, under a name of its own, since the style guide keeps `compare`, a prelude name, to the prelude's meaning; it was first `compare`, and was renamed with the user after the build. The alternatives are libsodium's names, `memcmp`, `bin2hex` and the like.
 3. **Hexadecimal is bound, beside Ernest's `Bytes.toHex` and `Bytes.fromHex`.** Recommended: libsodium's runs in constant time for a given size, which a key's encoding needs and Ernest's does not promise, and it skips the characters a program names. The module's page says when each serves. The alternative leaves hexadecimal to Ernest (principle 2).
 4. **A Base64 variant is a type of four constructors**, an argument of both functions, and `ignore` is always an argument, `""` where there is none. Recommended: libsodium asks bindings for specialized functions, and a type admits only its four variants (principle 1); one argument keeps one function a direction (principle 2). The alternative is eight functions, one for each variant and direction.
 5. **Milestone 6's second item, version and processor features, goes.** Recommended: no page of libsodium's documents the binding's `libsodium_version` beyond `Libsodium.version()`, `libsodium_runtime` or `crypto_verify_*`, as design §1 binds only what a page documents; `Aes256Gcm.isAvailable` answers the one processor feature a page names, and `areEqual` the comparison `crypto_verify_*` makes. The alternative binds them as `Libsodium.Runtime`.
