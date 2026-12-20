@@ -179,9 +179,29 @@ An address is a text that `Tcp.ipAddress` reads, an IPv4 address standing for it
 
 `toBase64(bytes, variant)` answers the bytes in a variant of Base64, and `fromBase64(text, variant, ignore)` the bytes that a text of that variant writes, skipping each character of `ignore`, and `None` for a text that is no Base64 of the variant. `fromHex` and `fromBase64` answer `None` for a text that holds a NUL, and for an `ignore` that holds one or a character outside ASCII.
 
-`increment`, `add`, `subtract`, `compare` and `isZero` read bytes as an unsigned number of their length, little-endian, and run in constant time for a given length. `increment(number)` answers the number plus one, and `add(first, second)` and `subtract(first, second)` the sum and the difference, each modulo 2^(8 × length), so each wraps. `compare(first, second)` answers the two numbers' `Ordering`. `add`, `subtract` and `compare` answer `None` for two lengths. `isZero(number)` answers whether every byte is zero, `true` for no bytes.
+`increment`, `add`, `subtract`, `compareNumbers` and `isZero` read bytes as an unsigned number of their length, little-endian, and run in constant time for a given length. `increment(number)` answers the number plus one, and `add(first, second)` and `subtract(first, second)` the sum and the difference, each modulo 2^(8 × length), so each wraps. `compareNumbers(first, second)` answers the two numbers' `Ordering`. `add`, `subtract` and `compareNumbers` answer `None` for two lengths. `isZero(number)` answers whether every byte is zero, `true` for no bytes.
 
 `Libsodium.Padding` binds libsodium's padding, ISO/IEC 7816-4. `pad(message, blockSize)` answers the message padded to a multiple of the block size, at least one byte longer, and `unpad(padded, blockSize)` the message back, and `None` for bytes not padded to that block size, a length that is no multiple of it among them. Both answer `None` for a block size below 1, and `pad` faults where the host refuses the memory the block size asks. Helpers bind neither secure memory nor an address's conversion to bytes.
+
+## 22. X25519
+
+`Libsodium.X25519` binds libsodium's point multiplication over Curve25519, `crypto_scalarmult`. Its size is `sharedSize`, 32. `multiply(secretKey, publicKey)` answers the X25519 product of a `Box.SecretKey` and a `Box.PublicKey`, the same at both ends of two key pairs, and never fails, since `Box` refuses a public key of low order. The product is no key until hashed with both public keys, which the module's page states and `KeyExchange` does. The base point's multiplication is `Box.publicKey`.
+
+## 23. Ed25519
+
+`Libsodium.Ed25519` binds libsodium's arithmetic over edwards25519, `crypto_core_ed25519` and `crypto_scalarmult_ed25519`. Its types are `Point` and `Scalar`. Its sizes are `pointSize`, 32, `scalarSize`, 32, `uniformSize`, 32, and `wideScalarSize`, 64.
+
+A point is one that libsodium's `is_valid_point` takes: on the curve, canonical, on the main subgroup and not of small order, so never the identity. A scalar is below L, the main subgroup's order. `pointFromBytes` and `scalarFromBytes` answer `None` for any other bytes. A point has equality and a scalar has none, and `Io.show` writes each as `<abstract>`. No scalar is wiped, as §4 has it for a key.
+
+`randomPoint()` answers a point drawn at random, and `pointFromUniform(bytes)` the point that Elligator 2 maps `uniformSize` bytes to, and `None` for another length or a point that is no point of the module's. `add(first, second)` and `subtract(first, second)` answer the sum and the difference, and `None` where it is the identity. `multiply(scalar, point)` answers the point multiplied by the scalar, and `multiplyBase(scalar)` the base point multiplied by it, each `None` for a scalar of zero. `multiplyClamped(scalar, point)` and `multiplyBaseClamped(scalar)` take any `scalarSize` bytes, which libsodium clamps, and answer `None` for another length and for 32 zero bytes, which libsodium refuses as given.
+
+`randomScalar()` answers a scalar drawn at random, never zero. `reduce(bytes)` answers `wideScalarSize` bytes modulo L, and `None` for another length. `invert(scalar)` answers the scalar's inverse, and `None` for zero. `negate`, `complement`, `addScalars`, `subtractScalars` and `multiplyScalars` answer −s, 1 − s, the sum, the difference and the product, modulo L.
+
+## 24. Ristretto255
+
+`Libsodium.Ristretto255` binds libsodium's ristretto255 group, `crypto_core_ristretto255` and `crypto_scalarmult_ristretto255`. Its types are `Point` and `Scalar`. Its sizes are `pointSize`, 32, `scalarSize`, 32, `hashSize`, 64, and `wideScalarSize`, 64.
+
+A point is the canonical encoding of an element of the group, the identity among them. A scalar is below L, the group's order. `pointFromBytes` and `scalarFromBytes` answer `None` for any other bytes, and a point and a scalar are as `Ed25519`'s are. `randomPoint()` answers a point drawn at random, and `pointFromHash(bytes)` the point that `hashSize` bytes map to, and `None` for another length. `add` and `subtract` answer the sum and the difference. `multiply(scalar, point)` and `multiplyBase(scalar)` answer as `Ed25519`'s do, and `None` where the product is the identity, for a scalar of zero or the identity multiplied. Its scalar functions are `Ed25519`'s, over the same L.
 
 ## Glossary
 

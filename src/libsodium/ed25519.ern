@@ -1,0 +1,836 @@
+/// Arithmetic over edwards25519, libsodium's `crypto_core_ed25519` and
+/// `crypto_scalarmult_ed25519`: the points of the curve's main subgroup, the
+/// scalars modulo its order, and the operations between them.
+///
+/// The module serves a protocol built over a group of prime order, such as a
+/// blinded computation, an oblivious pseudorandom function or a key agreement
+/// a protocol defines. To sign a message, use `Libsodium.Signature`, and to
+/// agree on keys, `Libsodium.KeyExchange`.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Prefer Ristretto255.** edwards25519 has a cofactor of 8: the curve holds
+/// points outside its main subgroup, which a protocol must refuse or clear.
+/// `Libsodium.Ristretto255` is a group of prime order over the same curve,
+/// which spares a protocol the cofactor. A new protocol uses it, and a
+/// protocol that names edwards25519 uses this module.
+///
+/// **Points.** A `Point` is a point of the main subgroup other than the
+/// identity, in libsodium's canonical encoding of `pointSize` bytes.
+/// `pointFromBytes` refuses any other bytes: a point off the curve, an
+/// encoding that is not canonical, a point outside the main subgroup, and a
+/// point of small order, the identity among them. Every function that answers
+/// a point answers one of these, so `add` and `subtract` answer `None` where
+/// the result is the identity. Two points are equal where their bytes are.
+///
+/// **Scalars.** A `Scalar` is a number below L, the order of the main
+/// subgroup, 2^252 + 27742317777372353535851937790883648493, in `scalarSize`
+/// bytes, little-endian. `scalarFromBytes` refuses a number at or above L, and
+/// `reduce` takes `wideScalarSize` bytes, such as a hash, modulo L. The
+/// arithmetic of scalars is modulo L. A `Scalar` has no equality, and
+/// `Io.show` writes a point and a scalar as `<abstract>`.
+///
+/// **Clamped scalars.** `multiplyClamped` and `multiplyBaseClamped` take any
+/// `scalarSize` bytes, which libsodium clamps as X25519 clamps a secret key:
+/// it clears the three lowest bits and the highest, and sets the one below
+/// the highest. They serve a protocol that names clamping. libsodium refuses
+/// 32 zero bytes before it clamps them.
+///
+/// **No scalar is wiped.** A scalar's bytes stay in the node's memory until
+/// the host collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// The blinded computation of libsodium's page: the first party learns f(x),
+/// p(x) multiplied by k, where p(x) maps its input x to a point. The second
+/// party holds the secret k, and never sees x:
+///
+/// ```ernest
+/// {
+///     let input = Libsodium.RandomBytes.draw(Libsodium.Ed25519.uniformSize);
+///     let blind = Libsodium.Ed25519.randomScalar();
+///     let secret = Libsodium.Ed25519.randomScalar();
+///     // The first party sends a, its input's point p(x) plus the base point
+///     // multiplied by its blind r.
+///     let inputPoint = Libsodium.Ed25519.pointFromUniform(input);
+///     let blinded = match #(inputPoint, Libsodium.Ed25519.multiplyBase(blind)) {
+///         #(Some(point), Some(blinding)) -> Libsodium.Ed25519.add(point, blinding)
+///       | _ -> None
+///     };
+///     // The second party sends v, its public key, the base point multiplied by
+///     // its secret k, and b, a multiplied by k.
+///     let publicKey = Libsodium.Ed25519.multiplyBase(secret);
+///     let evaluated =
+///         Option.andThen(blinded, fn(point) = Libsodium.Ed25519.multiply(secret, point));
+///     // The first party adds v multiplied by -r to b, which leaves f(x).
+///     let minusBlind = Libsodium.Ed25519.negate(blind);
+///     let unblinding =
+///         Option.andThen(publicKey, fn(point) = Libsodium.Ed25519.multiply(minusBlind, point));
+///     let output = match #(evaluated, unblinding) {
+///         #(Some(point), Some(other)) -> Libsodium.Ed25519.add(point, other)
+///       | _ -> None
+///     };
+///     output == Option.andThen(inputPoint, fn(point) = Libsodium.Ed25519.multiply(secret, point))
+/// }
+/// // => true
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Ristretto255`, the group of prime order to prefer,
+/// `Libsodium.X25519` for a protocol that names X25519, and
+/// `Libsodium.Signature`, which signs over edwards25519.
+///
+/// since 0.1.0
+
+/// A point of the main subgroup other than the identity, in libsodium's
+/// canonical encoding. Two points are equal where their bytes are.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let point = Libsodium.Ed25519.randomPoint();
+///     Libsodium.Ed25519.pointFromBytes(Libsodium.Ed25519.pointToBytes(point)) == Some(point)
+/// }
+/// // => true
+/// ```
+export abstract type Point = Point(Bytes) derives equality
+
+/// A number below L, the order of the main subgroup. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Ed25519.randomScalar())
+/// // => "<abstract>"
+/// ```
+export abstract type Scalar = Scalar(Bytes)
+
+/// The size of a point in bytes, 32.
+export let pointSize : Int = 32
+
+/// The size of a scalar in bytes, 32.
+export let scalarSize : Int = 32
+
+/// The size in bytes of what `pointFromUniform` maps to a point, 32.
+export let uniformSize : Int = 32
+
+/// The size in bytes of what `reduce` reduces to a scalar, 64.
+export let wideScalarSize : Int = 64
+
+/// A point drawn at random.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Libsodium.Ed25519.randomPoint() == Libsodium.Ed25519.randomPoint()
+/// // => false
+/// ```
+export fn randomPoint() : Point =
+    match pointOf(rawRandom()) {
+        Some(point) -> point
+      | None -> randomPoint()
+    }
+
+// libsodium maps the bytes it draws as pointFromUniform maps them, which
+// gives the identity for a few of the 2^256 draws, and then the module draws
+// again.
+foreign fn rawRandom() : Bytes =
+    "libsodium_crypto_core_ed25519:random/0"
+
+// The point that bytes of pointSize are, where is_valid_point takes them.
+fn pointOf(bytes : Bytes) : Option(Point) =
+    if rawIsValidPoint(bytes) == 1 then Some(Point(bytes)) else None
+
+foreign fn rawIsValidPoint(bytes : Bytes) : Int =
+    "libsodium_crypto_core_ed25519:is_valid_point/1"
+
+/// The point that Elligator 2 maps `uniformSize` bytes to, the same at every
+/// call. Bytes of another length answer `None`, and so do the few bytes that
+/// map to the identity, the 32 zero bytes among them.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Libsodium.RandomBytes.draw(Libsodium.Ed25519.uniformSize);
+///     #(Libsodium.Ed25519.pointFromUniform(bytes) == Libsodium.Ed25519.pointFromUniform(bytes),
+///       Libsodium.Ed25519.pointFromUniform(Bytes.repeat(<<0>>, 32)),
+///       Libsodium.Ed25519.pointFromUniform(<<1, 2, 3>>))
+/// }
+/// // => #(true, None, None)
+/// ```
+export fn pointFromUniform(bytes : Bytes) : Option(Point) =
+    if Bytes.size(bytes) == uniformSize then pointOf(rawFromUniform(bytes)) else None
+
+// libsodium's map answers 0 for all bytes, so the binding never answers -1.
+foreign fn rawFromUniform(bytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:from_uniform/1"
+
+/// The sum of two points, and `None` where it is the identity, which is no
+/// `Point`: for a point and its negation.
+///
+/// ### Examples
+///
+/// The base point multiplied by a scalar, added to itself and to the base
+/// point multiplied by the scalar's negation:
+///
+/// ```ernest
+/// {
+///     let scalar = Libsodium.Ed25519.randomScalar();
+///     let point = Libsodium.Ed25519.multiplyBase(scalar);
+///     let negation = Libsodium.Ed25519.multiplyBase(Libsodium.Ed25519.negate(scalar));
+///     match #(point, negation) {
+///         #(Some(one), Some(other)) ->
+///             #(Libsodium.Ed25519.add(one, one) |> Option.isSome,
+///               Libsodium.Ed25519.add(one, other))
+///       | _ ->
+///             #(false, None)
+///     }
+/// }
+/// // => #(true, None)
+/// ```
+export fn add(Point(firstBytes) as first : Point,
+              Point(secondBytes) as second : Point) : Option(Point) =
+    pointOf(rawAdd(firstBytes, secondBytes))
+
+// libsodium answers -1 only for a point off the curve, which no Point is.
+foreign fn rawAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:add/2"
+
+/// The difference of two points, and `None` where it is the identity, which
+/// is no `Point`: for a point subtracted from itself.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let point = Libsodium.Ed25519.randomPoint();
+///     #(Option.andThen(Libsodium.Ed25519.add(point, point),
+///                      fn(sum) = Libsodium.Ed25519.subtract(sum, point))
+///           == Some(point),
+///       Libsodium.Ed25519.subtract(point, point))
+/// }
+/// // => #(true, None)
+/// ```
+export fn subtract(Point(firstBytes) as first : Point,
+                   Point(secondBytes) as second : Point) : Option(Point) =
+    pointOf(rawSub(firstBytes, secondBytes))
+
+// libsodium answers -1 only for a point off the curve, which no Point is.
+foreign fn rawSub(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:sub/2"
+
+/// The point multiplied by the scalar, and `None` for a scalar of zero, whose
+/// product is the identity.
+///
+/// ### Examples
+///
+/// Multiplying by a scalar and then by its inverse answers the point:
+///
+/// ```ernest
+/// {
+///     let point = Libsodium.Ed25519.randomPoint();
+///     let scalar = Libsodium.Ed25519.randomScalar();
+///     let restored =
+///         match #(Libsodium.Ed25519.invert(scalar), Libsodium.Ed25519.multiply(scalar, point)) {
+///             #(Some(inverse), Some(product)) -> Libsodium.Ed25519.multiply(inverse, product)
+///           | _ -> None
+///         };
+///     restored == Some(point)
+/// }
+/// // => true
+/// ```
+export fn multiply(Scalar(scalarBytes) as scalar : Scalar,
+                   Point(pointBytes) as point : Point) : Option(Point) =
+    Option.map(Foreign.toBytes(rawNoclamp(scalarBytes, pointBytes)), Point)
+
+foreign fn rawNoclamp(scalarBytes : Bytes, pointBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_scalarmult_ed25519:noclamp/2"
+
+/// The base point multiplied by the scalar, and `None` for a scalar of zero,
+/// whose product is the identity.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Option.andThen(Libsodium.Ed25519.scalarFromBytes(Bytes.repeat(<<0>>, 32)),
+///                Libsodium.Ed25519.multiplyBase)
+/// // => None
+/// ```
+export fn multiplyBase(Scalar(scalarBytes) as scalar : Scalar) : Option(Point) =
+    Option.map(Foreign.toBytes(rawBaseNoclamp(scalarBytes)), Point)
+
+foreign fn rawBaseNoclamp(scalarBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_scalarmult_ed25519:base_noclamp/1"
+
+/// The point multiplied by `scalarSize` bytes that libsodium clamps. Bytes of
+/// another length answer `None`, and so do 32 zero bytes, which libsodium
+/// refuses before it clamps them.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let point = Libsodium.Ed25519.randomPoint();
+///     #(Libsodium.Ed25519.multiplyClamped(Libsodium.RandomBytes.draw(32), point) |> Option.isSome,
+///       Libsodium.Ed25519.multiplyClamped(Bytes.repeat(<<0>>, 32), point),
+///       Libsodium.Ed25519.multiplyClamped(<<1, 2, 3>>, point))
+/// }
+/// // => #(true, None, None)
+/// ```
+export fn multiplyClamped(scalar : Bytes, Point(pointBytes) as point : Point) : Option(Point) =
+    if Bytes.size(scalar) == scalarSize then
+        Option.map(Foreign.toBytes(rawScalarmult(scalar, pointBytes)), Point)
+    else
+        None
+
+foreign fn rawScalarmult(scalar : Bytes, pointBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_scalarmult_ed25519:crypto_scalarmult_ed25519/2"
+
+/// The base point multiplied by `scalarSize` bytes that libsodium clamps.
+/// Bytes of another length answer `None`, and so do 32 zero bytes, which
+/// libsodium refuses before it clamps them.
+///
+/// ### Examples
+///
+/// Two scalars that differ only in the bits that clamping fixes answer one
+/// point:
+///
+/// ```ernest
+/// Libsodium.Ed25519.multiplyBaseClamped(<<1, Bytes.repeat(<<0>>, 31):bytes>>)
+///     == Libsodium.Ed25519.multiplyBaseClamped(<<0, Bytes.repeat(<<0>>, 30):bytes, 64>>)
+/// // => true
+/// ```
+export fn multiplyBaseClamped(scalar : Bytes) : Option(Point) =
+    if Bytes.size(scalar) == scalarSize then
+        Option.map(Foreign.toBytes(rawBase(scalar)), Point)
+    else
+        None
+
+foreign fn rawBase(scalar : Bytes) : Foreign.Term =
+    "libsodium_crypto_scalarmult_ed25519:base/1"
+
+/// A scalar drawn at random, never zero.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Option.isSome(Libsodium.Ed25519.multiplyBase(Libsodium.Ed25519.randomScalar()))
+/// // => true
+/// ```
+export fn randomScalar() : Scalar =
+    Scalar(rawScalarRandom())
+
+foreign fn rawScalarRandom() : Bytes =
+    "libsodium_crypto_core_ed25519:scalar_random/0"
+
+/// `wideScalarSize` bytes, read as a little-endian number, modulo L. Bytes of
+/// another length answer `None`.
+///
+/// ### Examples
+///
+/// A hash of 64 bytes reduced to a scalar, and 32 bytes refused:
+///
+/// ```ernest
+/// {
+///     let hash = Libsodium.GenericHash.hash(String.toUtf8("a message"), 64);
+///     #(Option.andThen(hash, Libsodium.Ed25519.reduce) |> Option.isSome,
+///       Libsodium.Ed25519.reduce(Bytes.repeat(<<0>>, 32)))
+/// }
+/// // => #(true, None)
+/// ```
+export fn reduce(bytes : Bytes) : Option(Scalar) =
+    if Bytes.size(bytes) == wideScalarSize then Some(Scalar(rawScalarReduce(bytes))) else None
+
+foreign fn rawScalarReduce(bytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:scalar_reduce/1"
+
+/// The scalar's inverse modulo L, and `None` for zero, which has none.
+///
+/// ### Examples
+///
+/// A scalar times its inverse is one, and zero has no inverse:
+///
+/// ```ernest
+/// {
+///     let scalar = Libsodium.Ed25519.randomScalar();
+///     let product =
+///         Option.map(Libsodium.Ed25519.invert(scalar),
+///                    fn(inverse) = Libsodium.Ed25519.multiplyScalars(scalar, inverse));
+///     #(Option.map(product, Libsodium.Ed25519.scalarToBytes)
+///           == Some(<<1, Bytes.repeat(<<0>>, 31):bytes>>),
+///       Option.andThen(Libsodium.Ed25519.scalarFromBytes(Bytes.repeat(<<0>>, 32)),
+///                      Libsodium.Ed25519.invert))
+/// }
+/// // => #(true, None)
+/// ```
+export fn invert(Scalar(scalarBytes) as scalar : Scalar) : Option(Scalar) =
+    Option.map(Foreign.toBytes(rawScalarInvert(scalarBytes)), Scalar)
+
+foreign fn rawScalarInvert(scalarBytes : Bytes) : Foreign.Term =
+    "libsodium_crypto_core_ed25519:scalar_invert/1"
+
+/// The scalar's negation, L minus the scalar, and zero for zero.
+///
+/// ### Examples
+///
+/// A scalar plus its negation is zero:
+///
+/// ```ernest
+/// {
+///     let scalar = Libsodium.Ed25519.randomScalar();
+///     let sum = Libsodium.Ed25519.addScalars(scalar, Libsodium.Ed25519.negate(scalar));
+///     Libsodium.Ed25519.scalarToBytes(sum) == Bytes.repeat(<<0>>, 32)
+/// }
+/// // => true
+/// ```
+export fn negate(Scalar(scalarBytes) as scalar : Scalar) : Scalar =
+    Scalar(rawScalarNegate(scalarBytes))
+
+foreign fn rawScalarNegate(scalarBytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:scalar_negate/1"
+
+/// The scalar's complement, one minus the scalar modulo L.
+///
+/// ### Examples
+///
+/// A scalar plus its complement is one:
+///
+/// ```ernest
+/// {
+///     let scalar = Libsodium.Ed25519.randomScalar();
+///     let sum = Libsodium.Ed25519.addScalars(scalar, Libsodium.Ed25519.complement(scalar));
+///     Libsodium.Ed25519.scalarToBytes(sum) == <<1, Bytes.repeat(<<0>>, 31):bytes>>
+/// }
+/// // => true
+/// ```
+export fn complement(Scalar(scalarBytes) as scalar : Scalar) : Scalar =
+    Scalar(rawScalarComplement(scalarBytes))
+
+foreign fn rawScalarComplement(scalarBytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:scalar_complement/1"
+
+/// The sum of two scalars modulo L.
+export fn addScalars(Scalar(firstBytes) as first : Scalar,
+                     Scalar(secondBytes) as second : Scalar) : Scalar =
+    Scalar(rawScalarAdd(firstBytes, secondBytes))
+
+foreign fn rawScalarAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:scalar_add/2"
+
+/// The difference of two scalars modulo L.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let scalar = Libsodium.Ed25519.randomScalar();
+///     Libsodium.Ed25519.scalarToBytes(Libsodium.Ed25519.subtractScalars(scalar, scalar))
+///         == Bytes.repeat(<<0>>, 32)
+/// }
+/// // => true
+/// ```
+export fn subtractScalars(Scalar(firstBytes) as first : Scalar,
+                          Scalar(secondBytes) as second : Scalar) : Scalar =
+    Scalar(rawScalarSub(firstBytes, secondBytes))
+
+foreign fn rawScalarSub(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:scalar_sub/2"
+
+/// The product of two scalars modulo L.
+///
+/// ### Examples
+///
+/// Multiplying the base point by two scalars in turn multiplies it by their
+/// product:
+///
+/// ```ernest
+/// {
+///     let first = Libsodium.Ed25519.randomScalar();
+///     let second = Libsodium.Ed25519.randomScalar();
+///     Option.andThen(Libsodium.Ed25519.multiplyBase(first),
+///                    fn(point) = Libsodium.Ed25519.multiply(second, point))
+///         == Libsodium.Ed25519.multiplyBase(Libsodium.Ed25519.multiplyScalars(first, second))
+/// }
+/// // => true
+/// ```
+export fn multiplyScalars(Scalar(firstBytes) as first : Scalar,
+                          Scalar(secondBytes) as second : Scalar) : Scalar =
+    Scalar(rawScalarMul(firstBytes, secondBytes))
+
+foreign fn rawScalarMul(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
+    "libsodium_crypto_core_ed25519:scalar_mul/2"
+
+/// The point that bytes hold. Bytes that are not `pointSize` long answer
+/// `None`, and so do bytes that are no `Point`. Those are a point off the
+/// curve, an encoding that is not canonical, a point outside the main
+/// subgroup, and a point of small order.
+///
+/// ### Examples
+///
+/// The identity is of small order:
+///
+/// ```ernest
+/// Libsodium.Ed25519.pointFromBytes(<<1, Bytes.repeat(<<0>>, 31):bytes>>)
+/// // => None
+/// ```
+export fn pointFromBytes(bytes : Bytes) : Option(Point) =
+    if Bytes.size(bytes) == pointSize then pointOf(bytes) else None
+
+/// The bytes of a point, its canonical encoding.
+export fn pointToBytes(Point(bytes) as point : Point) : Bytes =
+    bytes
+
+/// The scalar that `scalarSize` bytes hold, read as a little-endian number.
+/// Bytes of another length answer `None`, and so does a number at or above L.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Libsodium.Ed25519.scalarToBytes(Libsodium.Ed25519.randomScalar());
+///     #(Option.map(Libsodium.Ed25519.scalarFromBytes(bytes), Libsodium.Ed25519.scalarToBytes)
+///           == Some(bytes),
+///       Option.map(Libsodium.Ed25519.scalarFromBytes(Bytes.repeat(<<255>>, 32)),
+///                  Libsodium.Ed25519.scalarToBytes))
+/// }
+/// // => #(true, None)
+/// ```
+export fn scalarFromBytes(bytes : Bytes) : Option(Scalar) =
+    if Bytes.size(bytes) == scalarSize
+        && rawScalarReduce(<<bytes:bytes, scalarPadding:bytes>>) == bytes then
+        Some(Scalar(bytes))
+    else
+        None
+
+// The zeros after a scalar's bytes that make them wideScalarSize bytes, which
+// reduce answers back where the number is below L and only then.
+let scalarPadding = Bytes.repeat(<<0>>, 32)
+
+/// The bytes of a scalar, a little-endian number below L.
+export fn scalarToBytes(Scalar(bytes) as scalar : Scalar) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes that hexadecimal text spells, for the published vectors.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// L, the order of the main subgroup, in little-endian bytes.
+fn order() : Bytes =
+    bytesOf("edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010")
+
+// L minus one, the largest scalar.
+fn orderLessOne() : Bytes =
+    bytesOf("ecd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010")
+
+// The scalar one, in little-endian bytes.
+fn one() : Bytes =
+    <<1, Bytes.repeat(<<0>>, 31):bytes>>
+
+// The scalar that bytes below L hold.
+fn scalarOf(bytes : Bytes) : Scalar =
+    match scalarFromBytes(bytes) {
+        Some(scalar) -> scalar
+      | None -> fault("a test's scalar is below L")
+    }
+
+// The bytes of a point where there is one.
+fn bytesOfPoint(point : Option(Point)) : Option(Bytes) =
+    Option.map(point, pointToBytes)
+
+// design §23: multiplying the base point or a point by one scalar and then by
+// another is multiplying it by their product, and the sum and the difference
+// of two scalars multiply the base point to the sum and the difference of
+// their points.
+let multiplicationsCompose =
+    Test.Case(name = "multiplying by two scalars in turn is multiplying by their product",
+              run = fn() = {
+                  let first = randomScalar();
+                  let second = randomScalar();
+                  let point = randomPoint();
+                  let firstPoint = multiplyBase(first);
+                  let secondPoint = multiplyBase(second);
+                  let addBoth =
+                      Option.andThen(firstPoint,
+                                     fn(one) =
+                                         Option.andThen(secondPoint, fn(other) = add(one, other)));
+                  let subtractBoth =
+                      Option.andThen(firstPoint,
+                                     fn(one) =
+                                         Option.andThen(secondPoint,
+                                                        fn(other) = subtract(one, other)));
+                  Test.equal(#(bytesOfPoint(Option.andThen(firstPoint,
+                                                           fn(product) = multiply(second, product)))
+                                   == bytesOfPoint(multiplyBase(multiplyScalars(first, second))),
+                               bytesOfPoint(Option.andThen(multiply(first, point),
+                                                           fn(product) = multiply(second, product)))
+                                   == bytesOfPoint(multiply(multiplyScalars(first, second), point)),
+                               bytesOfPoint(addBoth)
+                                   == bytesOfPoint(multiplyBase(addScalars(first, second))),
+                               bytesOfPoint(subtractBoth)
+                                   == bytesOfPoint(multiplyBase(subtractScalars(first, second))),
+                               Option.isSome(firstPoint)),
+                             #(true, true, true, true, true))
+              })
+
+// design §23: a point plus another, less the other, is the point, the other
+// plus it is the same sum, and a difference plus the point subtracted is the
+// point again.
+let additionsUndo = Test.Case(name = "add and subtract undo each other", run = fn() = {
+    let point = randomPoint();
+    let other = randomPoint();
+    Test.equal(#(bytesOfPoint(Option.andThen(add(point, other), fn(sum) = subtract(sum, other))),
+                 bytesOfPoint(add(point, other)) == bytesOfPoint(add(other, point)),
+                 bytesOfPoint(Option.andThen(subtract(point, other),
+                                             fn(difference) = add(difference, other)))),
+               #(Some(pointToBytes(point)), true, Some(pointToBytes(point))))
+})
+
+// design §23: a scalar times its inverse is one, a scalar plus its negation
+// is zero, which multiplyBase refuses, and a scalar plus its complement is
+// one; zero has no inverse, and its negation is zero.
+let scalarsInvert =
+    Test.Case(name = "invert, negate and complement answer the inverse, -s and 1 - s",
+              run = fn() = {
+                  let scalar = randomScalar();
+                  let zero = scalarOf(Bytes.repeat(<<0>>, scalarSize));
+                  let sum = addScalars(scalar, negate(scalar));
+                  Test.equal(#(Option.map(invert(scalar),
+                                          fn(inverse) =
+                                              scalarToBytes(multiplyScalars(scalar, inverse))),
+                               scalarToBytes(sum),
+                               bytesOfPoint(multiplyBase(sum)),
+                               scalarToBytes(addScalars(scalar, complement(scalar))),
+                               Option.map(invert(zero), scalarToBytes),
+                               scalarToBytes(negate(zero)),
+                               scalarToBytes(complement(zero))),
+                             #(Some(one()),
+                               Bytes.repeat(<<0>>, scalarSize),
+                               None,
+                               one(),
+                               None,
+                               Bytes.repeat(<<0>>, scalarSize),
+                               one()))
+              })
+
+// design §23: libsodium's own vectors of scalar arithmetic at L - 1, the
+// largest scalar: (L - 1) times 8 and times itself, and (L - 1) plus 8 and
+// plus itself.
+let scalarVectors = Test.Case(name = "libsodium's vectors of scalar arithmetic", run = fn() = {
+    let largest = scalarOf(orderLessOne());
+    let eight = scalarOf(<<8, Bytes.repeat(<<0>>, 31):bytes>>);
+    Test.equal([scalarToBytes(multiplyScalars(largest, eight)),
+                scalarToBytes(multiplyScalars(largest, largest)),
+                scalarToBytes(addScalars(largest, eight)),
+                scalarToBytes(addScalars(largest, largest))],
+               List.map(["e5d3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010",
+                         "0100000000000000000000000000000000000000000000000000000000000000",
+                         "0700000000000000000000000000000000000000000000000000000000000000",
+                         "ebd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010"],
+                        bytesOf))
+})
+
+// design §4, §23: pointFromBytes refuses the identity, the other points of
+// small order libsodium lists, encodings that are not canonical, points
+// outside the main subgroup, and bytes of another length, and answers the
+// point of a point's own bytes.
+let pointConverts =
+    Test.Case(name = "pointFromBytes refuses what is no Point, and round-trips", run = fn() = {
+        let point = randomPoint();
+        let bytes = pointToBytes(point);
+        // The all-zero encoding is a point of order 4, so a point
+        // plus it is a point outside the main subgroup.
+        let outside = rawAdd(bytes, Bytes.repeat(<<0>>, pointSize));
+        let refused =
+            List.map(["0100000000000000000000000000000000000000000000000000000000000000",
+                      "0000000000000000000000000000000000000000000000000000000000000000",
+                      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+                      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+                      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+                      "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+                      "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+                      "f6ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+                      "9599999999999999999999999999999999999999999999999999999999999999"],
+                     bytesOf);
+        Test.equal(#(bytesOfPoint(pointFromBytes(bytes)),
+                     List.map(refused, fn(candidate) = bytesOfPoint(pointFromBytes(candidate))),
+                     bytesOfPoint(pointFromBytes(outside)),
+                     Bytes.size(outside),
+                     bytesOfPoint(pointFromBytes(Bytes.slice(bytes, 0, pointSize - 1))),
+                     bytesOfPoint(pointFromBytes(<<bytes:bytes, 0>>))),
+                   #(Some(bytes), List.repeat(None, 9), None, pointSize, None, None))
+    })
+
+// design §4, §23: scalarFromBytes refuses L, 32 bytes of 255 and bytes of
+// another length, and takes L - 1 and zero, answering their bytes back.
+let scalarConverts =
+    Test.Case(name = "scalarFromBytes refuses L and above, and takes what is below", run = fn() = {
+        let zeros = Bytes.repeat(<<0>>, scalarSize);
+        Test.equal([Option.map(scalarFromBytes(order()), scalarToBytes),
+                    Option.map(scalarFromBytes(Bytes.repeat(<<255>>, scalarSize)), scalarToBytes),
+                    Option.map(scalarFromBytes(Bytes.repeat(<<0>>, scalarSize - 1)), scalarToBytes),
+                    Option.map(scalarFromBytes(Bytes.repeat(<<0>>, scalarSize + 1)), scalarToBytes),
+                    Option.map(scalarFromBytes(orderLessOne()), scalarToBytes),
+                    Option.map(scalarFromBytes(zeros), scalarToBytes)],
+                   [None, None, None, None, Some(orderLessOne()), Some(zeros)])
+    })
+
+// design §23: multiply and multiplyBase refuse a scalar of zero, add refuses
+// a point and its negation, and the clamped forms refuse 31 and 33 bytes,
+// and 32 zero bytes, which libsodium refuses before it clamps them.
+let identityRefused = Test.Case(name = "what would answer the identity answers None", run = fn() = {
+    let scalar = randomScalar();
+    let zero = scalarOf(Bytes.repeat(<<0>>, scalarSize));
+    let point = randomPoint();
+    let negation =
+        Option.andThen(multiplyBase(scalar),
+                       fn(one) =
+                           Option.andThen(multiplyBase(negate(scalar)),
+                                          fn(other) = add(one, other)));
+    Test.equal([bytesOfPoint(multiply(zero, point)),
+                bytesOfPoint(multiplyBase(zero)),
+                bytesOfPoint(negation),
+                bytesOfPoint(subtract(point, point)),
+                bytesOfPoint(multiplyClamped(Bytes.repeat(<<1>>, scalarSize - 1), point)),
+                bytesOfPoint(multiplyClamped(Bytes.repeat(<<1>>, scalarSize + 1), point)),
+                bytesOfPoint(multiplyClamped(Bytes.repeat(<<0>>, scalarSize), point)),
+                bytesOfPoint(multiplyBaseClamped(Bytes.repeat(<<1>>, scalarSize - 1))),
+                bytesOfPoint(multiplyBaseClamped(Bytes.repeat(<<1>>, scalarSize + 1))),
+                bytesOfPoint(multiplyBaseClamped(Bytes.repeat(<<0>>, scalarSize)))],
+               List.repeat(None, 10))
+})
+
+// design §23: the clamped forms multiply by the bytes clamped, the three
+// lowest bits and the highest cleared and the one below the highest set,
+// which the unclamped forms do by the clamped number reduced modulo L.
+let clampedForms =
+    Test.Case(name = "the clamped forms multiply by the bytes clamped", run = fn() = {
+        let bytes = RandomBytes.draw(scalarSize);
+        let point = randomPoint();
+        let clamped = reduce(<<clamp(bytes):bytes, Bytes.repeat(<<0>>, 32):bytes>>);
+        Test.equal(#(bytesOfPoint(multiplyBaseClamped(bytes)),
+                     bytesOfPoint(multiplyClamped(bytes, point))),
+                   #(bytesOfPoint(Option.andThen(clamped, multiplyBase)),
+                     bytesOfPoint(Option.andThen(clamped, fn(scalar) = multiply(scalar, point)))))
+    })
+
+// Bytes of scalarSize as libsodium clamps them.
+fn clamp(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first, middle:bytes-size(30), last>> ->
+            <<Int.bitAnd(first, 248), middle:bytes, Int.bitOr(Int.bitAnd(last, 127), 64)>>
+      | _ ->
+            fault("a scalar to clamp is 32 bytes")
+    }
+
+// design §23: reduce refuses 63 and 65 bytes, reduces L followed by 32 zero
+// bytes to zero and L + 1 to one, and answers a scalar's bytes followed by
+// zeros back.
+let reduceRefuses =
+    Test.Case(name = "reduce takes 64 bytes modulo L, and refuses another length", run = fn() = {
+        let zeros = Bytes.repeat(<<0>>, 32);
+        let largest = orderLessOne();
+        let orderPlusOne =
+            bytesOf("eed3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010");
+        Test.equal([Option.map(reduce(Bytes.repeat(<<1>>, wideScalarSize - 1)), scalarToBytes),
+                    Option.map(reduce(Bytes.repeat(<<1>>, wideScalarSize + 1)), scalarToBytes),
+                    Option.map(reduce(<<order():bytes, zeros:bytes>>), scalarToBytes),
+                    Option.map(reduce(<<orderPlusOne:bytes, zeros:bytes>>), scalarToBytes),
+                    Option.map(reduce(<<largest:bytes, zeros:bytes>>), scalarToBytes)],
+                   [None, None, Some(zeros), Some(one()), Some(largest)])
+    })
+
+// design §23: libsodium's own vectors of the map from uniform bytes, the
+// bytes libsodium draws from the seed of 32 bytes of 0xdb, which its test's
+// memory holds, and from each seed one greater after it.
+let uniformVectors = Test.Case(name = "libsodium's vectors of pointFromUniform", run = fn() = {
+    let #(_, seeds) =
+        List.mapFold(List.range(1, 15),
+                     Bytes.repeat(<<0xdb>>, RandomBytes.seedSize),
+                     fn(seed, _) = #(Helpers.increment(seed), seed));
+    Test.equal(List.map(seeds,
+                        fn(seed) =
+                            bytesOfPoint(Option.andThen(RandomBytes.bytesFromSeed(seed,
+                                                                                  uniformSize),
+                                                        pointFromUniform))),
+               List.map(["b18e62cf804b022fec392b0e2d6539d0f059732616c11913f510f73ae2544ebc",
+                         "b9d23004e78c58e22da72e109550133e3d3bb9e46afcc066b82326319653d62c",
+                         "14063782c8b8a677dce09c4e51719b1cf942bf71bc765c1ec9832a8b4446983c",
+                         "02d6dbac70f6a14de72f4e17386016b08d6506336a086f10e719fbad8831d550",
+                         "11c851408e7892c2eae37584423a8f9c797e3649d45946b53e64319318a750b0",
+                         "d4b9eaf70ffdc238c88725e294bdd02a6ce85577c5e7add7ca07041873019842",
+                         "740a6141079285c1b9e84ed463dcce5d3d40a167fa13129463eaf97d2a7bf654",
+                         "e504a3e00bbf506cbe388784d85e85b10c428c37eba04ebd19a60948b71ad2cf",
+                         "67cd50902c40c943f22c479c587fb3e5da2f8f1ad402049ac49ddc45ec20884c",
+                         "658bffa23b425a91268ee17559073c4b1548209054ed7cf00ffe582696dda8dc",
+                         "b55b93e7a0fe554f86f1f4c991871a27756fee359a8c6bb7554ec91d5d552c49",
+                         "fbc2bb45df1d806489a5a6415898c719c45c932d3467b6ce948ee80c0e8122c9",
+                         "93164e57b5e3ae6826ac9e0c31ddecf94e21a39a29ba9d1d24e9e588fe065d95",
+                         "16824d74c9482890dc57b0ec843a0a5231b581d2ce3909934d7658389f169093",
+                         "2f5b0336c7f0af520badeae99450f92835c27224ab4cd117f55b176afb6f0001"],
+                        fn(hex) = Some(bytesOf(hex))))
+})
+
+// design §23: pointFromUniform refuses bytes of another length and the 32
+// zero bytes, which map to the identity.
+let uniformRefuses =
+    Test.Case(name = "pointFromUniform refuses the identity and a wrong length", run = fn() = {
+        Test.equal([bytesOfPoint(pointFromUniform(Bytes.repeat(<<0>>, uniformSize))),
+                    bytesOfPoint(pointFromUniform(Bytes.repeat(<<1>>, uniformSize - 1))),
+                    bytesOfPoint(pointFromUniform(Bytes.repeat(<<1>>, uniformSize + 1)))],
+                   [None, None, None])
+    })
+
+// design §23: a point and a scalar drawn at random are a point and a scalar
+// the conversions take, another at each draw, and the scalar is no zero.
+let randomDraws = Test.Case(name = "random points and scalars are valid, and differ", run = fn() = {
+    let point = randomPoint();
+    let scalar = randomScalar();
+    let scalarBytes = scalarToBytes(scalar);
+    Test.equal(#(bytesOfPoint(pointFromBytes(pointToBytes(point))),
+                 point == randomPoint(),
+                 Option.map(scalarFromBytes(scalarBytes), scalarToBytes),
+                 scalarBytes == scalarToBytes(randomScalar()),
+                 scalarBytes == Bytes.repeat(<<0>>, scalarSize)),
+               #(Some(pointToBytes(point)), false, Some(scalarBytes), false, false))
+})
+
+// design §23: each size is the binding's own, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([pointSize, pointSize, scalarSize, scalarSize, uniformSize, wideScalarSize],
+               [bindingPointSize(),
+                bindingProductSize(),
+                bindingScalarSize(),
+                bindingMultiplierSize(),
+                bindingUniformSize(),
+                bindingWideScalarSize()])
+})
+
+foreign fn bindingPointSize() : Int =
+    "libsodium_crypto_core_ed25519:bytes/0"
+
+foreign fn bindingProductSize() : Int =
+    "libsodium_crypto_scalarmult_ed25519:bytes/0"
+
+foreign fn bindingScalarSize() : Int =
+    "libsodium_crypto_core_ed25519:scalarbytes/0"
+
+foreign fn bindingMultiplierSize() : Int =
+    "libsodium_crypto_scalarmult_ed25519:scalarbytes/0"
+
+foreign fn bindingUniformSize() : Int =
+    "libsodium_crypto_core_ed25519:uniformbytes/0"
+
+foreign fn bindingWideScalarSize() : Int =
+    "libsodium_crypto_core_ed25519:nonreducedscalarbytes/0"

@@ -1,0 +1,228 @@
+/// Point multiplication over Curve25519, libsodium's `crypto_scalarmult`: the
+/// X25519 function, over the keys of `Libsodium.Box`.
+///
+/// `multiply` answers the X25519 product of a party's secret key and its
+/// peer's public key. The peer computes the same product from its own secret
+/// key and the party's public key.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Only where a protocol names X25519.** Use this module to implement a
+/// protocol that specifies X25519 itself. Two parties who only need to agree
+/// on keys use `Libsodium.KeyExchange`. A party who sends a key to a public
+/// key uses `Libsodium.KeyEncapsulation`.
+///
+/// **The product is no key.** The product is not uniform, and more than one
+/// public key gives the same product. Hash it with both public keys before it
+/// serves as a key, as `Libsodium.KeyExchange` does.
+///
+/// **Keys.** The keys are those of `Libsodium.Box`. `Libsodium.Box.keyPair`
+/// draws a key pair, and `Libsodium.Box.publicKey` answers the public key of
+/// a secret key, the base point multiplied by it. `multiply` never fails,
+/// since `Libsodium.Box.publicKeyFromBytes` refuses a public key of low order.
+///
+/// **No key is wiped.** A key's bytes, and a product's, stay in the node's
+/// memory until the host collects them, and nothing in the library erases
+/// them sooner.
+///
+/// ## Examples
+///
+/// A client and a server each hash their product with both public keys, the
+/// client's first, and hold the same key:
+///
+/// ```ernest
+/// {
+///     let #(clientPublic, clientSecret) = Libsodium.Box.keyPair();
+///     let #(serverPublic, serverSecret) = Libsodium.Box.keyPair();
+///     let clientBytes = Libsodium.Box.publicKeyToBytes(clientPublic);
+///     let serverBytes = Libsodium.Box.publicKeyToBytes(serverPublic);
+///     let keyOf =
+///         fn(product) =
+///             Libsodium.GenericHash.hash(<<product:bytes, clientBytes:bytes, serverBytes:bytes>>,
+///                                        32);
+///     keyOf(Libsodium.X25519.multiply(clientSecret, serverPublic))
+///         == keyOf(Libsodium.X25519.multiply(serverSecret, clientPublic))
+/// }
+/// // => true
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Box`, whose keys the module multiplies, `Libsodium.KeyExchange`
+/// and `Libsodium.KeyEncapsulation` to agree on keys, and
+/// `Libsodium.Ristretto255` to build a protocol over a prime-order group.
+///
+/// since 0.1.0
+
+/// The size of a product in bytes, 32.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(publicKey, _) = Libsodium.Box.keyPair();
+///     let #(_, secretKey) = Libsodium.Box.keyPair();
+///     Bytes.size(Libsodium.X25519.multiply(secretKey, publicKey)) == Libsodium.X25519.sharedSize
+/// }
+/// // => true
+/// ```
+export let sharedSize : Int = 32
+
+/// The X25519 product of a secret key and a public key, `sharedSize` bytes.
+/// The two ends of two key pairs compute the same product, each from its own
+/// secret key and the other's public key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
+///     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
+///     Libsodium.X25519.multiply(aliceSecret, bobPublic)
+///         == Libsodium.X25519.multiply(bobSecret, alicePublic)
+/// }
+/// // => true
+/// ```
+export fn multiply(secretKey : Box.SecretKey, publicKey : Box.PublicKey) : Bytes =
+    rawScalarmult(Box.secretKeyToBytes(secretKey), Box.publicKeyToBytes(publicKey))
+
+// libsodium answers -1 only for a product of zeros, which X25519 gives only
+// for a public key of low order, and Box refuses every such key.
+foreign fn rawScalarmult(secretBytes : Bytes, publicBytes : Bytes) : Bytes =
+    "libsodium_crypto_scalarmult:crypto_scalarmult/2"
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes that hexadecimal text spells, for the published vectors.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// The secret key that bytes of secretKeySize hold.
+fn secretKeyOf(bytes : Bytes) : Box.SecretKey =
+    match Box.secretKeyFromBytes(bytes) {
+        Some(secretKey) -> secretKey
+      | None -> fault("a test's secret key is secretKeySize bytes")
+    }
+
+// The public key that bytes of publicKeySize hold, of no low order.
+fn publicKeyOf(bytes : Bytes) : Box.PublicKey =
+    match Box.publicKeyFromBytes(bytes) {
+        Some(publicKey) -> publicKey
+      | None -> fault("a test's public key is of no low order")
+    }
+
+// design §22: RFC 7748's Diffie-Hellman vector, its section 6.1: Alice's and
+// Bob's keys through Box's conversions give the shared value the RFC states at
+// both ends, and each public key is Box.publicKey's of its secret key.
+let rfc7748Vector = Test.Case(name = "RFC 7748's Diffie-Hellman vector", run = fn() = {
+    let aliceSecret =
+        secretKeyOf(bytesOf("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"));
+    let alicePublic =
+        publicKeyOf(bytesOf("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a"));
+    let bobSecret =
+        secretKeyOf(bytesOf("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb"));
+    let bobPublic =
+        publicKeyOf(bytesOf("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"));
+    let shared = bytesOf("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742");
+    Test.equal(#(Box.publicKey(aliceSecret) == alicePublic,
+                 Box.publicKey(bobSecret) == bobPublic,
+                 multiply(aliceSecret, bobPublic),
+                 multiply(bobSecret, alicePublic)),
+               #(true, true, shared, shared))
+})
+
+// design §22: the two ends of two key pairs drawn at random compute the same
+// product, sharedSize bytes, and a third key pair another.
+let bothEndsAgree =
+    Test.Case(name = "both ends of random key pairs compute the same product", run = fn() = {
+        let #(alicePublic, aliceSecret) = Box.keyPair();
+        let #(bobPublic, bobSecret) = Box.keyPair();
+        let #(_, eveSecret) = Box.keyPair();
+        let product = multiply(aliceSecret, bobPublic);
+        Test.equal(#(multiply(bobSecret, alicePublic) == product,
+                     Bytes.size(product),
+                     multiply(eveSecret, alicePublic) == product),
+                   #(true, sharedSize, false))
+    })
+
+// design §5, §22: multiply never fails and never answers zeros, for each way
+// Box makes a public key, a key pair drawn or from a seed, a secret key's
+// public key, bytes and a signing key, and each way it makes a secret key,
+// the all-zero key among them; Box refuses libsodium's list of public keys
+// of low order, the top bit clear and set.
+let neverZero = Test.Case(name = "every key Box makes multiplies to no zeros", run = fn() = {
+    let #(pairPublic, pairSecret) = Box.keyPair();
+    let #(seedPublic, seedSecret) = seedKeyPair(Bytes.repeat(<<42>>, Box.seedSize));
+    let #(signingPublic, signingSecret) = Signature.keyPair();
+    let zeroSecret = secretKeyOf(Bytes.repeat(<<0>>, Box.secretKeySize));
+    let publicKeys =
+        [pairPublic,
+         seedPublic,
+         Box.publicKey(zeroSecret),
+         publicKeyOf(Box.publicKeyToBytes(pairPublic)),
+         Box.publicKeyFromSignature(signingPublic)];
+    let secretKeys =
+        [pairSecret,
+         seedSecret,
+         zeroSecret,
+         secretKeyOf(Box.secretKeyToBytes(pairSecret)),
+         Box.secretKeyFromSignature(signingSecret)];
+    let products =
+        List.flatMap(publicKeys,
+                     fn(publicKey) =
+                         List.map(secretKeys, fn(secretKey) = multiply(secretKey, publicKey)));
+    let lowOrder =
+        ["0000000000000000000000000000000000000000000000000000000000000000",
+         "0100000000000000000000000000000000000000000000000000000000000000",
+         "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800",
+         "5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157",
+         "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+         "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+         "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"];
+    let refused =
+        List.flatMap(List.map(lowOrder, bytesOf),
+                     fn(bytes) =
+                         [Box.publicKeyFromBytes(bytes), Box.publicKeyFromBytes(topBitSet(bytes))]);
+    Test.equal(#(List.size(products),
+                 List.filter(products,
+                             fn(product) =
+                                 Bytes.size(product) != sharedSize
+                                     || product == Bytes.repeat(<<0>>, sharedSize)),
+                 List.size(refused),
+                 List.filter(refused, Option.isSome)),
+               #(25, [], 14, []))
+})
+
+// The key pair of a seed of seedSize bytes.
+fn seedKeyPair(seed : Bytes) : #(Box.PublicKey, Box.SecretKey) =
+    match Box.keyPairFromSeed(seed) {
+        Some(pair) -> pair
+      | None -> fault("a seed of seedSize bytes gives a key pair")
+    }
+
+// The 32 bytes of a public key with the top bit of the last octet set, which
+// X25519 reads past.
+fn topBitSet(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first:bytes-size(31), last>> -> <<first:bytes, Int.bitOr(last, 128)>>
+      | _ -> fault("a key of low order is 32 bytes")
+    }
+
+// design §22: the size is the binding's own, and so are the sizes of the keys
+// it multiplies, so a binding that moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([sharedSize, Box.secretKeySize, Box.publicKeySize],
+               [bindingSharedSize(), bindingScalarSize(), bindingSharedSize()])
+})
+
+foreign fn bindingSharedSize() : Int =
+    "libsodium_crypto_scalarmult:bytes/0"
+
+foreign fn bindingScalarSize() : Int =
+    "libsodium_crypto_scalarmult:scalarbytes/0"

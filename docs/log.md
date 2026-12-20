@@ -179,3 +179,9 @@ The binding broke §21's promises in three places, and the modules refuse each i
 ## Ernest 0.14.0 checked
 
 *2026-12-20.* `package.conf` names Ernest 0.14.0, the least the library builds with, and every check this far ran on 0.14.2. `make test` under 0.14.0's release passed whole, 498 and 55 cases, so 0.14.0 stays.
+
+## Curves built
+
+*2026-12-20.* `Libsodium.X25519`, `Libsodium.Ed25519` and `Libsodium.Ristretto255` build §22 to §24 with the proposal's signatures, and the binding, probed again, answered as the proposal says. libsodium's source answers `-1` for a `Point` and a `Scalar` only where the modules answer `None`, so each foreign function that cannot answer `-1` declares its bytes, and no function faults. `X25519.multiply` never fails, since every `Box.PublicKey` the library makes has the main subgroup's order, and a test holds it for each way `Box` makes a key (principle 3). Ed25519's `add`, `subtract` and `pointFromUniform` check their answers with `is_valid_point`, and `randomPoint` draws again where libsodium's draw is the identity, so every `Point` is one `pointFromBytes` takes (principle 1). The tests hold RFC 7748's vector, RFC 9496's appendix A, and libsodium's own vectors for the uniform map and for scalars.
+
+§23 said the clamped forms answer `None` where the product is the identity. A clamped scalar is 2^254 plus a multiple of 8, never a multiple of L, so that never comes; libsodium refuses 32 zero bytes as given instead, and §23 says so. §23 also gained that no scalar is wiped, as §4 has it for a key. The pages' blinded computation combines two partial results by a `match` on their tuple, Ernest's one way for it (principle 2), so the nesting the first draft met is no gap of Ernest's.
