@@ -35,6 +35,8 @@ This library is [libsodium](https://libsodium.org), the cryptography library, fo
 - HChaCha20, which libsodium's page of key derivation describes for extending a nonce, `Libsodium.HChaCha20`;
 - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
 
+The module pages stand at [ernest-lang.org/projects/ernest-libsodium/](https://ernest-lang.org/projects/ernest-libsodium/), for the release the page names.
+
 `docs/plan.md`, in the repository, says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
 
 ## Building

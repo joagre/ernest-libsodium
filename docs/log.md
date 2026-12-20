@@ -392,3 +392,8 @@ The GitHub description and three sentences of this log called the binding the He
 ## Template v0.15.2 taken
 
 *2026-12-20.* The Makefile, `docs/build.md` and `docs/release.md` are taken whole from ernest-template's tag v0.15.2, the Makefile but for its variables: `make test` and `make release` refuse first where git does not answer, and `make test` names `make format` where a module is not in the layout. The README takes the tag's *Building* sentences: `make release` needs `sha256sum` and `strip`, since `ERL_PRIV` names the NIF; an older `ern` stops every target that builds, and where each release stops; and `make test`'s line names the layout. Its NIF paragraph is written again from step 4's, with no clause on instructions or libraries, since the C is compiled for the processor's base and links only the C library. One fact differs from the template's: the host warns that the NIF did not load at the first call into the binding, not at the program's start, as a run over the archive without its NIF showed, and ernest-template #57 says so. The template's commits after the tag wait for its next. The README's sentence on how `make lib` builds the binding, which release 0.1.0's cold reader read twice and which was sent to the template as its #56, is libsodium's own, and is said plainly here.
+
+## The site's module pages named early
+
+*2026-12-20.* The README names the module pages at ernest-lang.org/projects/ernest-libsodium/ after its opening paragraph, in `docs/release.md`'s sentence, before the page answers: the user decided it, as every other repository begun from the template names its pages there from its first release on. The page stands once Ernest's session adds release 0.1.0 to the site.
+
