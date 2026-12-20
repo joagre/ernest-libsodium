@@ -169,3 +169,13 @@ Milestone 7 cuts by page, so its first two items became three modules, `X25519`,
 ## Extendable output built
 
 *2026-12-20.* `TurboShake128`, `TurboShake256`, `Shake128` and `Shake256` are a module each, sharing no private module, as the HMAC modules do. `hashParts` squeezes once from the parts' state, and the binding squeezes a copy, so the parts stay as they were and a larger size asked again answers more of the same output (principles 2 and 5). libsodium's `-1` comes only from a state already squeezed, which a `Parts` never holds, so every foreign function declares what it answers. A size below 0 is 0 and a domain outside 1 to 127 is `None`, both before the binding, which takes 0 and 128 (principle 1). §20 gained the standard domain's number, 31. The memory fault was checked once by hand under `ulimit -v`, and the known issues' line on untested memory faults gained these modules, with the note that the host's BEAM needs about 16 GB of address space to start.
+
+## Helpers built
+
+*2026-12-20.* `Libsodium.Helpers` and `Libsodium.Padding` bind libsodium's helpers and padding over `libsodium_utils`, with the decided signatures, and the binding, probed again, answered as the proposal says. `Base64` has equality by its structure, since Ernest takes `derives equality` on an abstract type alone, as encrypted streams' `Tag` found.
+
+The binding broke §21's promises in three places, and the modules refuse each input before the binding, so §21 keeps its promise and states the refusals (principle 1). libsodium's `sodium_unpad` reads only the last block, so it takes bytes whose length is no multiple of the block size, and `unpad` answers `None` for them. libsodium's hexadecimal and Base64 readers find a NUL in `ignore`'s terminator, so they skip a NUL in the text under any `ignore`, and they match `ignore` a byte at a time, so a character outside ASCII in it lets others through. `fromHex` and `fromBase64` answer `None` for a text holding a NUL and an `ignore` holding one or a character outside ASCII, outside their domain as report §7.4 has it. These are libsodium's behavior through the binding, not the binding's own, so `binding_defects.md` gains no line. §21 also says that hexadecimal skips an ignored character only between two pairs of digits, and that `pad` faults where the host refuses the memory its block size asks.
+
+## Ernest 0.14.0 checked
+
+*2026-12-20.* `package.conf` names Ernest 0.14.0, the least the library builds with, and every check this far ran on 0.14.2. `make test` under 0.14.0's release passed whole, 498 and 55 cases, so 0.14.0 stays.

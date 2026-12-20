@@ -37,7 +37,7 @@ Probed on 2026-12-19, binding 3.0.1, `libsodium_utils`:
 
 ```ernest
 // src/libsodium/helpers.ern, the namespace Libsodium.Helpers
-export type Base64 = Original | OriginalNoPadding | UrlSafe | UrlSafeNoPadding derives equality
+export type Base64 = Original | OriginalNoPadding | UrlSafe | UrlSafeNoPadding
 
 export fn areEqual(first : Bytes, second : Bytes) : Bool
 export fn toHex(bytes : Bytes) : String
@@ -55,7 +55,7 @@ export fn pad(message : Bytes, blockSize : Int) : Option(Bytes)
 export fn unpad(padded : Bytes, blockSize : Int) : Option(Bytes)
 ```
 
-`areEqual` answers `false` for two lengths. `add`, `subtract` and `compare` answer `None` for two lengths. `pad` and `unpad` answer `None` for a block size below 1, and `unpad` for bytes not padded to the block size.
+A `Base64` has equality by its structure, since Ernest takes `derives equality` on an abstract type alone, corrected at the build. `areEqual` answers `false` for two lengths. `add`, `subtract` and `compare` answer `None` for two lengths. `pad` and `unpad` answer `None` for a block size below 1, and `unpad` for bytes not padded to the block size.
 
 ## The decisions
 

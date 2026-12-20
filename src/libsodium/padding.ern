@@ -1,0 +1,172 @@
+/// Padding, libsodium's `sodium_pad` and `sodium_unpad`, by ISO/IEC 7816-4.
+///
+/// A sealed message is as long as the message and a fixed size, so its length
+/// tells how long the message is. Padding hides a message's length up to a
+/// block: pad the message to a multiple of a block size before sealing it, and
+/// unpad it after opening it.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **The padding.** `pad` adds the byte 128 and then zeros, up to the next
+/// multiple of the block size. It always adds at least one byte, so a message
+/// that fills its blocks gains a whole block.
+///
+/// **What it hides.** Each message shorter than the block size pads to one
+/// block, and so every such message seals to one length. A longer block hides
+/// more of the length, and costs more bytes to send.
+///
+/// **Unpadding refuses.** `unpad` answers `None` for bytes that are not
+/// padded to its block size. A sealed message that opens was padded by its
+/// sender, so a refusal there means the two parties use two block sizes.
+///
+/// **Padding hides nothing else.** The message stays readable in the padded
+/// bytes. Seal them, with `Libsodium.SecretBox` or an AEAD module.
+///
+/// ## Examples
+///
+/// A message padded to a block of 16 bytes, sealed, opened and unpadded:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.SecretBox.randomKey();
+///     let nonce = Libsodium.SecretBox.randomNonce();
+///     let padded <- Libsodium.Padding.pad(String.toUtf8("yes"), 16);
+///     let ciphertext = Libsodium.SecretBox.seal(padded, nonce, key);
+///     let opened <- Libsodium.SecretBox.open(ciphertext, nonce, key);
+///     let message <- Libsodium.Padding.unpad(opened, 16);
+///     String.fromUtf8(message)
+/// }
+/// // => Some("yes")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.SecretBox` and the AEAD modules, such as
+/// `Libsodium.XChaCha20Poly1305`, to seal the padded message, and
+/// `Libsodium.Helpers` to write it out in Base64.
+///
+/// since 0.1.0
+
+/// The message padded to a multiple of the block size, at least one byte
+/// longer than the message. A block size below 1 answers `None`.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory for the message's size and the
+/// block size added, with the cause the binding raises. For a sum below
+/// 18446744073709551616, 2^64, the cause begins `foreign function
+/// libsodium_utils:pad/2 raised error:` and holds `Can't allocate memory`.
+/// For a sum of 2^64 or more, which no host holds, the cause is `foreign
+/// function libsodium_utils:pad/2 raised error:badarg`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Padding.pad(<<1, 2, 3>>, 4),
+///   Libsodium.Padding.pad(<<1, 2, 3, 4>>, 4),
+///   Libsodium.Padding.pad(<<1, 2, 3>>, 0))
+/// // => #(Some(<<1, 2, 3, 128>>), Some(<<1, 2, 3, 4, 128, 0, 0, 0>>), None)
+/// ```
+export fn pad(message : Bytes, blockSize : Int) : Option(Bytes) =
+    if blockSize < 1 then None else Some(rawPad(message, blockSize))
+
+foreign fn rawPad(message : Bytes, blockSize : Int) : Bytes =
+    "libsodium_utils:pad/2"
+
+/// The message that padded bytes hold, as `pad` padded it to the block size.
+/// Bytes that are not padded to that block size answer `None`, and so does a
+/// block size below 1.
+///
+/// ### Examples
+///
+/// Bytes padded to 4, unpadded under 4 and under 8, and bytes not padded:
+///
+/// ```ernest
+/// #(Libsodium.Padding.unpad(<<1, 2, 3, 128>>, 4),
+///   Libsodium.Padding.unpad(<<1, 2, 3, 128>>, 8),
+///   Libsodium.Padding.unpad(<<1, 2, 3, 4>>, 4))
+/// // => #(Some(<<1, 2, 3>>), None, None)
+/// ```
+export fn unpad(padded : Bytes, blockSize : Int) : Option(Bytes) =
+    if blockSize < 1 || Bytes.size(padded) % blockSize != 0 then
+        None
+    else
+        Foreign.toBytes(rawUnpad(padded, blockSize))
+
+// libsodium's unpadding, which reads the last blockSize bytes alone, and so
+// takes bytes of any length: the module asks only for a multiple of the block
+// size, of which libsodium answers -1 for none.
+foreign fn rawUnpad(padded : Bytes, blockSize : Int) : Foreign.Term =
+    "libsodium_utils:unpad/2"
+
+//
+// Tests, run by `ern test`
+//
+
+// design §21: pad adds 128 and zeros to the next multiple of the block size,
+// a whole block to a message that fills its blocks, and under a block size of
+// 1 the byte 128 alone.
+let padPads = Test.Case(name = "pad adds 128 and zeros, at least one byte", run = fn() = {
+    Test.equal([pad(<<1, 2, 3>>, 4),
+                pad(<<1, 2, 3, 4>>, 4),
+                pad(<<>>, 4),
+                pad(<<>>, 1),
+                pad(<<1, 2>>, 1),
+                pad(<<1, 2, 3>>, 5)],
+               [Some(<<1, 2, 3, 128>>),
+                Some(<<1, 2, 3, 4, 128, 0, 0, 0>>),
+                Some(<<128, 0, 0, 0>>),
+                Some(<<128>>),
+                Some(<<1, 2, 128>>),
+                Some(<<1, 2, 3, 128, 0>>)])
+})
+
+// design §21: unpad answers what pad padded, for every size from 0 to 20
+// under block sizes 1, 4 and 16, each padded size a multiple of the block
+// size and longer than the message.
+let unpadUndoesPad =
+    Test.Case(name = "unpad of pad answers the message, sizes 0 to 20", run = fn() = {
+        let cases =
+            List.flatMap([1, 4, 16],
+                         fn(blockSize) =
+                             List.map(List.range(0, 20),
+                                      fn(size) = #(Bytes.repeat(<<7>>, size), blockSize)));
+        Test.equal(List.filter(cases, fn(#(message, blockSize)) = !undoes(message, blockSize)), [])
+    })
+
+// Whether pad answers a multiple of the block size longer than the message,
+// which unpad answers back.
+fn undoes(message : Bytes, blockSize : Int) : Bool =
+    match pad(message, blockSize) {
+        Some(padded) ->
+            Bytes.size(padded) % blockSize == 0
+                && Bytes.size(padded) > Bytes.size(message)
+                && unpad(padded, blockSize) == Some(message)
+      | None ->
+            false
+    }
+
+// design §21: unpad answers None for bytes not padded, for empty bytes, for
+// bytes padded under another block size, and for bytes whose length is no
+// multiple of the block size though their last bytes end in a padding.
+let unpadRefuses =
+    Test.Case(name = "unpad answers None for bytes not padded to the block size", run = fn() = {
+        let eight = Bytes.repeat(<<1>>, 8);
+        Test.equal([unpad(<<1, 2, 3, 4>>, 4),
+                    unpad(<<1, 2, 3, 0>>, 4),
+                    unpad(<<>>, 4),
+                    unpad(<<1, 2, 3, 128>>, 8),
+                    Option.andThen(pad(<<1, 2, 3>>, 16), fn(padded) = unpad(padded, 4)),
+                    unpad(<<1, 2, 3, 128, 0>>, 4),
+                    Option.andThen(pad(eight, 4), fn(padded) = unpad(padded, 8))],
+                   [None, None, None, None, None, None, None])
+    })
+
+// design §21: pad and unpad answer None for a block size below 1, which they
+// answer before the binding.
+let blockSizeBelowOne =
+    Test.Case(name = "pad and unpad answer None for a block size of 0 or -1", run = fn() = {
+        Test.equal([pad(<<1>>, 0), pad(<<1>>, -1), unpad(<<128>>, 0), unpad(<<128>>, -1)],
+                   [None, None, None, None])
+    })

@@ -1,0 +1,496 @@
+/// libsodium's helpers: bytes compared in constant time, hexadecimal and
+/// Base64, and bytes read as numbers, such as a nonce kept as a counter.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Comparing a secret.** `areEqual` compares two byte strings in a time that
+/// depends on their length alone. Compare a secret, a MAC or a key through it
+/// rather than with `==`, whose time tells an attacker how many of the first
+/// bytes match.
+///
+/// **Hexadecimal.** `toHex` and `fromHex` write and read bytes in hexadecimal
+/// in a time that depends on the size alone, so that writing a key out tells
+/// nothing of it by the time it takes. For any other bytes, Ernest's
+/// `Bytes.toHex` and `Bytes.fromHex` serve as well.
+///
+/// **Base64.** `toBase64` and `fromBase64` write and read bytes in one of the
+/// four variants of `Base64`. Base64 hides nothing: anyone who sees the text
+/// reads the bytes. To keep them secret, seal them first, with
+/// `Libsodium.SecretBox` or an AEAD module.
+///
+/// **Skipped characters.** `fromHex` and `fromBase64` skip each character of
+/// `ignore`, such as the colons of `69:fc` or the line ends of Base64 broken
+/// over lines. `fromHex` skips one only between two pairs of digits. `ignore`
+/// holds ASCII characters other than NUL, and any other `ignore` answers
+/// `None`. So does a text that holds a NUL.
+///
+/// **Numbers.** `increment`, `add`, `subtract`, `compare` and `isZero` read
+/// bytes as an unsigned number of their length, little-endian, the first byte
+/// the lowest. Each runs in a time that depends on the length alone. A number
+/// wraps around past its largest value, to zero.
+///
+/// **A nonce kept as a counter.** A party that numbers its messages keeps its
+/// nonce as such a number: `increment` gives each message the next nonce. The
+/// receiver refuses a message whose nonce `compare` does not find above the
+/// last one it opened, so a message replayed is refused.
+///
+/// ## Examples
+///
+/// A key written in hexadecimal, and read back:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.SecretBox.keyToBytes(Libsodium.SecretBox.randomKey());
+///     Libsodium.Helpers.fromHex(Libsodium.Helpers.toHex(key), "") == Some(key)
+/// }
+/// // => true
+/// ```
+///
+/// A secret box's nonce kept as a counter, and the order in which a receiver
+/// checks that each nonce is above the last one it opened:
+///
+/// ```ernest
+/// {
+///     let first = Bytes.repeat(<<0>>, Libsodium.SecretBox.nonceSize);
+///     let second = Libsodium.Helpers.increment(first);
+///     #(Libsodium.Helpers.compare(second, first), Libsodium.Helpers.compare(first, second))
+/// }
+/// // => #(Some(Greater), Some(Less))
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Padding` to hide a message's length, `Libsodium.SecretBox` and
+/// the AEAD modules, such as `Libsodium.XChaCha20Poly1305`, to seal bytes
+/// under a nonce.
+///
+/// since 0.1.0
+
+/// A variant of Base64, libsodium's four:
+///
+/// - `Original`, RFC 4648's alphabet with `+` and `/`, padded with `=` to a
+///   multiple of 4 characters;
+/// - `OriginalNoPadding`, that alphabet without the padding;
+/// - `UrlSafe`, RFC 4648's URL-safe alphabet with `-` and `_`, padded with
+///   `=`;
+/// - `UrlSafeNoPadding`, that alphabet without the padding, which a URL or a
+///   file's name holds as it is.
+///
+/// Two variants are equal where they are the same variant.
+///
+/// ### Examples
+///
+/// ```ernest
+/// List.map([Libsodium.Helpers.Original, Libsodium.Helpers.UrlSafeNoPadding],
+///          fn(variant) = Libsodium.Helpers.toBase64(<<251, 255>>, variant))
+/// // => ["+/8=", "-_8"]
+/// ```
+export type Base64 = Original | OriginalNoPadding | UrlSafe | UrlSafeNoPadding
+
+/// Whether two byte strings are equal, compared in a time that depends on
+/// their length alone. Byte strings of two lengths answer `false`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Helpers.areEqual(<<1, 2, 3>>, <<1, 2, 3>>),
+///   Libsodium.Helpers.areEqual(<<1, 2, 3>>, <<1, 2, 4>>),
+///   Libsodium.Helpers.areEqual(<<1, 2, 3>>, <<1, 2>>))
+/// // => #(true, false, false)
+/// ```
+export fn areEqual(first : Bytes, second : Bytes) : Bool =
+    Bytes.size(first) == Bytes.size(second) && rawMemcmp(first, second) == 0
+
+// libsodium's comparison in constant time, of two byte strings of one length:
+// 0 for equal bytes, -1 otherwise.
+foreign fn rawMemcmp(first : Bytes, second : Bytes) : Int =
+    "libsodium_utils:memcmp/2"
+
+/// The bytes in hexadecimal, two digits a byte with lower-case letters, in a
+/// time that depends on the size alone. It writes what `Bytes.toHex` writes.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Libsodium.Helpers.toHex(<<105, 252>>)
+/// // => "69fc"
+/// ```
+export fn toHex(bytes : Bytes) : String =
+    rawBin2hex(bytes)
+
+foreign fn rawBin2hex(bytes : Bytes) : String =
+    "libsodium_utils:bin2hex/1"
+
+/// The bytes a text writes in hexadecimal, two digits a byte in either case,
+/// in a time that depends on the size alone. It skips each character of
+/// `ignore` between two pairs of digits, and `""` skips none.
+///
+/// A text answers `None` for an odd count of digits, or for any other
+/// character, one of `ignore` within a pair among them. An `ignore` that holds
+/// a character outside ASCII or a NUL answers `None`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Helpers.fromHex("69FC", ""),
+///   Libsodium.Helpers.fromHex("69:fc", ":"),
+///   Libsodium.Helpers.fromHex("69:fc", ""),
+///   Libsodium.Helpers.fromHex("69f", ""))
+/// // => #(Some(<<105, 252>>), Some(<<105, 252>>), None, None)
+/// ```
+export fn fromHex(text : String, ignore : String) : Option(Bytes) = {
+    let utf8 = String.toUtf8(text);
+    let ignoreUtf8 = String.toUtf8(ignore);
+    if isReadable(utf8, ignoreUtf8) then Foreign.toBytes(rawHex2bin(utf8, ignoreUtf8)) else None
+}
+
+foreign fn rawHex2bin(utf8 : Bytes, ignoreUtf8 : Bytes) : Foreign.Term =
+    "libsodium_utils:hex2bin/2"
+
+/// The bytes in a variant of Base64.
+///
+/// ### Examples
+///
+/// RFC 4648's example, padded and not:
+///
+/// ```ernest
+/// #(Libsodium.Helpers.toBase64(String.toUtf8("fooba"), Libsodium.Helpers.Original),
+///   Libsodium.Helpers.toBase64(String.toUtf8("fooba"), Libsodium.Helpers.OriginalNoPadding))
+/// // => #("Zm9vYmE=", "Zm9vYmE")
+/// ```
+export fn toBase64(bytes : Bytes, variant : Base64) : String =
+    rawBin2base64(bytes, variantAtom(variant))
+
+foreign fn rawBin2base64(bytes : Bytes, variant : Foreign.Term) : String =
+    "libsodium_utils:bin2base64/2"
+
+/// The bytes that a text of a variant of Base64 writes. It skips each
+/// character of `ignore`, and `""` skips none.
+///
+/// A text that is no Base64 of the variant answers `None`: one of another
+/// variant's alphabet, one whose padding is missing, extra or not wanted, and
+/// one that holds any other character. An `ignore` that holds a character
+/// outside ASCII or a NUL answers `None`.
+///
+/// ### Examples
+///
+/// A text broken over lines, and one of the URL-safe alphabet read as the
+/// original:
+///
+/// ```ernest
+/// #(Libsodium.Helpers.fromBase64("Zm9v\nYmFy\n", Libsodium.Helpers.Original, "\n"),
+///   Libsodium.Helpers.fromBase64("-_8=", Libsodium.Helpers.Original, ""))
+/// // => #(Some(<<102, 111, 111, 98, 97, 114>>), None)
+/// ```
+export fn fromBase64(text : String, variant : Base64, ignore : String) : Option(Bytes) = {
+    let utf8 = String.toUtf8(text);
+    let ignoreUtf8 = String.toUtf8(ignore);
+    if isReadable(utf8, ignoreUtf8) then
+        Foreign.toBytes(rawBase642bin(utf8, ignoreUtf8, variantAtom(variant)))
+    else
+        None
+}
+
+foreign fn rawBase642bin(utf8 : Bytes, ignoreUtf8 : Bytes, variant : Foreign.Term) : Foreign.Term =
+    "libsodium_utils:base642bin/3"
+
+// The binding's atom for a variant.
+fn variantAtom(variant : Base64) : Foreign.Term =
+    match variant {
+        Original -> Foreign.atom("original")
+      | OriginalNoPadding -> Foreign.atom("original_no_padding")
+      | UrlSafe -> Foreign.atom("urlsafe")
+      | UrlSafeNoPadding -> Foreign.atom("urlsafe_no_padding")
+    }
+
+// Whether libsodium reads the text as fromHex and fromBase64 promise. It
+// skips the characters of ignore a byte at a time, so a character outside
+// ASCII in ignore would skip others that share its bytes. It skips a NUL of
+// the text wherever ignore is not empty, and the binding refuses a NUL in
+// ignore.
+fn isReadable(utf8 : Bytes, ignoreUtf8 : Bytes) : Bool =
+    !Bytes.contains(utf8, <<0>>)
+        && List.all(Bytes.toList(ignoreUtf8), fn(octet) = octet >= 1 && octet <= 127)
+
+/// The number plus one, wrapping around to zero past its largest value.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Helpers.increment(<<255, 0>>), Libsodium.Helpers.increment(<<255, 255>>))
+/// // => #(<<0, 1>>, <<0, 0>>)
+/// ```
+export fn increment(number : Bytes) : Bytes =
+    rawIncrement(number)
+
+foreign fn rawIncrement(number : Bytes) : Bytes =
+    "libsodium_utils:increment/1"
+
+/// The sum of two numbers of one length, wrapping around past the largest
+/// number of that length. Numbers of two lengths answer `None`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Helpers.add(<<255, 0>>, <<1, 0>>),
+///   Libsodium.Helpers.add(<<255, 255>>, <<1, 0>>),
+///   Libsodium.Helpers.add(<<1>>, <<1, 0>>))
+/// // => #(Some(<<0, 1>>), Some(<<0, 0>>), None)
+/// ```
+export fn add(first : Bytes, second : Bytes) : Option(Bytes) =
+    if Bytes.size(first) == Bytes.size(second) then Some(rawAdd(first, second)) else None
+
+foreign fn rawAdd(first : Bytes, second : Bytes) : Bytes =
+    "libsodium_utils:add/2"
+
+/// The first number less the second, of one length, wrapping around below
+/// zero to the largest number of that length. Numbers of two lengths answer
+/// `None`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Helpers.subtract(<<0, 1>>, <<1, 0>>),
+///   Libsodium.Helpers.subtract(<<0, 0>>, <<1, 0>>))
+/// // => #(Some(<<255, 0>>), Some(<<255, 255>>))
+/// ```
+export fn subtract(first : Bytes, second : Bytes) : Option(Bytes) =
+    if Bytes.size(first) == Bytes.size(second) then Some(rawSub(first, second)) else None
+
+foreign fn rawSub(first : Bytes, second : Bytes) : Bytes =
+    "libsodium_utils:sub/2"
+
+/// How the first number orders against the second, of one length: `Less`,
+/// `Equal` or `Greater`. Numbers of two lengths answer `None`.
+///
+/// ### Examples
+///
+/// The last byte is the highest:
+///
+/// ```ernest
+/// #(Libsodium.Helpers.compare(<<255, 1>>, <<0, 2>>),
+///   Libsodium.Helpers.compare(<<1, 2>>, <<1, 2>>),
+///   Libsodium.Helpers.compare(<<1>>, <<1, 2>>))
+/// // => #(Some(Less), Some(Equal), None)
+/// ```
+export fn compare(first : Bytes, second : Bytes) : Option(Ordering) =
+    if Bytes.size(first) == Bytes.size(second) then
+        Some(ordering(rawCompare(first, second)))
+    else
+        None
+
+// The Ordering of libsodium's -1, 0 or 1.
+fn ordering(order : Int) : Ordering =
+    if order < 0 then Less else if order == 0 then Equal else Greater
+
+// libsodium's comparison of two numbers of one length, in constant time: -1,
+// 0 or 1.
+foreign fn rawCompare(first : Bytes, second : Bytes) : Int =
+    "libsodium_utils:compare/2"
+
+/// Whether the number is zero, every byte of it zero, in a time that depends
+/// on its length alone. No bytes are zero.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Helpers.isZero(<<0, 0>>),
+///   Libsodium.Helpers.isZero(<<0, 1>>),
+///   Libsodium.Helpers.isZero(<<>>))
+/// // => #(true, false, true)
+/// ```
+export fn isZero(number : Bytes) : Bool =
+    rawIsZero(number) == 1
+
+foreign fn rawIsZero(number : Bytes) : Int =
+    "libsodium_utils:is_zero/1"
+
+//
+// Tests, run by `ern test`
+//
+
+// design §21: areEqual answers true for equal bytes, two empty among them,
+// and false for bytes unequal in the first byte or the last, and for two
+// lengths, which it answers before the binding.
+let areEqualCompares =
+    Test.Case(name = "areEqual answers true for equal bytes alone", run = fn() = {
+        let bytes = <<1, 2, 3, 4>>;
+        Test.equal(#(areEqual(bytes, <<1, 2, 3, 4>>),
+                     areEqual(<<>>, <<>>),
+                     areEqual(bytes, <<0, 2, 3, 4>>),
+                     areEqual(bytes, <<1, 2, 3, 5>>),
+                     areEqual(bytes, <<1, 2, 3>>),
+                     areEqual(bytes, <<1, 2, 3, 4, 0>>),
+                     areEqual(<<>>, <<0>>)),
+                   #(true, true, false, false, false, false, false))
+    })
+
+// design §21: toHex writes lower case, as Bytes.toHex does, and fromHex reads
+// what it writes, upper case too, the empty text among them.
+let hexRoundTrips =
+    Test.Case(name = "toHex writes what Bytes.toHex writes, and fromHex reads it back",
+              run = fn() = {
+                  let all = everyOctet();
+                  Test.equal(#(toHex(all) == Bytes.toHex(all),
+                               fromHex(toHex(all), "") == Some(all),
+                               fromHex(String.toUpper(toHex(all)), "") == Some(all),
+                               toHex(<<>>),
+                               fromHex("", ""),
+                               fromHex("69FC", "")),
+                             #(true, true, true, "", Some(<<>>), Some(<<105, 252>>)))
+              })
+
+// The octets 0 to 255, in order.
+fn everyOctet() : Bytes =
+    match Bytes.fromList(List.range(0, 255)) {
+        Some(bytes) -> bytes
+      | None -> fault("every number from 0 to 255 is an octet")
+    }
+
+// design §21: fromHex skips the characters of ignore between pairs, and
+// answers None for an odd count, a character not ignored, an ignored one
+// within a pair, a NUL in the text, and an ignore outside ASCII or with a NUL.
+let fromHexRefuses =
+    Test.Case(name = "fromHex skips what ignore names, and refuses any other character",
+              run = fn() = {
+                  Test.equal(#(fromHex("69:FC", ":"),
+                               fromHex(":69: fc:", ": "),
+                               [fromHex("69F", ""),
+                                fromHex("69:F", ":"),
+                                fromHex("69:FC", ""),
+                                fromHex("69-FC", ":"),
+                                fromHex("6:9FC", ":"),
+                                fromHex("69\u{0}FC", ":"),
+                                fromHex("69\u{0}FC", ""),
+                                fromHex("69FC", "\u{0}"),
+                                fromHex("69©FC", "éª"),
+                                fromHex("69éFC", "é")]),
+                             #(Some(<<105, 252>>),
+                               Some(<<105, 252>>),
+                               [None, None, None, None, None, None, None, None, None, None]))
+              })
+
+// RFC 4648's test vectors, the empty one among them.
+let rfc4648 : List(String) = ["", "f", "fo", "foo", "foob", "fooba", "foobar"]
+
+// design §21: RFC 4648's test vectors in the original variant, padded and
+// not, written as the RFC writes them and read back.
+let base64Vectors = Test.Case(name = "RFC 4648's test vectors, padded and not", run = fn() = {
+    let padded = List.map(rfc4648, fn(text) = toBase64(String.toUtf8(text), Original));
+    let bare = List.map(rfc4648, fn(text) = toBase64(String.toUtf8(text), OriginalNoPadding));
+    Test.equal(#(padded,
+                 bare,
+                 List.map(padded, fn(text) = fromBase64(text, Original, "")),
+                 List.map(bare, fn(text) = fromBase64(text, OriginalNoPadding, ""))),
+               #(["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg==", "Zm9vYmE=", "Zm9vYmFy"],
+                 ["", "Zg", "Zm8", "Zm9v", "Zm9vYg", "Zm9vYmE", "Zm9vYmFy"],
+                 List.map(rfc4648, fn(text) = Some(String.toUtf8(text))),
+                 List.map(rfc4648, fn(text) = Some(String.toUtf8(text)))))
+})
+
+// design §21: the bytes 251 and 255 write + and / in the original alphabet,
+// and - and _ in the URL-safe one, each variant reads back its own text, and
+// a text of another variant answers None.
+let base64Variants =
+    Test.Case(name = "each variant writes its alphabet, and refuses another variant's text",
+              run = fn() = {
+                  let bytes = <<251, 255>>;
+                  let variants = [Original, OriginalNoPadding, UrlSafe, UrlSafeNoPadding];
+                  let texts = List.map(variants, fn(variant) = toBase64(bytes, variant));
+                  Test.equal(#(texts,
+                               List.map(variants,
+                                        fn(variant) =
+                                            fromBase64(toBase64(bytes, variant), variant, "")),
+                               [fromBase64("+/8=", UrlSafe, ""),
+                                fromBase64("-_8=", Original, ""),
+                                fromBase64("+/8", UrlSafeNoPadding, ""),
+                                fromBase64("-_8", OriginalNoPadding, "")]),
+                             #(["+/8=", "+/8", "-_8=", "-_8"],
+                               [Some(bytes), Some(bytes), Some(bytes), Some(bytes)],
+                               [None, None, None, None]))
+              })
+
+// design §21: fromBase64 answers None for padding missing, extra or not
+// wanted, for bits left over, and for a NUL or an ignore it cannot keep to;
+// it skips the characters of ignore, line ends among them.
+let fromBase64Refuses =
+    Test.Case(name = "fromBase64 refuses bad padding, and skips what ignore names", run = fn() = {
+        Test.equal(#([fromBase64("Zg", Original, ""),
+                      fromBase64("Zg=", Original, ""),
+                      fromBase64("Zg===", Original, ""),
+                      fromBase64("Zm9v=", Original, ""),
+                      fromBase64("Zg==", OriginalNoPadding, ""),
+                      fromBase64("Zh==", Original, ""),
+                      fromBase64("Zm9v\nYmFy", Original, ""),
+                      fromBase64("Zm9v\u{0}YmFy", Original, "\n"),
+                      fromBase64("Zm9v", Original, "\u{0}"),
+                      fromBase64("Zm9v©YmFy", Original, "éª")],
+                     fromBase64("Zm9v\r\nYmFy\r\n", Original, "\r\n"),
+                     fromBase64("Zm9v YmE =", Original, " ")),
+                   #([None, None, None, None, None, None, None, None, None, None],
+                     Some(String.toUtf8("foobar")),
+                     Some(String.toUtf8("fooba"))))
+    })
+
+// design §21: increment, add and subtract read little-endian numbers, carry
+// and borrow toward the last byte, and wrap around; increment leaves its
+// argument as it was.
+let numbersWrap =
+    Test.Case(name = "increment, add and subtract carry, borrow and wrap", run = fn() = {
+        let number = <<255, 0>>;
+        let next = increment(number);
+        Test.equal(#(next,
+                     number,
+                     increment(<<255, 255>>),
+                     increment(<<>>),
+                     add(<<255, 0>>, <<1, 0>>),
+                     add(<<255, 255>>, <<1, 0>>),
+                     add(<<200, 1>>, <<100, 2>>),
+                     subtract(<<0, 1>>, <<1, 0>>),
+                     subtract(<<0, 0>>, <<1, 0>>),
+                     subtract(<<44, 4>>, <<200, 1>>)),
+                   #(<<0, 1>>,
+                     <<255, 0>>,
+                     <<0, 0>>,
+                     <<>>,
+                     Some(<<0, 1>>),
+                     Some(<<0, 0>>),
+                     Some(<<44, 4>>),
+                     Some(<<255, 0>>),
+                     Some(<<255, 255>>),
+                     Some(<<100, 2>>)))
+    })
+
+// design §21: compare orders little-endian numbers by their last byte first,
+// so numbers that differ only in the last byte order by it, whichever way the
+// first byte would order them.
+let compareOrders = Test.Case(name = "compare orders by the last byte first", run = fn() = {
+    Test.equal([compare(<<255, 1>>, <<0, 2>>),
+                compare(<<0, 2>>, <<255, 1>>),
+                compare(<<7, 2>>, <<7, 2>>),
+                compare(<<>>, <<>>),
+                compare(<<0, 0, 1>>, <<255, 255, 0>>)],
+               [Some(Less), Some(Greater), Some(Equal), Some(Equal), Some(Greater)])
+})
+
+// design §21: add, subtract and compare answer None for two lengths, which
+// they answer before the binding.
+let numbersOfTwoLengths =
+    Test.Case(name = "add, subtract and compare answer None for two lengths", run = fn() = {
+        Test.equal(#(add(<<1>>, <<1, 0>>),
+                     subtract(<<1, 0>>, <<1>>),
+                     compare(<<1>>, <<1, 0>>),
+                     compare(<<>>, <<0>>)),
+                   #(None, None, None, None))
+    })
+
+// design §21: isZero answers whether every byte is zero, true for no bytes.
+let isZeroAnswers = Test.Case(name = "isZero answers true for zeros and no bytes", run = fn() = {
+    Test.equal([isZero(<<>>),
+                isZero(<<0>>),
+                isZero(Bytes.repeat(<<0>>, 24)),
+                isZero(<<1, 0>>),
+                isZero(<<0, 128>>)],
+               [true, true, true, false, false])
+})

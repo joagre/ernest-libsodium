@@ -171,6 +171,18 @@ An address is a text that `Tcp.ipAddress` reads, an IPv4 address standing for it
 
 `hash(message, size)` answers `size` bytes of the message's output, the same at every call, the first bytes of every longer output, and no bytes for a size below 1. `startParts()` answers a message of no parts, `startPartsInDomain(domain)` one under a domain separator from 1 to 127, and `None` for another, and `addPart(parts, part)` the message with one more part. No function changes the parts it takes. `hashParts(parts, size)` answers what `hash` answers for the whole, wherever it was split, and asked again with a larger size answers more. A message of no domain is a message of the standard domain, 31. `hash` and `hashParts` fault where the host refuses the memory for the size. A `Parts` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
 
+## 21. Helpers and padding
+
+`Libsodium.Helpers` binds libsodium's helpers. Its type is `Base64`, which is `Original`, `OriginalNoPadding`, `UrlSafe` or `UrlSafeNoPadding` and has equality.
+
+`areEqual(first, second)` answers whether two byte strings are equal, in a time that depends on their length alone, and `false` for two lengths. `toHex(bytes)` answers the bytes in lower-case hexadecimal, and `fromHex(text, ignore)` the bytes a text writes in either case, skipping each character of `ignore` between two pairs of digits, and `None` for any other character or an odd count of digits. Both run in constant time for a given size.
+
+`toBase64(bytes, variant)` answers the bytes in a variant of Base64, and `fromBase64(text, variant, ignore)` the bytes that a text of that variant writes, skipping each character of `ignore`, and `None` for a text that is no Base64 of the variant. `fromHex` and `fromBase64` answer `None` for a text that holds a NUL, and for an `ignore` that holds one or a character outside ASCII.
+
+`increment`, `add`, `subtract`, `compare` and `isZero` read bytes as an unsigned number of their length, little-endian, and run in constant time for a given length. `increment(number)` answers the number plus one, and `add(first, second)` and `subtract(first, second)` the sum and the difference, each modulo 2^(8 × length), so each wraps. `compare(first, second)` answers the two numbers' `Ordering`. `add`, `subtract` and `compare` answer `None` for two lengths. `isZero(number)` answers whether every byte is zero, `true` for no bytes.
+
+`Libsodium.Padding` binds libsodium's padding, ISO/IEC 7816-4. `pad(message, blockSize)` answers the message padded to a multiple of the block size, at least one byte longer, and `unpad(padded, blockSize)` the message back, and `None` for bytes not padded to that block size, a length that is no multiple of it among them. Both answer `None` for a block size below 1, and `pad` faults where the host refuses the memory the block size asks. Helpers bind neither secure memory nor an address's conversion to bytes.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.

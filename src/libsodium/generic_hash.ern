@@ -51,8 +51,11 @@
 ///
 /// ## See also
 ///
-/// `Libsodium.Authentication` for a MAC verified in constant time, and
-/// `Libsodium.PasswordHash` to hash a password.
+/// `Libsodium.Authentication` for a MAC verified in constant time,
+/// `Libsodium.PasswordHash` to hash a password, and `Libsodium.ShortHash` for
+/// a short fingerprint that picks a list in a hash table.
+/// `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128`
+/// and `Libsodium.Shake256` answer an output of any size.
 ///
 /// since 0.1.0
 
