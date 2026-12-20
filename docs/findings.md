@@ -2,10 +2,6 @@
 
 The full review of 2026-12-20 at commit `25e5c9a`, as [`full_review.md`](full_review.md) runs it: K the cold reader, C the code reader in two halves (C1 to C6, C101 to C119), D the documents reader, S the security reader. A line names each finding and its recommended sort. A line stands until it is done, dropped or planned. Each reader's whole list stands below the lines.
 
-## Decisions for the user
-
-- **A8. Ernest's findings**, as the section below sorts them: eleven carried to Ernest, and the rest not, each with its reason.
-
 ## Fixes
 
 Each is made and reported, the code by an agent and a sentence by the session.
@@ -29,21 +25,9 @@ Each is made and reported, the code by an agent and a sentence by the session.
 
 ## Ernest's
 
-Carried to Ernest, each a line of [`language_feedback.md`](language_feedback.md) and an issue:
+Carried to Ernest by its Feedback form as joagre/ernest#98 to #105, each a line of [`language_feedback.md`](language_feedback.md): L1, C117 and D25 as #98; C118 and D27 as #99; S11 as #100; K26 as #101; K27 as #102; D24 as #103; S14 and D30 as #104; S10 as #105, judged no security hole, since it needs a defect in a declaration first and the report states it.
 
-- **L1, C117, D25**: modules of one shape cannot share their code. 29 of the 52 modules are copies in seven families, a fix made up to six times. The log's *IP address encryption built* claimed no gap for a level of visibility; these counts reopen it.
-- **C118, D27**: no function answers an `Option`'s value or faults with a cause, at 74 sites, `bytesOf` in 18 modules.
-- **S10**: a foreign return that does not match its type writes the host's term into the fault's cause, a binary's bytes among them, so a key or a plaintext can reach a log. It goes by Ernest's `SECURITY.md` and not as an issue, if it is a hole.
-- **S11**: the report is silent on a process ended inside a long native call, whose scheduler stays busy.
-- **S13, D26, D28, D29**: a foreign function's bytes-or-`-1` is decoded at 74 sites, and a foreign library's constants are written as literals and held by 158 test-only declarations.
-- **K24**: `:load` of a library's root loads none of its modules.
-- **K25**: `ern unpack` passes a manifest written for a later release, which only `ern build` refuses.
-- **K26**: `ern run` refuses a build another `ern` compiled with a message naming neither release.
-- **K27**: a foreign function's raised error reaches the reader as an Erlang term, which a library cannot word.
-- **D24**: `ern install` carries a package's native code and not its license notices.
-- **S14, D30**: two messages without help, a bit-syntax specifier joined by `:`, and `unknown name Int.parse`.
-
-Not carried: L2, C119, S12, a tuple reader, which issue #14 declined; K20, which issue #97 answered; K21, since report §4.2 has no import on purpose; K22, K23 and K28, the language's design and not a gap; L3, the style guide's own rule; K29 and D31, nothing to ask.
+Not carried: K25, which Ernest's #64 answered in 0.14.0; S13, D26, D28 and D29, since `Foreign.toBytes` is one call, its fault arms are #99's case, and a constant may already be computed from the binding; K24, since the shell names the `:load` that puts a module in scope; L2, C119, S12, a tuple reader, which issue #14 declined; K20, which issue #97 answered; K21, since report §4.2 has no import on purpose; K22, K23 and K28, the language's design and not a gap; L3, the style guide's own rule; K29 and D31, nothing to ask.
 
 ## The template's
 

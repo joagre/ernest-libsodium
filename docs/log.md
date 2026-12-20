@@ -256,3 +256,7 @@ A stored text chooses the cost `PasswordHash.matches` and `Scrypt.matches` spend
 
 The review's seven findings on the template went to ernest-template as #47 to #53. #53 is the archive's NIF, carried unstripped with the releaser's absolute paths, which a fault's cause prints; stripping alone leaves the `__FILE__` strings, and a build under `-ffile-prefix-map` then stripped leaves none. Release 0.1.0 waits on it, and the plan says so. ernest-template v0.14.7, out the same day, changes only a copy whose C builds on one processor, so this copy takes nothing from it.
 
+## The review's findings on Ernest
+
+*2026-12-20.* Eight of the review's findings went to Ernest by its Feedback form, joagre/ernest#98 to #105, each run again under ern 0.14.2 first. #98 asks for a module written once over what its variants change: the review counted 29 of the library's modules as copies in seven families, which reopens what *IP address encryption built* claimed no gap for; it asks for no level of visibility, which Ernest declined in #13 and #49. #105, a mismatched foreign return printing the host's term, a secret's bytes among them, was judged no security hole, since it needs a defect in a declaration first and report §12.3 states it, so it went as an issue and not by `SECURITY.md`. Three carried findings went no further once checked: K25, which Ernest's #64 answered in 0.14.0; the bytes-or-`-1` decoding, which is one call of `Foreign.toBytes`, its fault arms #99's case; and the shell's `:load`, which already names the module to load.
+
