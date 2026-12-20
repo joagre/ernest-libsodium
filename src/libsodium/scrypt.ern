@@ -1,0 +1,777 @@
+/// Password hashing by scrypt, libsodium's
+/// `crypto_pwhash_scryptsalsa208sha256`.
+///
+/// Scrypt serves where a program must match scrypt: a stored text another
+/// program wrote, or a key that another implementation derives. Otherwise
+/// `Libsodium.PasswordHash` serves, as libsodium's page advises, whose
+/// Argon2id is libsodium's default. The module has `PasswordHash`'s functions
+/// and names, with types of its own. `hash` answers a text to store in place
+/// of a password, which `matches` checks a password against later.
+/// `deriveKey` answers a key that a password and a salt give.
+/// `deriveKeyWithParameters` answers the key that RFC 7914's scrypt gives
+/// under its own parameters.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Limits.** A hash and a key are made under limits: a count of operations
+/// over an amount of memory. libsodium names two levels. `interactive` makes
+/// 524288 operations over 16 MiB, for a login a person waits on. `sensitive`
+/// makes 33554432 over 1 GiB. `limits` makes any other in libsodium's range.
+/// libsodium turns the limits into scrypt's parameters, N, r and p. Limits
+/// that give the same parameters give the same key, and a text hashed under
+/// one of them needs no rehash under another.
+///
+/// **Choosing the limits.** libsodium's guidelines start from the memory:
+/// what one call takes, times the calls that run at once, at most one a
+/// processor core, fits in the memory the host is sure to have. The memory is
+/// best a power of 2, and never below 16 MiB. A starting count of operations
+/// is the memory in bytes divided by 32. A program then measures how long a
+/// hash takes. Where that is too long, it lowers the memory and the
+/// operations by the same rule; where it is fast, it raises the operations. A
+/// login on a website bears about a second, an application that asks once a
+/// session about five, and a backup restored seldom more.
+///
+/// **Long passwords.** A password of 65 bytes or more is hashed as its
+/// SHA-256. A program that also keeps unsalted SHA-256 hashes of passwords,
+/// in another store or to upgrade them, gives an attacker who reads them what
+/// scrypt takes in place of the password.
+///
+/// **Time and memory.** `hash`, `matches` and the two derivations take the
+/// time and the memory that the limits or the parameters ask, by design,
+/// `matches` under the parameters its text records. Each runs on a dirty
+/// scheduler of the host, so the node's other processes keep running while
+/// it works.
+///
+/// **Stored text.** The text `hash` answers holds scrypt's parameters and a
+/// salt drawn for it, so `matches` needs nothing beside it. Once `matches` has
+/// accepted a password, `needsRehash` says whether to hash it again under the
+/// limits the program uses now.
+///
+/// **Derived keys.** A key is derived again only from the same password, the
+/// same salt and the same limits. A program stores the salt, by
+/// `saltToBytes`, and the two numbers of the limits, by `operations` and
+/// `memory`, beside what the key protects. It makes them again by
+/// `saltFromBytes` and `limits`.
+///
+/// **RFC 7914's parameters.** `deriveKeyWithParameters` takes scrypt's own
+/// parameters, as RFC 7914 names them: `cost` is N, `blockSize` r and
+/// `parallelism` p. It takes a salt of any length, so a program matches a key
+/// that another implementation derives, or RFC 7914's test vectors. It takes
+/// 128 × N × r bytes of memory.
+///
+/// **Salts and limits.** Each is an abstract type, made only by this module's
+/// functions, a salt from outside bytes by `saltFromBytes`, which checks the
+/// length alone. A `Salt` and a `Limits` have no equality, and `Io.show`
+/// writes each as `<abstract>`.
+///
+/// **No password or key is wiped.** The bytes of a password and of a key stay
+/// in the node's memory until the host collects them, and nothing in the
+/// library erases them sooner.
+///
+/// ## Examples
+///
+/// A password hashed for storage, and passwords checked against the stored
+/// text:
+///
+/// ```ernest
+/// {
+///     let stored =
+///         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
+///     #(Libsodium.Scrypt.matches(stored, String.toUtf8("correct horse")),
+///       Libsodium.Scrypt.matches(stored, String.toUtf8("wrong horse")))
+/// }
+/// // => #(true, false)
+/// ```
+///
+/// A key derived from a password, and derived again from the salt and the
+/// numbers of the limits, as a program stores them:
+///
+/// ```ernest
+/// {
+///     let password = String.toUtf8("correct horse");
+///     let salt = Libsodium.Scrypt.randomSalt();
+///     let limits = Libsodium.Scrypt.interactive;
+///     let key = Libsodium.Scrypt.deriveKey(password, salt, limits, 32);
+///     let saltBytes = Libsodium.Scrypt.saltToBytes(salt);
+///     let operations = Libsodium.Scrypt.operations(limits);
+///     let memory = Libsodium.Scrypt.memory(limits);
+///     let again = {
+///         let storedSalt <- Libsodium.Scrypt.saltFromBytes(saltBytes);
+///         let storedLimits <- Libsodium.Scrypt.limits(operations, memory);
+///         Libsodium.Scrypt.deriveKey(password, storedSalt, storedLimits, 32)
+///     };
+///     #(Option.map(key, Bytes.size), again == key)
+/// }
+/// // => #(Some(32), true)
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.PasswordHash`, which hashes a password by Argon2id, for a
+/// program that need not match scrypt.
+///
+/// since 0.1.0
+
+/// A salt, which makes the key a password gives differ from the key it gives
+/// under any other salt. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Scrypt.randomSalt())
+/// // => "<abstract>"
+/// ```
+export abstract type Salt = Salt(Bytes)
+
+/// The limits of a call's work: a count of operations over an amount of
+/// memory in bytes. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Scrypt.interactive)
+/// // => "<abstract>"
+/// ```
+export abstract type Limits = Limits(operations : Int, memory : Int)
+
+/// The size of a salt in bytes, 32.
+export let saltSize : Int = 32
+
+/// libsodium's interactive level, 524288 operations over 16 MiB, for a login
+/// a person waits on.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Scrypt.operations(Libsodium.Scrypt.interactive),
+///   Libsodium.Scrypt.memory(Libsodium.Scrypt.interactive))
+/// // => #(524288, 16777216)
+/// ```
+export let interactive : Limits = Limits(operations = 524_288, memory = 16_777_216)
+
+/// libsodium's sensitive level, 33554432 operations over 1 GiB, for a secret
+/// whose key is derived seldom.
+///
+/// ### Examples
+///
+/// ```ernest
+/// #(Libsodium.Scrypt.operations(Libsodium.Scrypt.sensitive),
+///   Libsodium.Scrypt.memory(Libsodium.Scrypt.sensitive))
+/// // => #(33554432, 1073741824)
+/// ```
+export let sensitive : Limits = Limits(operations = 33_554_432, memory = 1_073_741_824)
+
+/// The limits of `operations` operations over `memory` bytes. A count outside
+/// libsodium's range answers `None`: operations from 32768 to 4294967295, and
+/// memory from 16 MiB, 16777216 bytes, to 64 GiB, 68719476736 bytes.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let limits = Libsodium.Scrypt.limits(1_048_576, 33_554_432);
+///     #(Option.map(limits, Libsodium.Scrypt.operations),
+///       Option.map(limits, Libsodium.Scrypt.memory),
+///       Option.isSome(Libsodium.Scrypt.limits(1, 33_554_432)))
+/// }
+/// // => #(Some(1048576), Some(33554432), false)
+/// ```
+export fn limits(operations : Int, memory : Int) : Option(Limits) =
+    if operations >= rawOpslimitMin()
+        && operations <= rawOpslimitMax()
+        && memory >= rawMemlimitMin()
+        && memory <= rawMemlimitMax() then
+        Some(Limits(=operations, =memory))
+    else
+        None
+
+foreign fn rawOpslimitMin() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_min/0"
+
+foreign fn rawOpslimitMax() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_max/0"
+
+foreign fn rawMemlimitMin() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_min/0"
+
+foreign fn rawMemlimitMax() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_max/0"
+
+/// The count of operations the limits make over their memory.
+export fn operations(Limits(=operations) as limits : Limits) : Int =
+    operations
+
+/// The memory the limits take, in bytes.
+export fn memory(Limits(=memory) as limits : Limits) : Int =
+    memory
+
+/// The text that verifies the password, hashed by scrypt under the limits and
+/// a salt drawn for it. The text is ASCII, 101 bytes long and begins `$7$`,
+/// and two hashes of one password differ.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory the limits ask. The cause is `the
+/// host refused the memory the limits ask`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let stored =
+///         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
+///     #(String.startsWith(stored, "$7$"), Bytes.size(String.toUtf8(stored)))
+/// }
+/// // => #(true, 101)
+/// ```
+export fn hash(password : Bytes, Limits(=operations, =memory) as limits : Limits) : String =
+    match Foreign.toString(rawStr(password, operations, memory)) {
+        Some(text) -> text
+      | None -> fault(limitsRefusedCause)
+    }
+
+// libsodium answers -1 under limits in its range only where the host refuses
+// the memory they ask.
+foreign fn rawStr(password : Bytes, operations : Int, memory : Int) : Foreign.Term =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:str/3"
+
+let limitsRefusedCause = "the host refused the memory the limits ask"
+
+/// Whether the text verifies the password. A text that is no hash answers
+/// `false`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let password = String.toUtf8("correct horse");
+///     let stored = Libsodium.Scrypt.hash(password, Libsodium.Scrypt.interactive);
+///     #(Libsodium.Scrypt.matches(stored, password),
+///       Libsodium.Scrypt.matches("not a hash", password))
+/// }
+/// // => #(true, false)
+/// ```
+export fn matches(hash : String, password : Bytes) : Bool =
+    isHashText(hash) && rawStrVerify(hash, password) == 0
+
+foreign fn rawStrVerify(hash : String, password : Bytes) : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:str_verify/2"
+
+// Whether a text has the shape of every text hash answers: `$7$`, the
+// parameters and the salt, `$`, and the hash, each in crypt's base 64. The
+// binding raises badarg for a text longer than 102 bytes or holding a zero
+// byte, so a stored text never chooses a fault. libsodium reads only the
+// parameters before it works, so a text of another shape needs no rehash
+// under the parameters it starts with, and costs what they ask.
+fn isHashText(text : String) : Bool = {
+    let bytes = String.toUtf8(text);
+    Bytes.size(bytes) == hashTextSize
+        && Bytes.startsWith(bytes, hashPrefix)
+        && Bytes.get(bytes, settingSize) == Some(dollar)
+        && List.all(Bytes.toList(Bytes.slice(bytes, Bytes.size(hashPrefix), settingSize)),
+                    isEncoding)
+        && List.all(Bytes.toList(Bytes.drop(bytes, settingSize + 1)), isEncoding)
+}
+
+// Whether an octet is a character of crypt's base 64, libsodium's itoa64.
+fn isEncoding(octet : Int) : Bool =
+    Bytes.contains(encodingAlphabet, <<octet>>)
+
+let encodingAlphabet : Bytes =
+    String.toUtf8("./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+
+// libsodium's crypto_pwhash_scryptsalsa208sha256_STRBYTES less its zero byte:
+// every hash's text is this long.
+let hashTextSize : Int = 101
+
+// The bytes every hash's text begins with, libsodium's STRPREFIX.
+let hashPrefix : Bytes = String.toUtf8("$7$")
+
+// libsodium's STRSETTINGBYTES: the prefix, the parameters and the salt, which
+// a `$` follows.
+let settingSize : Int = 57
+
+let dollar : Int = 36
+
+/// Whether the text was hashed under other limits. A program asks once
+/// `matches` has accepted the password, and hashes the password again where
+/// the answer is `true`. Limits that libsodium turns into the same N, r and p
+/// answer `false`. A text that is no hash answers `true`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let stored =
+///         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
+///     #(Libsodium.Scrypt.needsRehash(stored, Libsodium.Scrypt.interactive),
+///       Option.map(Libsodium.Scrypt.limits(1_048_576, 33_554_432),
+///                  fn(stronger) = Libsodium.Scrypt.needsRehash(stored, stronger)))
+/// }
+/// // => #(false, Some(true))
+/// ```
+export fn needsRehash(hash : String, Limits(=operations, =memory) as limits : Limits) : Bool =
+    !isHashText(hash) || rawStrNeedsRehash(hash, operations, memory) != 0
+
+foreign fn rawStrNeedsRehash(hash : String, operations : Int, memory : Int) : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:str_needs_rehash/3"
+
+/// A salt drawn at random from libsodium's generator.
+export fn randomSalt() : Salt =
+    Salt(RandomBytes.draw(saltSize))
+
+/// The key of `size` bytes that the password and the salt give under the
+/// limits, the same at every call. A size outside 16 to 137438953440 answers
+/// `None`.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory the limits ask. The cause is `the
+/// host refused the memory the limits ask`. Faults too where the host refuses
+/// the memory for `size` bytes, with a cause that begins `foreign function
+/// libsodium_crypto_pwhash_scryptsalsa208sha256:crypto_pwhash_scryptsalsa208sha256/5
+/// raised error:` and holds `Can't allocate memory`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let password = String.toUtf8("correct horse");
+///     let salt = Libsodium.Scrypt.randomSalt();
+///     let limits = Libsodium.Scrypt.interactive;
+///     let key = Libsodium.Scrypt.deriveKey(password, salt, limits, 32);
+///     #(Option.map(key, Bytes.size),
+///       key == Libsodium.Scrypt.deriveKey(password, salt, limits, 32),
+///       Libsodium.Scrypt.deriveKey(password, salt, limits, 15))
+/// }
+/// // => #(Some(32), true, None)
+/// ```
+export fn deriveKey(password : Bytes,
+                    Salt(saltBytes) as salt : Salt,
+                    Limits(=operations, =memory) as limits : Limits,
+                    size : Int) : Option(Bytes) =
+    if size >= minimumKeySize && size <= maximumKeySize then {
+        let answer = rawPwhash(size, password, saltBytes, operations, memory);
+        match Foreign.toBytes(answer) {
+            Some(key) -> Some(key)
+          | None -> fault(limitsRefusedCause)
+        }
+    } else
+        None
+
+// libsodium answers -1 for a size in range and limits in range only where the
+// host refuses the memory the limits ask.
+foreign fn rawPwhash(size : Int,
+                     password : Bytes,
+                     saltBytes : Bytes,
+                     operations : Int,
+                     memory : Int) : Foreign.Term =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:crypto_pwhash_scryptsalsa208sha256/5"
+
+// libsodium's BYTES_MIN and BYTES_MAX, the sizes of a key that deriveKey
+// answers; the maximum is (2^32 - 1) × 32, which deriveKeyWithParameters
+// takes too.
+let minimumKeySize : Int = 16
+
+let maximumKeySize : Int = 137_438_953_440
+
+/// The key of `size` bytes that RFC 7914's scrypt gives for the password and
+/// the salt, a salt of any length, under its parameters: `cost` is N,
+/// `blockSize` r and `parallelism` p. The key is the same at every call. A
+/// size below 1 answers no bytes.
+///
+/// The parameters scrypt refuses answer `None`: an N that is no power of 2
+/// from 2 to 2147483648, 2^31, an r or a p below 1, and r × p of 1073741824,
+/// 2^30, or more. A size past 137438953440, (2^32 − 1) × 32, answers `None`
+/// too.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory the parameters ask, 128 × N × r
+/// bytes and more. The cause is `the host refused the memory the parameters
+/// ask`. Faults too where the host refuses the memory for `size` bytes, with
+/// a cause that begins `foreign function
+/// libsodium_crypto_pwhash_scryptsalsa208sha256:ll/6 raised error:` and holds
+/// `Can't allocate memory`.
+///
+/// ### Examples
+///
+/// RFC 7914's first test vector, the empty password and salt under N = 16,
+/// r = 1 and p = 1:
+///
+/// ```ernest
+/// Option.map(Libsodium.Scrypt.deriveKeyWithParameters(<<>>, <<>>, 16, 1, 1, 16), Bytes.toHex)
+/// // => Some("77d6576238657b203b19ca42c18a0497")
+/// ```
+export fn deriveKeyWithParameters(password : Bytes,
+                                  salt : Bytes,
+                                  cost : Int,
+                                  blockSize : Int,
+                                  parallelism : Int,
+                                  size : Int) : Option(Bytes) =
+    if isCost(cost)
+        && blockSize >= 1
+        && parallelism >= 1
+        && blockSize * parallelism < maximumBlocks
+        && size <= maximumKeySize then
+        if size < 1 then
+            Some(<<>>)
+        else match Foreign.toBytes(rawLl(password, salt, cost, blockSize, parallelism, size)) {
+            Some(key) -> Some(key)
+          | None -> fault(parametersRefusedCause)
+        }
+    else
+        None
+
+// Whether N is a power of 2 from 2 to 2^31, as libsodium's escrypt_kdf
+// takes it.
+fn isCost(cost : Int) : Bool =
+    cost >= 2 && cost <= maximumCost && Int.bitAnd(cost, cost - 1) == 0
+
+// libsodium's bounds on N and on r × p.
+let maximumCost : Int = 2_147_483_648
+
+let maximumBlocks : Int = 1_073_741_824
+
+// libsodium answers -1 for parameters the module takes only where the host
+// refuses the memory they ask, or where 128 × N × r passes the host's
+// addresses. The binding raises badarg for an r or a p past 2^32 - 1, which
+// r × p below 2^30 rules out.
+foreign fn rawLl(password : Bytes,
+                 salt : Bytes,
+                 cost : Int,
+                 blockSize : Int,
+                 parallelism : Int,
+                 size : Int) : Foreign.Term =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:ll/6"
+
+let parametersRefusedCause = "the host refused the memory the parameters ask"
+
+/// The salt that bytes hold. Bytes that are not `saltSize` long answer
+/// `None`, and any others are a salt.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<5>>, 32);
+///     #(Option.map(Libsodium.Scrypt.saltFromBytes(bytes), Libsodium.Scrypt.saltToBytes)
+///           == Some(bytes),
+///       Libsodium.Scrypt.saltFromBytes(<<5>>))
+/// }
+/// // => #(true, None)
+/// ```
+export fn saltFromBytes(bytes : Bytes) : Option(Salt) =
+    if Bytes.size(bytes) == saltSize then Some(Salt(bytes)) else None
+
+/// The bytes of a salt.
+export fn saltToBytes(Salt(bytes) as salt : Salt) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The least limits libsodium takes, 32768 operations over 16 MiB, which
+// libsodium turns into N = 1024, r = 8 and p = 1, and which keep a test fast.
+let fastLimits : Limits = Limits(operations = 32_768, memory = 16_777_216)
+
+// The bytes that hexadecimal text spells, for the published vectors.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// The text with its last character changed, as a forger changes it.
+fn forged(text : String) : String = {
+    let count = String.size(text);
+    let last = if String.slice(text, count - 1, count) == "A" then "B" else "A";
+    String.slice(text, 0, count - 1) <> last
+}
+
+// design §25: RFC 7914's two smallest test vectors of §12, the empty password
+// and salt under N = 16, r = 1 and p = 1, and "password" and "NaCl" under N =
+// 1024, r = 8 and p = 16.
+let rfc7914Vectors =
+    Test.Case(name = "deriveKeyWithParameters answers RFC 7914's vectors", run = fn() = {
+        let first = deriveKeyWithParameters(<<>>, <<>>, 16, 1, 1, 64);
+        let second =
+            deriveKeyWithParameters(String.toUtf8("password"),
+                                    String.toUtf8("NaCl"),
+                                    1024,
+                                    8,
+                                    16,
+                                    64);
+        Test.equal([first, second],
+                   [Some(bytesOf("77d6576238657b203b19ca42c18a0497"
+                                     <> "f16b4844e3074ae8dfdffa3fede21442"
+                                     <> "fcd0069ded0948f8326a753a0fc81f17"
+                                     <> "e8d3e0fb2e0d3628cf35e20c38d18906")),
+                    Some(bytesOf("fdbabe1c9d3472007856e7190d01e9fe"
+                                     <> "7c6ad7cbc8237830e77376634b373162"
+                                     <> "2eaf30d92e22a3886ff109279d9830da"
+                                     <> "c727afb94a83ee6d8360cbdfa2cc0640"))])
+    })
+
+// design §25: deriveKeyWithParameters answers None for an N that is no power
+// of 2 from 2 to 2^31, an r or a p below 1, r × p of 2^30 or more, and a size
+// past (2^32 - 1) × 32, and no bytes for a size below 1; a salt of any length
+// and the least N, 2, are taken.
+let parametersRefused =
+    Test.Case(name = "deriveKeyWithParameters refuses what scrypt refuses", run = fn() = {
+        let derive =
+            fn(cost, blockSize, parallelism, size) =
+                deriveKeyWithParameters(<<>>, <<>>, cost, blockSize, parallelism, size);
+        let sizeOf =
+            fn(salt) = Option.map(deriveKeyWithParameters(<<1>>, salt, 2, 1, 1, 16), Bytes.size);
+        Test.equal(#([derive(0, 1, 1, 16),
+                      derive(1, 1, 1, 16),
+                      derive(3, 1, 1, 16),
+                      derive(-2, 1, 1, 16),
+                      derive(4_294_967_296, 1, 1, 16),
+                      derive(16, 0, 1, 16),
+                      derive(16, 1, 0, 16),
+                      derive(16, -1, 1, 16),
+                      derive(16, 1_073_741_824, 1, 16),
+                      derive(16, 1, 1_073_741_824, 16),
+                      derive(16, 32_768, 32_768, 16),
+                      derive(16, 1, 1, maximumKeySize + 1),
+                      derive(16, 1, 1, 0),
+                      derive(16, 1, 1, -1)],
+                     [sizeOf(<<>>), sizeOf(Bytes.repeat(<<7>>, 1000))]),
+                   #([None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      None,
+                      Some(<<>>),
+                      Some(<<>>)],
+                     [Some(16), Some(16)]))
+    })
+
+// design §25: a password hashed under limits matches its text, the empty
+// password too; the text is ASCII, 101 bytes and begins $7$, and two hashes
+// of one password differ.
+let hashMatches = Test.Case(name = "hash then matches answers true", run = fn() = {
+    let password = String.toUtf8("a password");
+    let text = hash(password, fastLimits);
+    let empty = hash(<<>>, fastLimits);
+    Test.equal(#(matches(text, password),
+                 matches(empty, <<>>),
+                 String.startsWith(text, "$7$"),
+                 Bytes.size(String.toUtf8(text)),
+                 isHashText(text),
+                 text == hash(password, fastLimits)),
+               #(true, true, true, 101, true, false))
+})
+
+// design §25: a password hashed under the interactive level matches its
+// text, which needs no rehash under that level.
+let interactiveMatches = Test.Case(name = "hash under interactive matches", run = fn() = {
+    let password = String.toUtf8("a password");
+    let text = hash(password, interactive);
+    Test.equal(#(matches(text, password), needsRehash(text, interactive)), #(true, false))
+})
+
+// design §25: matches answers false for another password, and for a text
+// that is no hash: the empty text, another text, a forged hash, a text one
+// byte shorter or longer, one past what the binding takes, a text holding a
+// zero byte, and a text whose parameters parse and whose rest is no hash.
+let matchesRefuses =
+    Test.Case(name = "matches answers false for another password and a text that is no hash",
+              run = fn() = {
+                  let password = String.toUtf8("a password");
+                  let text = hash(password, fastLimits);
+                  let shorter = String.slice(text, 0, hashTextSize - 1);
+                  let garbled = String.slice(text, 0, settingSize + 1) <> String.repeat("*", 43);
+                  Test.equal([matches(text, String.toUtf8("another password")),
+                              matches(text, <<>>),
+                              matches("", password),
+                              matches("not a hash", password),
+                              matches(forged(text), password),
+                              matches(shorter, password),
+                              matches(text <> "A", password),
+                              matches(text <> "AA", password),
+                              matches(shorter <> "\u{0}", password),
+                              matches(garbled, password)],
+                             [false, false, false, false, false, false, false, false, false, false])
+              })
+
+// design §25: needsRehash answers false under the limits a text was hashed
+// with and under limits libsodium turns into the same parameters, true under
+// other limits, and true for a text that is no hash, one whose parameters
+// parse among them.
+let rehashUnderOtherLimits =
+    Test.Case(name = "needsRehash answers true under other limits and for a text that is no hash",
+              run = fn() = {
+                  let text = hash(String.toUtf8("a password"), fastLimits);
+                  let garbled = String.slice(text, 0, settingSize + 1) <> String.repeat("*", 43);
+                  Test.equal([needsRehash(text, fastLimits),
+                              needsRehash(text, Limits(operations = 32_769, memory = 16_777_216)),
+                              needsRehash(text, Limits(operations = 65_536, memory = 16_777_216)),
+                              needsRehash(text, interactive),
+                              needsRehash(text, sensitive),
+                              needsRehash("", fastLimits),
+                              needsRehash("not a hash", fastLimits),
+                              needsRehash(text <> "A", fastLimits),
+                              needsRehash(text <> "AA", fastLimits),
+                              needsRehash(garbled, fastLimits)],
+                             [false, false, true, true, true, true, true, true, true, true])
+              })
+
+// design §25: deriveKey answers the same key at every call, the binding's
+// own, another for another salt or password, the same under limits libsodium
+// turns into the same parameters, and another under other limits.
+let deriveKeyRepeats =
+    Test.Case(name = "deriveKey answers one key for one password, salt and limits", run = fn() = {
+        let password = String.toUtf8("a password");
+        let salt = randomSalt();
+        let key = deriveKey(password, salt, fastLimits, 32);
+        let bindingKey =
+            Foreign.toBytes(rawPwhash(32, password, saltToBytes(salt), 32_768, 16_777_216));
+        let sameParameters = Limits(operations = 32_769, memory = 16_777_217);
+        Test.equal(#(Option.map(key, Bytes.size),
+                     key == deriveKey(password, salt, fastLimits, 32),
+                     key == bindingKey,
+                     key == deriveKey(password, randomSalt(), fastLimits, 32),
+                     key == deriveKey(String.toUtf8("another password"), salt, fastLimits, 32),
+                     key == deriveKey(password, salt, sameParameters, 32),
+                     key == deriveKey(password, salt, interactive, 32)),
+                   #(Some(32), true, true, false, false, true, false))
+    })
+
+// design §25: deriveKey answers a key of the size asked from 16 bytes up, and
+// None for a size outside 16 to 137438953440.
+let deriveKeySizes =
+    Test.Case(name = "deriveKey answers each size from 16, and None outside the range",
+              run = fn() = {
+                  let password = String.toUtf8("a password");
+                  let salt = randomSalt();
+                  let sizeOf =
+                      fn(size) =
+                          Option.map(deriveKey(password, salt, fastLimits, size), Bytes.size);
+                  Test.equal([sizeOf(16),
+                              sizeOf(64),
+                              sizeOf(15),
+                              sizeOf(0),
+                              sizeOf(-1),
+                              sizeOf(137_438_953_441)],
+                             [Some(16), Some(64), None, None, None, None])
+              })
+
+// design §25: limits answers None for a count outside 32768 to 2^32 - 1
+// operations and 16 MiB to 64 GiB, and operations and memory give back what
+// it took, at each end of each range.
+let limitsChecks =
+    Test.Case(name = "limits refuses a count outside libsodium's range, and round-trips",
+              run = fn() = {
+                  let counts =
+                      fn(made : Option(Limits)) =
+                          Option.map(made, fn(taken) = #(operations(taken), memory(taken)));
+                  Test.equal([counts(limits(32_768, 16_777_216)),
+                              counts(limits(4_294_967_295, 68_719_476_736)),
+                              counts(limits(32_767, 16_777_216)),
+                              counts(limits(4_294_967_296, 16_777_216)),
+                              counts(limits(32_768, 16_777_215)),
+                              counts(limits(32_768, 68_719_476_737)),
+                              counts(limits(-1, 16_777_216))],
+                             [Some(#(32_768, 16_777_216)),
+                              Some(#(4_294_967_295, 68_719_476_736)),
+                              None,
+                              None,
+                              None,
+                              None,
+                              None])
+              })
+
+// design §25: the two levels are 524288 operations over 16 MiB and 33554432
+// over 1 GiB, the binding's own numbers, so a binding that moves one fails
+// here.
+let levelsAreTheBinding = Test.Case(name = "the two levels equal the binding's", run = fn() = {
+    let numbers = fn(level) = #(operations(level), memory(level));
+    let designed = [#(524_288, 16_777_216), #(33_554_432, 1_073_741_824)];
+    Test.equal(#([numbers(interactive), numbers(sensitive)],
+                 [#(bindingOpslimitInteractive(), bindingMemlimitInteractive()),
+                  #(bindingOpslimitSensitive(), bindingMemlimitSensitive())]),
+               #(designed, designed))
+})
+
+foreign fn bindingOpslimitInteractive() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_interactive/0"
+
+foreign fn bindingMemlimitInteractive() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_interactive/0"
+
+foreign fn bindingOpslimitSensitive() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_sensitive/0"
+
+foreign fn bindingMemlimitSensitive() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_sensitive/0"
+
+// design §25: two salts drawn at random differ, each saltSize bytes.
+let saltsDiffer = Test.Case(name = "two random salts differ", run = fn() = {
+    let first = saltToBytes(randomSalt());
+    let second = saltToBytes(randomSalt());
+    Test.equal(#(first == second, Bytes.size(first), Bytes.size(second)),
+               #(false, saltSize, saltSize))
+})
+
+// design §4, §25: saltFromBytes checks the length alone, and saltToBytes
+// answers the bytes it took.
+let saltConverts =
+    Test.Case(name = "saltFromBytes refuses 31 and 33 bytes, and round-trips", run = fn() = {
+        let bytes = saltToBytes(randomSalt());
+        let zeros = Bytes.repeat(<<0>>, saltSize);
+        Test.equal(#(Option.map(saltFromBytes(bytes), saltToBytes),
+                     Option.map(saltFromBytes(zeros), saltToBytes),
+                     Option.map(saltFromBytes(Bytes.slice(bytes, 0, saltSize - 1)), saltToBytes),
+                     Option.map(saltFromBytes(<<bytes:bytes, 0>>), saltToBytes)),
+                   #(Some(bytes), Some(zeros), None, None))
+    })
+
+// design §25: each size and bound is the binding's own, so a binding that
+// moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes and bounds equal the binding's", run = fn() = {
+    Test.equal(#([saltSize,
+                  hashTextSize + 1,
+                  minimumKeySize,
+                  maximumKeySize,
+                  rawOpslimitMin(),
+                  rawOpslimitMax(),
+                  rawMemlimitMin(),
+                  rawMemlimitMax()],
+                 hashPrefix),
+               #([bindingSaltSize(),
+                  bindingStrbytes(),
+                  bindingBytesMin(),
+                  bindingBytesMax(),
+                  32_768,
+                  4_294_967_295,
+                  16_777_216,
+                  68_719_476_736],
+                 String.toUtf8(bindingStrprefix())))
+})
+
+foreign fn bindingSaltSize() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:saltbytes/0"
+
+foreign fn bindingStrbytes() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:strbytes/0"
+
+foreign fn bindingStrprefix() : String =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:strprefix/0"
+
+foreign fn bindingBytesMin() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:bytes_min/0"
+
+foreign fn bindingBytesMax() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:bytes_max/0"

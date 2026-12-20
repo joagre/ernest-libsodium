@@ -26,7 +26,8 @@ Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [
 - padding, `Libsodium.Padding`;
 - point multiplication over Curve25519, `Libsodium.X25519`;
 - arithmetic over edwards25519, `Libsodium.Ed25519`;
-- the ristretto255 group, `Libsodium.Ristretto255`.
+- the ristretto255 group, `Libsodium.Ristretto255`;
+- the scrypt memory-hard function, `Libsodium.Scrypt`.
 
 [`docs/plan.md`](docs/plan.md) says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
 

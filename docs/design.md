@@ -203,6 +203,18 @@ A point is one that libsodium's `is_valid_point` takes: on the curve, canonical,
 
 A point is the canonical encoding of an element of the group, the identity among them. A scalar is below L, the group's order. `pointFromBytes` and `scalarFromBytes` answer `None` for any other bytes, and a point and a scalar are as `Ed25519`'s are. `randomPoint()` answers a point drawn at random, and `pointFromHash(bytes)` the point that `hashSize` bytes map to, and `None` for another length. `add` and `subtract` answer the sum and the difference. `multiply(scalar, point)` and `multiplyBase(scalar)` answer as `Ed25519`'s do, and `None` where the product is the identity, for a scalar of zero or the identity multiplied. Its scalar functions are `Ed25519`'s, over the same L.
 
+## 25. Scrypt
+
+`Libsodium.Scrypt` binds libsodium's scrypt, `crypto_pwhash_scryptsalsa208sha256`, as `PasswordHash` binds Argon2id. Its types are `Salt` and `Limits`. Its size is `saltSize`, 32.
+
+`interactive` and `sensitive` are libsodium's two levels of limits: 524288 operations over 16 MiB, and 33554432 over 1 GiB. `limits(operations, memory)` answers the limits of that many operations over that many bytes, and `None` for a count outside libsodium's range, 32768 to 2^32 − 1 operations and 16 MiB to 64 GiB. `operations` and `memory` answer the two counts back. A `Limits` has no equality, and `Io.show` writes it as `<abstract>`.
+
+`hash(password, limits)` answers the text that verifies the password, ASCII and beginning `$7$`, under a salt libsodium draws, another at each call. `matches(hash, password)` answers whether the text verifies the password, and `false` for a text that is no hash. `needsRehash(hash, limits)` answers whether the text was hashed under other limits, and `true` for a text that is no hash. A text is a hash where it has the length, the prefix and the characters of `hash`'s answer. libsodium turns limits into scrypt's N, r and p, so limits that give the same three are the same limits to every function.
+
+`randomSalt()` answers a salt drawn at random, and `saltFromBytes` checks the length alone. `deriveKey(password, salt, limits, size)` answers the key of `size` bytes that the password and the salt give under the limits, the same at every call, and `None` for a size outside 16 to 137438953440. `deriveKeyWithParameters(password, salt, cost, blockSize, parallelism, size)` answers the key that RFC 7914's scrypt gives under its N, r and p and a salt of any length, and no bytes for a size below 1. It answers `None`, whatever the size, for an N that is no power of 2 from 2 to 2^31, an r or a p below 1, r × p of 2^30 or more, and a size past (2^32 − 1) × 32.
+
+`hash`, `deriveKey` and `deriveKeyWithParameters` fault where the host refuses the memory the limits, the parameters or the size ask. A password of 65 bytes or more is hashed as its SHA-256, which the module's page states.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
