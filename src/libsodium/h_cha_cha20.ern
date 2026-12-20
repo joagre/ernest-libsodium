@@ -1,0 +1,278 @@
+/// HChaCha20, from libsodium's key derivation, `crypto_core_hchacha20`: a
+/// subkey that extends a nonce.
+///
+/// HChaCha20 takes a key of 32 bytes and an input of 16, and answers 32 bytes
+/// that look random to whoever does not hold the key. Use it to build a
+/// cipher of a long nonce over a cipher of a short nonce, as XChaCha20 is
+/// built over ChaCha20. The first 16 bytes of a nonce of 24 derive a subkey
+/// under the key. The short cipher then runs under the subkey, with the
+/// nonce's last 8 bytes as its nonce.
+///
+/// A program that only needs a long nonce uses `Libsodium.XChaCha20`, or
+/// `Libsodium.XChaCha20Poly1305` to encrypt with authentication, which do
+/// this themselves. This module serves a construction of the program's own,
+/// or a protocol that names HChaCha20.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **A secret, uniform key.** The key must be secret and drawn at random, as
+/// `randomKey` draws one. HChaCha20 is no general key derivation function: to
+/// derive many subkeys from one master key, use `Libsodium.KeyDerivation`.
+///
+/// **Deterministic.** One input and one key always give the same output.
+///
+/// **The constant.** `derive` runs the function under libsodium's default
+/// constant, the 16 bytes of `expand 32-byte k`, which XChaCha20 uses.
+/// `deriveWithConstant` takes a constant of the program's own, of
+/// `constantSize` bytes, to set the function apart for one application.
+///
+/// **Keys.** A `Key` is an abstract type, made by `randomKey` and from
+/// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` has
+/// no equality, and `Io.show` writes it as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// XChaCha20 built over IETF ChaCha20: a subkey from the nonce's first 16
+/// bytes, and the cipher under the subkey with a nonce of 4 zero bytes and the
+/// nonce's last 8. It encrypts as `Libsodium.XChaCha20` does:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.HChaCha20.randomKey();
+///     let nonceBytes = Libsodium.RandomBytes.draw(24);
+///     let message = String.toUtf8("hello");
+///     let subkey <- Libsodium.HChaCha20.derive(Bytes.slice(nonceBytes, 0, 16), key);
+///     let shortKey <- Libsodium.ChaCha20Ietf.keyFromBytes(subkey);
+///     let shortNonce <-
+///         Libsodium.ChaCha20Ietf.nonceFromBytes(<<0:size(32), Bytes.drop(nonceBytes, 16):bytes>>);
+///     let longKey <- Libsodium.XChaCha20.keyFromBytes(Libsodium.HChaCha20.keyToBytes(key));
+///     let longNonce <- Libsodium.XChaCha20.nonceFromBytes(nonceBytes);
+///     Some(Libsodium.ChaCha20Ietf.xor(message, shortNonce, shortKey)
+///              == Libsodium.XChaCha20.xor(message, longNonce, longKey))
+/// }
+/// // => Some(true)
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.ChaCha20Ietf` and `Libsodium.XChaCha20`, the ciphers the
+/// example joins, `Libsodium.XChaCha20Poly1305` to encrypt with a long nonce
+/// and authentication, and `Libsodium.KeyDerivation` for subkeys of a master
+/// key.
+///
+/// since 0.1.0
+
+/// A secret key, from which the function derives a subkey for each input. It
+/// has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.HChaCha20.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// The size of a key in bytes, 32.
+export let keySize : Int = 32
+
+/// The size of an input in bytes, 16.
+export let inputSize : Int = 16
+
+/// The size of a constant in bytes, 16.
+export let constantSize : Int = 16
+
+/// The size of an output in bytes, 32.
+export let outputSize : Int = 32
+
+// libsodium's default constant, which the binding cannot leave out, so derive
+// passes it.
+let defaultConstant : Bytes = String.toUtf8("expand 32-byte k")
+
+/// A key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(RandomBytes.draw(keySize))
+
+/// The function's `outputSize` bytes for the input under the key, with
+/// libsodium's default constant, the same at every call. An input that is not
+/// `inputSize` bytes answers `None`.
+///
+/// ### Examples
+///
+/// The vector of the XChaCha20 draft, section 2.2.1, and an input too short:
+///
+/// ```ernest
+/// {
+///     let keyBytes <-
+///         Bytes.fromHex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
+///     let key <- Libsodium.HChaCha20.keyFromBytes(keyBytes);
+///     let input <- Bytes.fromHex("000000090000004a0000000031415927");
+///     Some(#(Option.map(Libsodium.HChaCha20.derive(input, key), Bytes.toHex),
+///            Libsodium.HChaCha20.derive(Bytes.slice(input, 0, 15), key)))
+/// }
+/// // => Some(#(Some("82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc"), None))
+/// ```
+export fn derive(input : Bytes, key : Key) : Option(Bytes) =
+    deriveWithConstant(input, defaultConstant, key)
+
+/// The function's `outputSize` bytes for the input under the key, with a
+/// constant of the program's, the same at every call. An input that is not
+/// `inputSize` bytes, or a constant that is not `constantSize` bytes, answers
+/// `None`.
+///
+/// ### Examples
+///
+/// The default constant gives what `derive` gives, another constant another
+/// output, and a constant too long none:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.HChaCha20.randomKey();
+///     let input = Bytes.repeat(<<1>>, 16);
+///     let derived = Libsodium.HChaCha20.derive(input, key);
+///     #(Libsodium.HChaCha20.deriveWithConstant(input, String.toUtf8("expand 32-byte k"), key)
+///           == derived,
+///       Libsodium.HChaCha20.deriveWithConstant(input, String.toUtf8("my application!!"), key)
+///           == derived,
+///       Libsodium.HChaCha20.deriveWithConstant(input, Bytes.repeat(<<0>>, 17), key))
+/// }
+/// // => #(true, false, None)
+/// ```
+export fn deriveWithConstant(input : Bytes,
+                             constant : Bytes,
+                             Key(keyBytes) as key : Key) : Option(Bytes) =
+    if Bytes.size(input) == inputSize && Bytes.size(constant) == constantSize then
+        Some(rawHChaCha20(input, keyBytes, constant))
+    else
+        None
+
+// libsodium's function answers 0 always, and the binding answers the output
+// without reading it, raising only for the lengths derive refuses first.
+foreign fn rawHChaCha20(input : Bytes, keyBytes : Bytes, constant : Bytes) : Bytes =
+    "libsodium_crypto_core_hchacha20:crypto_core_hchacha20/3"
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let key = Libsodium.HChaCha20.keyFromBytes(bytes);
+///     #(Option.map(key, Libsodium.HChaCha20.keyToBytes) == Some(bytes),
+///       Option.isSome(Libsodium.HChaCha20.keyFromBytes(<<9>>)))
+/// }
+/// // => #(true, false)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as they were given or drawn.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes that hexadecimal text spells, for the published vector.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// design §30: the XChaCha20 draft's vector, section 2.2.1, under the key of
+// the bytes 0 to 31, through derive, with libsodium's default constant.
+let draftVector = Test.Case(name = "the XChaCha20 draft's HChaCha20 vector", run = fn() = {
+    let key = Key(bytesOf("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"));
+    let input = bytesOf("000000090000004a0000000031415927");
+    Test.equal(Option.map(derive(input, key), Bytes.toHex),
+               Some("82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc"))
+})
+
+// design §30: deriveWithConstant under the default constant answers what
+// derive answers, under another constant another output, and each answers
+// outputSize bytes, the same at every call.
+let constants = Test.Case(name = "deriveWithConstant's default constant is derive's", run = fn() = {
+    let key = randomKey();
+    let input = Bytes.repeat(<<5>>, inputSize);
+    let derived = derive(input, key);
+    let other = deriveWithConstant(input, String.toUtf8("another constant"), key);
+    Test.equal(#(deriveWithConstant(input, String.toUtf8("expand 32-byte k"), key) == derived,
+                 other == derived,
+                 derive(input, key) == derived,
+                 Option.map(derived, Bytes.size),
+                 Option.map(other, Bytes.size)),
+               #(true, false, true, Some(outputSize), Some(outputSize)))
+})
+
+// design §30: an input of 15 or 17 bytes, and a constant of 15 or 17, answer
+// None, before the binding, which raises for them.
+let sizesRefused =
+    Test.Case(name = "an input or a constant of another size answers None", run = fn() = {
+        let key = randomKey();
+        let input = Bytes.repeat(<<5>>, inputSize);
+        let short = Bytes.repeat(<<5>>, inputSize - 1);
+        let long = Bytes.repeat(<<5>>, inputSize + 1);
+        Test.equal([derive(short, key),
+                    derive(long, key),
+                    deriveWithConstant(short, defaultConstant, key),
+                    deriveWithConstant(long, defaultConstant, key),
+                    deriveWithConstant(input, short, key),
+                    deriveWithConstant(input, long, key)],
+                   [None, None, None, None, None, None])
+    })
+
+// design §30: another key gives another output, and two keys drawn at random
+// differ, each keySize bytes.
+let keysDiffer = Test.Case(name = "two random keys differ, and derive differently", run = fn() = {
+    let first = randomKey();
+    let second = randomKey();
+    let input = Bytes.repeat(<<5>>, inputSize);
+    Test.equal(#(keyToBytes(first) == keyToBytes(second),
+                 derive(input, first) == derive(input, second),
+                 Bytes.size(keyToBytes(first))),
+               #(false, false, keySize))
+})
+
+// design §4, §30: keyFromBytes checks the length alone, and keyToBytes
+// answers the bytes it took.
+let keyConverts =
+    Test.Case(name = "keyFromBytes refuses a wrong length, and round-trips", run = fn() = {
+        let keyBytes = keyToBytes(randomKey());
+        let zeros = Bytes.repeat(<<0>>, keySize);
+        Test.equal([Option.map(keyFromBytes(keyBytes), keyToBytes),
+                    Option.map(keyFromBytes(zeros), keyToBytes),
+                    Option.map(keyFromBytes(Bytes.slice(keyBytes, 0, keySize - 1)), keyToBytes),
+                    Option.map(keyFromBytes(<<keyBytes:bytes, 0>>), keyToBytes)],
+                   [Some(keyBytes), Some(zeros), None, None])
+    })
+
+// design §30: each size and the default constant's length are the binding's
+// own, so a binding that moves one fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, inputSize, constantSize, outputSize, Bytes.size(defaultConstant)],
+               [bindingKeySize(),
+                bindingInputSize(),
+                bindingConstantSize(),
+                bindingOutputSize(),
+                bindingConstantSize()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_core_hchacha20:keybytes/0"
+
+foreign fn bindingInputSize() : Int =
+    "libsodium_crypto_core_hchacha20:inputbytes/0"
+
+foreign fn bindingConstantSize() : Int =
+    "libsodium_crypto_core_hchacha20:constbytes/0"
+
+foreign fn bindingOutputSize() : Int =
+    "libsodium_crypto_core_hchacha20:outputbytes/0"

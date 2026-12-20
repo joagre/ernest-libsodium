@@ -1,0 +1,304 @@
+/// The Keccak-f[1600] permutation, libsodium's `crypto_core_keccak1600`: the
+/// permutation that SHA-3, SHAKE and TurboSHAKE are built on.
+///
+/// The permutation acts on a state of 200 bytes. A program absorbs bytes into
+/// the state by exclusive or, permutes it, and extracts bytes from it. Use it
+/// to build a sponge or a duplex construction of the program's own, such as a
+/// hash that a protocol defines over Keccak.
+///
+/// **No padding and no domain.** The module pads nothing and separates no
+/// domain. The program chooses the rate, the bytes absorbed before each
+/// permutation, and writes the padding and the domain byte itself, as the
+/// example shows. For SHA-3, SHAKE and TurboSHAKE, use their modules, as
+/// libsodium asks: they pad and separate for the program.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Offsets.** `absorb` and `extract` take bytes at an offset into the
+/// state, counted from 0. Where the bytes would fall outside the state's 200,
+/// they answer `None`: an offset below 0, a size below 0, or an offset and a
+/// size past 200. At offset 200 they take no bytes.
+///
+/// **Rounds.** `permute` runs the 24 rounds of Keccak-f[1600], which SHA-3 and
+/// SHAKE use. `permuteReduced` runs the 12 rounds of Keccak-p[1600, 12], which
+/// TurboSHAKE uses.
+///
+/// **No function changes the state it takes.** Each answers a new `State`,
+/// and an earlier one holds the bytes it held, so a program may keep a state
+/// and go on from it twice.
+///
+/// **A `State` stays on its node.** A `State` is held in the memory of the
+/// binding's NIF, so it is bound to its node, as every foreign value is
+/// (report §3.11). The compiler refuses each operation that would carry one
+/// to another node. A `State` has no equality, and `Io.show` writes it as
+/// `<abstract>`.
+///
+/// ## Examples
+///
+/// SHAKE128 of the message `abc`, built as a sponge of rate 168. The message
+/// and SHAKE's domain byte, `0x1F`, are absorbed at offset 0, and the final
+/// bit at the rate's last byte. The state is then permuted, and 32 bytes
+/// extracted:
+///
+/// ```ernest
+/// {
+///     let message = String.toUtf8("abc");
+///     let zeros = Libsodium.Keccak1600.start();
+///     let state <- Libsodium.Keccak1600.absorb(zeros, <<message:bytes, 0x1F>>, 0);
+///     let state <- Libsodium.Keccak1600.absorb(state, <<0x80>>, 167);
+///     let output <- Libsodium.Keccak1600.extract(Libsodium.Keccak1600.permute(state), 0, 32);
+///     Some(output == Libsodium.Shake128.hash(message, 32))
+/// }
+/// // => Some(true)
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.Shake128` and `Libsodium.TurboShake128`, which build SHAKE and
+/// TurboSHAKE over this permutation, and `Libsodium.Shake256`,
+/// `Libsodium.TurboShake256`, `Libsodium.Sha3256` and `Libsodium.Sha3512`,
+/// built over it too.
+///
+/// since 0.1.0
+
+/// The permutation's state of 200 bytes. It is bound to its node, and has no
+/// equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.Keccak1600.start())
+/// // => "<abstract>"
+/// ```
+export abstract type State = State(Permutation)
+
+// The state, a resource of the binding's NIF, which no operation changes:
+// each answers a new one.
+foreign type Permutation
+
+/// The size of the state in bytes, 200, which bounds every offset.
+export let stateSize : Int = 200
+
+/// The state of 200 zero bytes, from which a sponge starts.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Libsodium.Keccak1600.extract(Libsodium.Keccak1600.start(), 0, 4)
+/// // => Some(<<0, 0, 0, 0>>)
+/// ```
+export fn start() : State =
+    State(rawInit())
+
+foreign fn rawInit() : Permutation =
+    "libsodium_crypto_core_keccak1600:init/0"
+
+/// The state with the bytes combined into it by exclusive or, from the offset
+/// on. Bytes that would fall outside the state's 200 answer `None`. The state
+/// it took is left as it was.
+///
+/// ### Examples
+///
+/// Bytes absorbed twice at one offset cancel, and bytes past the state's end:
+///
+/// ```ernest
+/// {
+///     let state <- Libsodium.Keccak1600.absorb(Libsodium.Keccak1600.start(), <<1, 2>>, 10);
+///     let twice <- Libsodium.Keccak1600.absorb(state, <<1, 2>>, 10);
+///     Some(#(Libsodium.Keccak1600.extract(state, 10, 2),
+///            Libsodium.Keccak1600.extract(twice, 10, 2),
+///            Option.isSome(Libsodium.Keccak1600.absorb(state, <<1, 2>>, 199))))
+/// }
+/// // => Some(#(Some(<<1, 2>>), Some(<<0, 0>>), false))
+/// ```
+export fn absorb(State(permutation) as state : State, bytes : Bytes, offset : Int) : Option(State) =
+    if fitsState(offset, Bytes.size(bytes)) then
+        Some(State(rawXorBytes(permutation, bytes, offset)))
+    else
+        None
+
+// The binding raises for an offset and a size past the state, which absorb
+// refuses first, and answers a new state for every other.
+foreign fn rawXorBytes(permutation : Permutation, bytes : Bytes, offset : Int) : Permutation =
+    "libsodium_crypto_core_keccak1600:xor_bytes/3"
+
+/// The state's `size` bytes from the offset on. Bytes that would fall outside
+/// the state's 200, and a size below 0, answer `None`.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let state = Libsodium.Keccak1600.start();
+///     #(Libsodium.Keccak1600.extract(state, 198, 2),
+///       Libsodium.Keccak1600.extract(state, 200, 0),
+///       Libsodium.Keccak1600.extract(state, 199, 2),
+///       Libsodium.Keccak1600.extract(state, 0, -1))
+/// }
+/// // => #(Some(<<0, 0>>), Some(<<>>), None, None)
+/// ```
+export fn extract(State(permutation) as state : State, offset : Int, size : Int) : Option(Bytes) =
+    if fitsState(offset, size) then Some(rawExtractBytes(permutation, offset, size)) else None
+
+// The binding raises for an offset and a size past the state, which extract
+// refuses first, and answers the bytes for every other.
+foreign fn rawExtractBytes(permutation : Permutation, offset : Int, size : Int) : Bytes =
+    "libsodium_crypto_core_keccak1600:extract_bytes/3"
+
+// Whether that many bytes from the offset stay within the state's 200, the
+// offset and the size each 0 or more.
+fn fitsState(offset : Int, size : Int) : Bool =
+    offset >= 0 && size >= 0 && offset + size <= stateSize
+
+/// The state after the 24 rounds of Keccak-f[1600], as SHA-3 and SHAKE run
+/// them. The state it took is left as it was.
+///
+/// ### Examples
+///
+/// The permutation of the state of zeros begins with the bytes `e7dde140`:
+///
+/// ```ernest
+/// {
+///     let permuted = Libsodium.Keccak1600.permute(Libsodium.Keccak1600.start());
+///     Option.map(Libsodium.Keccak1600.extract(permuted, 0, 4), Bytes.toHex)
+/// }
+/// // => Some("e7dde140")
+/// ```
+export fn permute(State(permutation) as state : State) : State =
+    State(rawPermute24(permutation))
+
+foreign fn rawPermute24(permutation : Permutation) : Permutation =
+    "libsodium_crypto_core_keccak1600:permute_24/1"
+
+/// The state after the 12 rounds of Keccak-p[1600, 12], as TurboSHAKE runs
+/// them. The state it took is left as it was.
+///
+/// ### Examples
+///
+/// TurboSHAKE128 of the empty message, its domain byte `0x1F` and the final
+/// bit absorbed into the state of zeros:
+///
+/// ```ernest
+/// {
+///     let state <- Libsodium.Keccak1600.absorb(Libsodium.Keccak1600.start(), <<0x1F>>, 0);
+///     let state <- Libsodium.Keccak1600.absorb(state, <<0x80>>, 167);
+///     let permuted = Libsodium.Keccak1600.permuteReduced(state);
+///     let output <- Libsodium.Keccak1600.extract(permuted, 0, 32);
+///     Some(output == Libsodium.TurboShake128.hash(<<>>, 32))
+/// }
+/// // => Some(true)
+/// ```
+export fn permuteReduced(State(permutation) as state : State) : State =
+    State(rawPermute12(permutation))
+
+foreign fn rawPermute12(permutation : Permutation) : Permutation =
+    "libsodium_crypto_core_keccak1600:permute_12/1"
+
+//
+// Tests, run by `ern test`
+//
+
+// A state's 200 bytes, as the tests compare two states.
+fn bytesOfState(state : State) : Bytes =
+    match extract(state, 0, stateSize) {
+        Some(bytes) -> bytes
+      | None -> fault("a state's 200 bytes are within it")
+    }
+
+// The state with the bytes absorbed, for offsets the tests know to fit.
+fn absorbed(state : State, bytes : Bytes, offset : Int) : State =
+    match absorb(state, bytes, offset) {
+        Some(next) -> next
+      | None -> fault("the test's bytes fall within the state")
+    }
+
+// The first 32 bytes of a sponge of rate 168 over the empty message, under
+// the domain byte 0x1F, after the permutation given.
+fn emptySponge(permuted : (State) -> State) : Option(Bytes) =
+    extract(permuted(absorbed(absorbed(start(), <<0x1F>>, 0), <<0x80>>, 167)), 0, 32)
+
+// design §30: SHAKE128 of the empty message, built from start, absorb, permute
+// and extract, is Shake128's and its published value; and with permuteReduced
+// it is TurboShake128's and RFC 9861's.
+let sponges = Test.Case(name = "SHAKE128 and TurboSHAKE128 built as sponges", run = fn() = {
+    Test.equal(#(emptySponge(permute) == Some(Shake128.hash(<<>>, 32)),
+                 Option.map(emptySponge(permute), Bytes.toHex),
+                 emptySponge(permuteReduced) == Some(TurboShake128.hash(<<>>, 32)),
+                 Option.map(emptySponge(permuteReduced), Bytes.toHex)),
+               #(true,
+                 Some("7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26"),
+                 true,
+                 Some("1e415f1c5983aff2169217277d17bb538cd945a397ddec541f1ce41af2c1b74c")))
+})
+
+// design §30: a message longer than the rate, absorbed in two blocks with a
+// permutation between, gives Shake128's output.
+let twoBlocks = Test.Case(name = "a message of two blocks gives Shake128's output", run = fn() = {
+    let message = Bytes.repeat(<<0xA3>>, 200);
+    let first = absorbed(start(), Bytes.slice(message, 0, 168), 0);
+    let tail = <<Bytes.drop(message, 168):bytes, 0x1F>>;
+    let last = absorbed(absorbed(permute(first), tail, 0), <<0x80>>, 167);
+    Test.equal(extract(permute(last), 0, 32), Some(Shake128.hash(message, 32)))
+})
+
+// design §30: start answers the state of zeros, and the permutation of zeros
+// begins with the first lane of the Keccak team's published state,
+// F1258F7940E1DDE7, written little-endian.
+let zeros = Test.Case(name = "start is zeros, and its permutation the published one", run = fn() = {
+    Test.equal(#(bytesOfState(start()), Option.map(extract(permute(start()), 0, 8), Bytes.toHex)),
+               #(Bytes.repeat(<<0>>, stateSize), Some("e7dde140798f25f1")))
+})
+
+// design §30: absorb and extract answer None for an offset of -1 or 201, for
+// bytes that run past 200, and extract for a size below 0; at offset 200 both
+// take no bytes, and from offset 0 all 200.
+let offsetsChecked =
+    Test.Case(name = "absorb and extract refuse what falls outside the state", run = fn() = {
+        let state = start();
+        Test.equal(#([Option.isSome(absorb(state, <<1>>, -1)),
+                      Option.isSome(absorb(state, <<>>, 201)),
+                      Option.isSome(absorb(state, <<1, 2>>, 199)),
+                      Option.isSome(absorb(state, <<>>, 200)),
+                      Option.isSome(absorb(state, <<1>>, 199)),
+                      Option.isSome(absorb(state, Bytes.repeat(<<1>>, 200), 0))],
+                     [extract(state, -1, 1),
+                      extract(state, 201, 0),
+                      extract(state, 199, 2),
+                      extract(state, 0, -1),
+                      extract(state, 200, 0)],
+                     Option.map(extract(state, 0, 201), Bytes.size)),
+                   #([false, false, false, true, true, true],
+                     [None, None, None, None, Some(<<>>)],
+                     None))
+    })
+
+// design §30: absorb, permute and permuteReduced leave the state they took as
+// it was, so an older state holds its bytes and goes on as before.
+let statesPersist = Test.Case(name = "no function changes the state it takes", run = fn() = {
+    let older = absorbed(start(), <<1, 2, 3>>, 5);
+    let before = bytesOfState(older);
+    let longer = absorbed(older, <<4>>, 8);
+    let permuted = permute(older);
+    let reduced = permuteReduced(older);
+    Test.equal(#(bytesOfState(older) == before,
+                 bytesOfState(longer) == before,
+                 bytesOfState(permuted) == bytesOfState(permute(older)),
+                 bytesOfState(reduced) == bytesOfState(permuted),
+                 extract(longer, 5, 4)),
+               #(true, false, true, false, Some(<<1, 2, 3, 4>>)))
+})
+
+// design §30: stateSize is the binding's bound, 200, not the C structure's
+// size, 224: the binding extracts 200 bytes and raises for 201.
+let sizeIsTheBinding = Test.Case(name = "stateSize is the binding's bound", run = fn() = {
+    Test.equal(#(Bytes.size(rawExtractBytes(rawInit(), 0, stateSize)),
+                 Test.faults(fn() = rawExtractBytes(rawInit(), 0, stateSize + 1),
+                             "foreign function libsodium_crypto_core_keccak1600:extract_bytes/3 "
+                                 <> "raised error:badarg"),
+                 bindingStructureSize()),
+               #(200, Test.Passed, 224))
+})
+
+foreign fn bindingStructureSize() : Int =
+    "libsodium_crypto_core_keccak1600:statebytes/0"

@@ -245,6 +245,12 @@ A key authenticates one message, since two MACs under one key give the key away,
 
 `randomKey()` answers a key drawn at random. `XSalsa20` and `XChaCha20` have `randomNonce()`, a nonce drawn at random, and the others take a nonce through `nonceFromBytes`, a counter or what a protocol gives. A nonce serves one message under a key, which each page states and nothing checks. `keyFromBytes` and `nonceFromBytes` check the length alone.
 
+## 30. HChaCha20 and Keccak-f[1600]
+
+`Libsodium.HChaCha20` binds libsodium's `crypto_core_hchacha20`, the pseudorandom function its key derivation page names for extending a nonce. Its type is `Key`. Its sizes are `keySize`, 32, `inputSize`, 16, `constantSize`, 16, and `outputSize`, 32. `derive(input, key)` answers the function's `outputSize` bytes for an input under the key, with libsodium's default constant, and `deriveWithConstant(input, constant, key)` with a constant of the program's, each the same at every call. Each answers `None` for an input or a constant of another size. A key is secret and uniformly random, which the module's page states and nothing checks. `randomKey()` answers a key drawn at random, and `keyFromBytes` checks the length alone.
+
+`Libsodium.Keccak1600` binds libsodium's Keccak-f[1600] permutation, `crypto_core_keccak1600`. Its type is `State`, and its size `stateSize`, 200. `start()` answers the state of zeros. `absorb(state, bytes, offset)` answers the state with the bytes combined into it from the offset, and `extract(state, offset, size)` the state's `size` bytes from the offset, each `None` where the bytes would fall outside the state's 200, and `extract` for a size below 0. `permute(state)` answers the state after the 24 rounds of Keccak-f[1600], and `permuteReduced(state)` after the 12 of Keccak-p[1600, 12]. No function changes the state it takes. A `State` is bound to its node (report §3.11) and has no equality, and `Io.show` writes it as `<abstract>`.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.

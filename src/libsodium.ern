@@ -45,7 +45,10 @@
 /// - key encapsulation by ML-KEM768 alone, `Libsodium.MlKem768`;
 /// - stream ciphers, a module for each cipher: `Libsodium.XSalsa20`,
 ///   `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`,
-///   `Libsodium.Salsa20` and `Libsodium.Salsa2012`.
+///   `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
+/// - the nonce extension of the page of key derivation, HChaCha20,
+///   `Libsodium.HChaCha20`;
+/// - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
 ///
 /// The page that converts Ed25519 keys to X25519 keys is bound in
 /// `Libsodium.Box`, the module of the keys it makes.
@@ -101,6 +104,8 @@
 /// `Libsodium.MlKem768`. For a keystream, which authenticates nothing,
 /// `Libsodium.XSalsa20`, `Libsodium.XChaCha20`, `Libsodium.ChaCha20`,
 /// `Libsodium.ChaCha20Ietf`, `Libsodium.Salsa20` and `Libsodium.Salsa2012`.
+/// To extend a nonce, `Libsodium.HChaCha20`, and to build a sponge over
+/// Keccak, `Libsodium.Keccak1600`.
 ///
 /// since 0.1.0
 
