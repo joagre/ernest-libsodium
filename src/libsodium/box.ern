@@ -24,9 +24,10 @@
 /// **Keys and nonces.** Each is an abstract type that only this module's
 /// functions make, `publicKeyFromBytes` and its kin from outside bytes.
 /// `publicKeyFromBytes` refuses a public key of low order, to which libsodium
-/// refuses to seal. It also refuses a non-canonical encoding, so equal keys
-/// have equal bytes. A `PublicKey` has equality, and a `SecretKey`, a `Nonce`
-/// and a `SharedKey` have none. `Io.show` writes each as `<abstract>`.
+/// refuses to seal. It also refuses a non-canonical encoding, so a key has
+/// one encoding, and two `PublicKey`s are the same key only where they are
+/// equal. A `PublicKey` has equality, and a `SecretKey`, a `Nonce` and a
+/// `SharedKey` have none. `Io.show` writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes stay in the node's memory until the host
 /// collects them, and nothing in the library erases them sooner.

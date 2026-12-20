@@ -54,10 +54,11 @@
 /// for more memory than the host has. A program matches a text that another
 /// party could write only after `needsRehash(hash, limits)` answers `false`
 /// under limits it accepts, as the examples show. A program that raises its
-/// limits keeps the limits it used before. It also matches a text where
-/// `needsRehash` answers `false` under one of the old limits, then hashes the
-/// password again under the new limits. `matches` answers `false` where the
-/// host refuses the memory a text asks.
+/// limits keeps accepting the limits it used before, and also matches a text
+/// where `needsRehash` answers `false` under one of them. Once the password
+/// matches, it hashes the password again under the new limits and stores the
+/// new text. `matches` answers `false` where the host refuses the memory a
+/// text asks.
 ///
 /// **Derived keys.** A key is derived again only from the same password, the
 /// same salt and the same limits. A program stores the salt, by

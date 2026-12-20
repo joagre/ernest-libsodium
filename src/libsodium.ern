@@ -62,8 +62,8 @@
 /// beside that `ebin`. A program that names the package in its `package.conf`
 /// has both from the package. So does a program run against the
 /// installation's package, once the library's `make install` has entered the
-/// library there (report §11.9). A run in the library's repository takes them
-/// from `erl/`, by `--libs-dir erl`.
+/// library there (report §11.9). A run against a checkout of the library takes
+/// them from the checkout's `erl`, by `--libs-dir`.
 ///
 /// Run without the binding's `ebin`, a call faults with a cause that names the
 /// binding's module it calls, such as `foreign function

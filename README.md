@@ -108,11 +108,11 @@ A program that names the library in its `package.conf` takes it from the release
 ]
 ```
 
-The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later, and Ernest does not check it. Elsewhere the archive unpacks and builds without a word, and the first call that reaches the NIF's module faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program names by its own digest.
+`ern unpack` then names the file under `lib/` to download the archive to, checks its digest and unpacks it. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later, and Ernest does not check it. Elsewhere the archive unpacks and builds without a word, and the first call that reaches the NIF's module faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program names by its own digest.
 
 ## The documents
 
-`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design; in the repository, `docs/README.md` says what each other document is. [`SECURITY.md`](SECURITY.md) says where a security hole is reported.
+`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design; in the repository, `docs/README.md` says what each other document is, and `SECURITY.md` where a security hole is reported.
 
 The tests live in the modules they test, which `make test` runs. `test/`, where it exists, holds tests run end to end, modules of tests that run the library with the checkout as their working directory, and `make test` runs them too. `tools/` holds the checker of the documents, which `make test` runs last.
 

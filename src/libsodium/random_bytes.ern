@@ -132,7 +132,7 @@ foreign fn rawRandom() : Int =
 
 /// The first `count` bytes of the stream that a seed of `seedSize` bytes
 /// gives, the same at every call. A shorter count answers the start of a
-/// longer one. A count below 0 is taken as 0, and answers no bytes.
+/// longer one. A count below 0 is taken as 0, and answers `Some(<<>>)`.
 ///
 /// A seed that is not `seedSize` bytes answers `None`, and so does a count
 /// above 274877906944, 2^38, the size of a seed's stream.
