@@ -75,6 +75,22 @@
 /// Io.show(Libsodium.HmacSha256.randomKey())
 /// // => "<abstract>"
 /// ```
+///
+/// Two keys are not compared, so no comparison takes time that depends on a
+/// key's bytes:
+///
+/// ```ernest
+/// Libsodium.HmacSha256.randomKey() == Libsodium.HmacSha256.randomKey()
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a key, so a key never holds bytes the module would
+/// refuse:
+///
+/// ```ernest
+/// Libsodium.HmacSha256.Key(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type Key = Key(Bytes)
 
 /// A message given a part at a time under a key, which `authenticateParts`
@@ -86,6 +102,16 @@ export abstract type Key = Key(Bytes)
 /// ```ernest
 /// Io.show(Libsodium.HmacSha256.startParts(Libsodium.HmacSha256.randomKey()))
 /// // => "<abstract>"
+/// ```
+///
+/// Two parts are not compared either:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.HmacSha256.randomKey();
+///     Libsodium.HmacSha256.startParts(key) == Libsodium.HmacSha256.startParts(key)
+/// }
+/// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
 

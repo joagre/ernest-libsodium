@@ -4,6 +4,7 @@ Each release's note, newest first, from the first release on. Between releases t
 
 ## 0.1.0, unreleased
 
+- The library is written for Ernest 0.15.0, which `package.conf` names, and a later release: README, *Building*.
 - `Libsodium.version` answers the version of the libsodium that the binding compiles in, 1.0.22, over the Erlang binding `libsodium` 3.0.1, whose build README's *Building* names: §1, §2, §3, and README, *Building*.
 - The release's archive carries the binding's NIF as the release's machine built it, which loads on Linux on x86-64 with glibc 2.33 or later; elsewhere `make install` in a checkout enters the library: §2, and the README.
 - `Libsodium.Box` seals a message from a sender's secret key to a recipient's public key and opens it, over libsodium's `crypto_box`, with key pairs, nonces, a shared key and the detached forms; a public key has one encoding, so bytes with the highest bit set, or of 2^255 − 19 or more, answer `None`, and what does not open answers `None`: §1, §4, §5.

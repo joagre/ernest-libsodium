@@ -104,6 +104,22 @@
 /// Io.show(Libsodium.Aes256Gcm.randomKey())
 /// // => "<abstract>"
 /// ```
+///
+/// Two keys are not compared, so no comparison takes time that depends on a
+/// key's bytes:
+///
+/// ```ernest
+/// Libsodium.Aes256Gcm.randomKey() == Libsodium.Aes256Gcm.randomKey()
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a key, so a key never holds bytes the module would
+/// refuse:
+///
+/// ```ernest
+/// Libsodium.Aes256Gcm.Key(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type Key = Key(Bytes)
 
 /// A nonce, which seals at most one message under a key. It has no equality.
@@ -113,6 +129,14 @@ export abstract type Key = Key(Bytes)
 /// ```ernest
 /// Option.map(Libsodium.Aes256Gcm.nonceFromBytes(Bytes.repeat(<<0>>, 12)), Io.show)
 /// // => Some("<abstract>")
+/// ```
+///
+/// Two nonces are not compared either:
+///
+/// ```ernest
+/// Option.map(Libsodium.Aes256Gcm.nonceFromBytes(Bytes.repeat(<<0>>, 12)),
+///            fn(nonce) = nonce == nonce)
+/// // refused: no-equality
 /// ```
 export abstract type Nonce = Nonce(Bytes)
 

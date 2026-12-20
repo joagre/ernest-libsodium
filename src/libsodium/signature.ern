@@ -128,6 +128,25 @@ export abstract type PublicKey = PublicKey(Bytes) derives equality
 /// }
 /// // => "<abstract>"
 /// ```
+///
+/// Two secret keys are not compared, so no comparison takes time that depends
+/// on a secret key's bytes:
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.Signature.keyPair();
+///     secretKey == secretKey
+/// }
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a secret key, so a secret key never holds bytes the
+/// module would refuse:
+///
+/// ```ernest
+/// Libsodium.Signature.SecretKey(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type SecretKey = SecretKey(Bytes)
 
 /// A message given a part at a time, which `signParts` signs whole and
@@ -139,6 +158,13 @@ export abstract type SecretKey = SecretKey(Bytes)
 /// ```ernest
 /// Io.show(Libsodium.Signature.startParts())
 /// // => "<abstract>"
+/// ```
+///
+/// Two parts are not compared either:
+///
+/// ```ernest
+/// Libsodium.Signature.startParts() == Libsodium.Signature.startParts()
+/// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
 

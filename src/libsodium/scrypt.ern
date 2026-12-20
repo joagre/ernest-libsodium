@@ -154,6 +154,13 @@
 /// Io.show(Libsodium.Scrypt.randomSalt())
 /// // => "<abstract>"
 /// ```
+///
+/// Two salts are not compared:
+///
+/// ```ernest
+/// Libsodium.Scrypt.randomSalt() == Libsodium.Scrypt.randomSalt()
+/// // refused: no-equality
+/// ```
 export abstract type Salt = Salt(Bytes)
 
 /// The limits of a call's work: a count of operations over an amount of
@@ -164,6 +171,13 @@ export abstract type Salt = Salt(Bytes)
 /// ```ernest
 /// Io.show(Libsodium.Scrypt.interactive)
 /// // => "<abstract>"
+/// ```
+///
+/// Two `Limits` are not compared either:
+///
+/// ```ernest
+/// Libsodium.Scrypt.interactive == Libsodium.Scrypt.sensitive
+/// // refused: no-equality
 /// ```
 export abstract type Limits = Limits(operations : Int, memory : Int)
 

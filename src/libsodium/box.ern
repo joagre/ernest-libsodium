@@ -100,6 +100,25 @@ export abstract type PublicKey = PublicKey(Bytes) derives equality
 /// }
 /// // => "<abstract>"
 /// ```
+///
+/// Two secret keys are not compared, so no comparison takes time that depends
+/// on a secret key's bytes:
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.Box.keyPair();
+///     secretKey == secretKey
+/// }
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a secret key, so a secret key never holds bytes the
+/// module would refuse:
+///
+/// ```ernest
+/// Libsodium.Box.SecretKey(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type SecretKey = SecretKey(Bytes)
 
 /// A nonce, which seals at most one message between two key pairs. It has no
@@ -110,6 +129,13 @@ export abstract type SecretKey = SecretKey(Bytes)
 /// ```ernest
 /// Bytes.size(Libsodium.Box.nonceToBytes(Libsodium.Box.randomNonce()))
 /// // => 24
+/// ```
+///
+/// Two nonces are not compared either:
+///
+/// ```ernest
+/// Libsodium.Box.randomNonce() == Libsodium.Box.randomNonce()
+/// // refused: no-equality
 /// ```
 export abstract type Nonce = Nonce(Bytes)
 
@@ -125,6 +151,17 @@ export abstract type Nonce = Nonce(Bytes)
 ///     Io.show(Libsodium.Box.sharedKey(bobPublic, aliceSecret))
 /// }
 /// // => "<abstract>"
+/// ```
+///
+/// Two shared keys are not compared either:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.Box.keyPair();
+///     let sharedKey = Libsodium.Box.sharedKey(publicKey, secretKey);
+///     sharedKey == sharedKey
+/// }
+/// // refused: no-equality
 /// ```
 export abstract type SharedKey = SharedKey(Bytes)
 

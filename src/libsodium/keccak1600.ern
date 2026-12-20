@@ -71,6 +71,14 @@
 /// Io.show(Libsodium.Keccak1600.start())
 /// // => "<abstract>"
 /// ```
+///
+/// Two states are not compared, since `==` would ask whether they are one state
+/// in the node, not whether they hold the same bytes:
+///
+/// ```ernest
+/// Libsodium.Keccak1600.start() == Libsodium.Keccak1600.start()
+/// // refused: no-equality
+/// ```
 export abstract type State = State(Permutation)
 
 // The state, a resource of the binding's NIF, which no operation changes:

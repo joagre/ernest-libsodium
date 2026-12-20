@@ -64,6 +64,22 @@
 /// Io.show(Libsodium.XSalsa20.randomKey())
 /// // => "<abstract>"
 /// ```
+///
+/// Two keys are not compared, so no comparison takes time that depends on a
+/// key's bytes:
+///
+/// ```ernest
+/// Libsodium.XSalsa20.randomKey() == Libsodium.XSalsa20.randomKey()
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a key, so a key never holds bytes the module would
+/// refuse:
+///
+/// ```ernest
+/// Libsodium.XSalsa20.Key(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type Key = Key(Bytes)
 
 /// A nonce, which serves one message under a key. It has no equality.
@@ -73,6 +89,13 @@ export abstract type Key = Key(Bytes)
 /// ```ernest
 /// Io.show(Libsodium.XSalsa20.randomNonce())
 /// // => "<abstract>"
+/// ```
+///
+/// Two nonces are not compared either:
+///
+/// ```ernest
+/// Libsodium.XSalsa20.randomNonce() == Libsodium.XSalsa20.randomNonce()
+/// // refused: no-equality
 /// ```
 export abstract type Nonce = Nonce(Bytes)
 

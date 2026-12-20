@@ -89,6 +89,25 @@ export abstract type PublicKey = PublicKey(Bytes) derives equality
 /// }
 /// // => "<abstract>"
 /// ```
+///
+/// Two secret keys are not compared, so no comparison takes time that depends
+/// on a secret key's bytes:
+///
+/// ```ernest
+/// {
+///     let #(_, secretKey) = Libsodium.KeyExchange.keyPair();
+///     secretKey == secretKey
+/// }
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a secret key, so a secret key never holds bytes the
+/// module would refuse:
+///
+/// ```ernest
+/// Libsodium.KeyExchange.SecretKey(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type SecretKey = SecretKey(Bytes)
 
 /// The two keys a party shares with its peer: `incoming` opens what the peer
@@ -104,6 +123,17 @@ export abstract type SecretKey = SecretKey(Bytes)
 ///     Io.show(Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic))
 /// }
 /// // => "Libsodium.KeyExchange.SessionKeys(incoming = <abstract>, outgoing = <abstract>)"
+/// ```
+///
+/// Two `SessionKeys` are not compared either:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.KeyExchange.keyPair();
+///     let keys = Libsodium.KeyExchange.clientSessionKeys(secretKey, publicKey);
+///     keys == keys
+/// }
+/// // refused: no-equality
 /// ```
 export type SessionKeys = SessionKeys(incoming : SecretBox.Key, outgoing : SecretBox.Key)
 

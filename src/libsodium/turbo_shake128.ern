@@ -68,6 +68,14 @@
 /// Io.show(Libsodium.TurboShake128.startParts())
 /// // => "<abstract>"
 /// ```
+///
+/// Two parts are not compared, since `==` would ask whether they are one state
+/// in the node, not whether they hold one message:
+///
+/// ```ernest
+/// Libsodium.TurboShake128.startParts() == Libsodium.TurboShake128.startParts()
+/// // refused: no-equality
+/// ```
 export abstract type Parts = Parts(State)
 
 // The state of a message given in parts, a resource of the binding's NIF,

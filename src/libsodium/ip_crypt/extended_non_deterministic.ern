@@ -74,6 +74,23 @@
 /// Io.show(Libsodium.IpCrypt.ExtendedNonDeterministic.randomKey())
 /// // => "<abstract>"
 /// ```
+///
+/// Two keys are not compared, so no comparison takes time that depends on a
+/// key's bytes:
+///
+/// ```ernest
+/// Libsodium.IpCrypt.ExtendedNonDeterministic.randomKey()
+///     == Libsodium.IpCrypt.ExtendedNonDeterministic.randomKey()
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a key, so a key never holds bytes the module would
+/// refuse:
+///
+/// ```ernest
+/// Libsodium.IpCrypt.ExtendedNonDeterministic.Key(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type Key = Key(Bytes)
 
 /// The size of a key in bytes, 32.

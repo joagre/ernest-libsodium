@@ -106,6 +106,14 @@ export abstract type Point = Point(Bytes) derives equality
 /// Io.show(Libsodium.Ed25519.randomScalar())
 /// // => "<abstract>"
 /// ```
+///
+/// Two scalars are not compared, so no comparison takes time that depends on a
+/// scalar's bytes:
+///
+/// ```ernest
+/// Libsodium.Ed25519.randomScalar() == Libsodium.Ed25519.randomScalar()
+/// // refused: no-equality
+/// ```
 export abstract type Scalar = Scalar(Bytes)
 
 /// The size of a point in bytes, 32.

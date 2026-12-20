@@ -77,6 +77,22 @@
 /// Io.show(Libsodium.ChaCha20Ietf.randomKey())
 /// // => "<abstract>"
 /// ```
+///
+/// Two keys are not compared, so no comparison takes time that depends on a
+/// key's bytes:
+///
+/// ```ernest
+/// Libsodium.ChaCha20Ietf.randomKey() == Libsodium.ChaCha20Ietf.randomKey()
+/// // refused: no-equality
+/// ```
+///
+/// Only the module makes a key, so a key never holds bytes the module would
+/// refuse:
+///
+/// ```ernest
+/// Libsodium.ChaCha20Ietf.Key(String.toUtf8("a secret"))
+/// // refused: abstract-constructor
+/// ```
 export abstract type Key = Key(Bytes)
 
 /// A nonce, which serves one message under a key. It has no equality.
@@ -86,6 +102,14 @@ export abstract type Key = Key(Bytes)
 /// ```ernest
 /// Option.map(Libsodium.ChaCha20Ietf.nonceFromBytes(Bytes.repeat(<<0>>, 12)), Io.show)
 /// // => Some("<abstract>")
+/// ```
+///
+/// Two nonces are not compared either:
+///
+/// ```ernest
+/// Option.map(Libsodium.ChaCha20Ietf.nonceFromBytes(Bytes.repeat(<<0>>, 12)),
+///            fn(nonce) = nonce == nonce)
+/// // refused: no-equality
 /// ```
 export abstract type Nonce = Nonce(Bytes)
 
