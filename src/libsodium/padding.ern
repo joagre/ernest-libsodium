@@ -49,16 +49,17 @@
 /// since 0.1.0
 
 /// The message padded to a multiple of the block size, at least one byte
-/// longer than the message. A block size below 1 answers `None`.
+/// longer than the message. A block size below 1 or of 18446744073709551616,
+/// 2^64, or more answers `None`.
 ///
 /// ### Errors
 ///
 /// Faults where the host refuses the memory for the message's size and the
-/// block size added, with the cause the binding raises. For a sum below
-/// 18446744073709551616, 2^64, the cause begins `foreign function
-/// libsodium_utils:pad/2 raised error:` and holds `Can't allocate memory`.
-/// For a sum of 2^64 or more, which no host holds, the cause is `foreign
-/// function libsodium_utils:pad/2 raised error:badarg`.
+/// block size added, with the cause the binding raises. For a sum below 2^64,
+/// the cause begins `foreign function libsodium_utils:pad/2 raised error:`
+/// and holds `Can't allocate memory`. For a sum of 2^64 or more, which no host
+/// holds, the cause is `foreign function libsodium_utils:pad/2 raised
+/// error:badarg`.
 ///
 /// ### Examples
 ///
@@ -69,14 +70,18 @@
 /// // => #(Some(<<1, 2, 3, 128>>), Some(<<1, 2, 3, 4, 128, 0, 0, 0>>), None)
 /// ```
 export fn pad(message : Bytes, blockSize : Int) : Option(Bytes) =
-    if blockSize < 1 then None else Some(rawPad(message, blockSize))
+    if blockSize < 1 || blockSize > maximumBlockSize then None else Some(rawPad(message, blockSize))
+
+// The largest block size the binding takes, 2^64 - 1, a size_t's largest.
+let maximumBlockSize : Int = Int.shiftLeft(1, 64) - 1
 
 foreign fn rawPad(message : Bytes, blockSize : Int) : Bytes =
     "libsodium_utils:pad/2"
 
 /// The message that padded bytes hold, as `pad` padded it to the block size.
-/// Bytes that are not padded to that block size answer `None`, and so does a
-/// block size below 1.
+/// Bytes that are not padded to that block size answer `None`, those shorter
+/// than a block among them, and so does a block size below 1 or of 2^64 or
+/// more.
 ///
 /// ### Examples
 ///
@@ -89,14 +94,16 @@ foreign fn rawPad(message : Bytes, blockSize : Int) : Bytes =
 /// // => #(Some(<<1, 2, 3>>), None, None)
 /// ```
 export fn unpad(padded : Bytes, blockSize : Int) : Option(Bytes) =
-    if blockSize < 1 || Bytes.size(padded) % blockSize != 0 then
+    if blockSize < 1 || Bytes.size(padded) < blockSize || Bytes.size(padded) % blockSize != 0 then
         None
     else
         Foreign.toBytes(rawUnpad(padded, blockSize))
 
 // libsodium's unpadding, which reads the last blockSize bytes alone, and so
 // takes bytes of any length: the module asks only for a multiple of the block
-// size, of which libsodium answers -1 for none.
+// size, of which libsodium answers -1 for none. It asks for a block or more
+// too, so that no block size past maximumBlockSize, which the binding
+// refuses, reaches it, since no bytes are that long.
 foreign fn rawUnpad(padded : Bytes, blockSize : Int) : Foreign.Term =
     "libsodium_utils:unpad/2"
 
@@ -163,10 +170,29 @@ let unpadRefuses =
                    [None, None, None, None, None, None, None])
     })
 
-// design §21: pad and unpad answer None for a block size below 1, which they
-// answer before the binding.
-let blockSizeBelowOne =
-    Test.Case(name = "pad and unpad answer None for a block size of 0 or -1", run = fn() = {
-        Test.equal([pad(<<1>>, 0), pad(<<1>>, -1), unpad(<<128>>, 0), unpad(<<128>>, -1)],
-                   [None, None, None, None])
-    })
+// design §21: pad and unpad answer None for a block size below 1, and of
+// 2^64 or more, which the binding refuses, before the binding; unpad answers
+// None for bytes shorter than the block, none among them, under a block size
+// of 2^64 too; pad passes a block size of 2^64 - 1 to the binding, which
+// refuses it with a message of a byte, as the page says.
+let blockSizeOutside =
+    Test.Case(name = "pad and unpad answer None for a block size below 1 or of 2^64 or more",
+              run = fn() = {
+                  let past = maximumBlockSize + 1;
+                  Test.equal(#([pad(<<1>>, 0),
+                                pad(<<1>>, -1),
+                                pad(<<1>>, past),
+                                pad(<<>>, past),
+                                pad(<<1>>, past + 1),
+                                unpad(<<128>>, 0),
+                                unpad(<<128>>, -1),
+                                unpad(<<128>>, past),
+                                unpad(<<>>, past),
+                                unpad(<<>>, 16),
+                                unpad(<<128>>, 2)],
+                               Test.faults(fn() = pad(<<1>>, maximumBlockSize),
+                                           "foreign function libsodium_utils:pad/2 raised "
+                                               <> "error:badarg")),
+                             #([None, None, None, None, None, None, None, None, None, None, None],
+                               Test.Passed))
+              })

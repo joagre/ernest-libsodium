@@ -25,11 +25,12 @@
 ///
 /// **Keys.** A `PublicKey` and a `SecretKey` are abstract types, made only by
 /// this module's functions, and from outside bytes by `publicKeyFromBytes` and
-/// `secretKeyFromBytes`. `publicKeyFromBytes` refuses a public key of low
-/// order, which libsodium refuses to exchange with, so `clientSessionKeys` and
-/// `serverSessionKeys` never fail. A `PublicKey` has equality, and a
-/// `SecretKey` and a `SessionKeys` have none. `Io.show` writes each key as
-/// `<abstract>`.
+/// `secretKeyFromBytes`. `publicKeyFromBytes` refuses the bytes that
+/// `Libsodium.Box.publicKeyFromBytes` refuses. So a public key has one
+/// encoding, and none is of low order, which libsodium refuses to exchange
+/// with, so `clientSessionKeys` and `serverSessionKeys` never fail. A
+/// `PublicKey` has equality, and a `SecretKey` and a `SessionKeys` have none.
+/// `Io.show` writes each key as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes, a session key's among them, stay in the
 /// node's memory until the host collects them, and nothing in the library
@@ -148,6 +149,24 @@ export fn keyPairFromSeed(seed : Bytes) : Option(#(PublicKey, SecretKey)) =
 foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
     "libsodium_crypto_kx:seed_keypair/1"
 
+/// The public key of a secret key, the one its key pair holds.
+///
+/// ### Examples
+///
+/// A secret key read back from its bytes gives its pair's public key:
+///
+/// ```ernest
+/// {
+///     let #(publicKey, secretKey) = Libsodium.KeyExchange.keyPair();
+///     let bytes = Libsodium.KeyExchange.secretKeyToBytes(secretKey);
+///     Option.map(Libsodium.KeyExchange.secretKeyFromBytes(bytes), Libsodium.KeyExchange.publicKey)
+///         == Some(publicKey)
+/// }
+/// // => true
+/// ```
+export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey =
+    PublicKey(publicBytesOf(secretBytes))
+
 /// The session keys the client shares with the server, from the client's
 /// secret key and the server's public key. The server's own, from
 /// `serverSessionKeys`, hold the same two keys the other way around.
@@ -226,39 +245,28 @@ fn sessionKey(bytes : Bytes) : SecretBox.Key =
       | None -> fault("libsodium answered a session key that is not 32 bytes, and each one is")
     }
 
-/// The public key that bytes hold. Bytes that are not `publicKeySize` long, or
-/// that hold a key of low order, which libsodium refuses to exchange with,
-/// answer `None`.
+/// The public key that bytes hold. Bytes that
+/// `Libsodium.Box.publicKeyFromBytes` refuses answer `None`: bytes that are
+/// not `publicKeySize` long, a key of low order, which libsodium refuses to
+/// exchange with, and a second encoding of a key.
 ///
 /// ### Examples
 ///
-/// The all-zero key is of low order:
+/// The all-zero key is of low order, and bytes of 255 have the highest bit
+/// set:
 ///
 /// ```ernest
 /// {
 ///     let #(publicKey, _) = Libsodium.KeyExchange.keyPair();
 ///     let bytes = Libsodium.KeyExchange.publicKeyToBytes(publicKey);
 ///     #(Libsodium.KeyExchange.publicKeyFromBytes(bytes) == Some(publicKey),
-///       Libsodium.KeyExchange.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)))
+///       Libsodium.KeyExchange.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)),
+///       Libsodium.KeyExchange.publicKeyFromBytes(Bytes.repeat(<<255>>, 32)))
 /// }
-/// // => #(true, None)
+/// // => #(true, None, None)
 /// ```
 export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
-    if Bytes.size(bytes) == publicKeySize then
-        match Foreign.toBytes(rawScalarmult(probeScalar, bytes)) {
-            Some(_) -> Some(PublicKey(bytes))
-          | None -> None
-        }
-    else
-        None
-
-// The scalar publicKeyFromBytes multiplies a key by. Under any scalar,
-// X25519 takes a key of low order to zero and no other key, and libsodium
-// answers -1 for zero, as the session keys do.
-let probeScalar = Bytes.repeat(<<1>>, 32)
-
-foreign fn rawScalarmult(scalar : Bytes, point : Bytes) : Foreign.Term =
-    "libsodium_crypto_scalarmult:crypto_scalarmult/2"
+    Option.map(Box.publicKeyFromBytes(bytes), fn(_) = PublicKey(bytes))
 
 /// The bytes of a public key, as libsodium writes them.
 export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
@@ -398,19 +406,19 @@ let seedDetermines =
                                Some(false)))
               })
 
-// design §11: a key pair's public key is the X25519 product of its secret key
-// and the base point, and two key pairs drawn at random differ.
+// design §11: publicKey answers a key pair's public key from its secret key,
+// one read back from its bytes too, and two key pairs drawn at random differ.
 let keyPairsDiffer =
-    Test.Case(name = "a key pair's public key is its secret key's, and key pairs differ",
-              run = fn() = {
-                  let #(pairPublic, pairSecret) = keyPair();
-                  let #(otherPublic, otherSecret) = keyPair();
-                  Test.equal(#(publicBytesOf(secretKeyToBytes(pairSecret))
-                                   == publicKeyToBytes(pairPublic),
-                               pairPublic == otherPublic,
-                               secretKeyToBytes(pairSecret) == secretKeyToBytes(otherSecret)),
-                             #(true, false, false))
-              })
+    Test.Case(name = "publicKey answers the pair's public key, and key pairs differ", run = fn() = {
+        let #(pairPublic, pairSecret) = keyPair();
+        let #(otherPublic, otherSecret) = keyPair();
+        Test.equal(#(publicKey(pairSecret) == pairPublic,
+                     Option.map(secretKeyFromBytes(secretKeyToBytes(pairSecret)), publicKey)
+                         == Some(pairPublic),
+                     pairPublic == otherPublic,
+                     secretKeyToBytes(pairSecret) == secretKeyToBytes(otherSecret)),
+                   #(true, true, false, false))
+    })
 
 // design §4, §11: publicKeyFromBytes refuses a key of low order, the all-zero
 // key and the point 1 among them, and bytes of another length, and answers
@@ -429,6 +437,33 @@ let publicKeyConverts =
                                Bytes.size(bytes)),
                              #(Some(pairPublic), None, None, None, None, publicKeySize))
               })
+
+// design §11: publicKeyFromBytes refuses every key Box.publicKeyFromBytes
+// refuses, a second encoding of a key among them: a key pair's public key
+// with the highest bit set, 2^255 - 19 and 2^255 - 1, the highest bit
+// cleared; it takes the key's own bytes, and 2^255 - 21, as Box does.
+let secondEncodingsRefused =
+    Test.Case(name = "publicKeyFromBytes refuses the highest bit and 2^255 - 19 or more",
+              run = fn() = {
+                  let #(pairPublic, _) = keyPair();
+                  let bytes = publicKeyToBytes(pairPublic);
+                  let ones = Bytes.repeat(<<255>>, publicKeySize - 2);
+                  let belowPrime = <<235, ones:bytes, 127>>;
+                  Test.equal(#(publicKeyFromBytes(bytes),
+                               publicKeyFromBytes(withHighestBit(bytes)),
+                               publicKeyFromBytes(<<237, ones:bytes, 127>>),
+                               publicKeyFromBytes(<<255, ones:bytes, 127>>),
+                               Option.map(publicKeyFromBytes(belowPrime), publicKeyToBytes)),
+                             #(Some(pairPublic), None, None, None, Some(belowPrime)))
+              })
+
+// The bytes of a public key with the highest bit of the last octet set, which
+// X25519 reads past.
+fn withHighestBit(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first:bytes-size(31), last>> -> <<first:bytes, Int.bitOr(last, 128)>>
+      | _ -> fault("a public key is 32 bytes")
+    }
 
 // design §4, §11: secretKeyFromBytes checks the length alone, and
 // secretKeyToBytes answers the bytes it took.

@@ -38,21 +38,30 @@
 /// scrypt takes in place of the password.
 ///
 /// **Time and memory.** `hash`, `matches` and the two derivations take the
-/// time and the memory that the limits or the parameters ask, by design,
-/// `matches` under the parameters its text records. Each runs on a dirty
-/// scheduler of the host, so the node's other processes keep running while
-/// it works.
+/// time and the memory that the limits or the parameters ask, by design. Each
+/// runs on a dirty scheduler of the host, so the node's other processes keep
+/// running while it works.
 ///
 /// **Stored text.** The text `hash` answers holds scrypt's parameters and a
 /// salt drawn for it, so `matches` needs nothing beside it. Once `matches` has
 /// accepted a password, `needsRehash` says whether to hash it again under the
 /// limits the program uses now.
 ///
+/// **A text chooses what `matches` spends.** `matches` runs scrypt under the
+/// N, r and p that its text records, so a text can ask for hours of work, or
+/// for more memory than the host has. A program matches a text that another
+/// party could write only after `needsRehash(hash, limits)` answers `false`
+/// under limits it accepts, as the examples show. `matches` answers `false`
+/// where the host refuses the memory a text asks.
+///
 /// **Derived keys.** A key is derived again only from the same password, the
 /// same salt and the same limits. A program stores the salt, by
 /// `saltToBytes`, and the two numbers of the limits, by `operations` and
 /// `memory`, beside what the key protects. It makes them again by
-/// `saltFromBytes` and `limits`.
+/// `saltFromBytes` and `limits`, once it has bounded the numbers it reads
+/// back. `limits` takes any count in libsodium's range, so numbers that
+/// another party changed could ask `deriveKey` for hours of work, or for more
+/// memory than the host has.
 ///
 /// **RFC 7914's parameters.** `deriveKeyWithParameters` takes scrypt's own
 /// parameters, as RFC 7914 names them: `cost` is N, `blockSize` r and
@@ -80,6 +89,26 @@
 ///         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
 ///     #(Libsodium.Scrypt.matches(stored, String.toUtf8("correct horse")),
 ///       Libsodium.Scrypt.matches(stored, String.toUtf8("wrong horse")))
+/// }
+/// // => #(true, false)
+/// ```
+///
+/// A text that another party could write, matched only where it was hashed
+/// under the program's own limits, so that a text whose p is 2^20 is never
+/// matched:
+///
+/// ```ernest
+/// {
+///     let limits = Libsodium.Scrypt.interactive;
+///     let password = String.toUtf8("correct horse");
+///     let guarded =
+///         fn(text) =
+///             !Libsodium.Scrypt.needsRehash(text, limits)
+///                 && Libsodium.Scrypt.matches(text, password);
+///     let costly =
+///         "$7$C/.......2.uEfxg9zqLWyrKum74UD/HVjGAayEHbKf2s9nJQz5VW/"
+///             <> "$0GaOF8sC9OHSaNjJjtTz1j1MBxo6Uhmef7f0lufvIP8";
+///     #(guarded(Libsodium.Scrypt.hash(password, limits)), guarded(costly))
 /// }
 /// // => #(true, false)
 /// ```
@@ -241,6 +270,11 @@ let limitsRefusedCause = "the host refused the memory the limits ask"
 /// Whether the text verifies the password. A text that is no hash answers
 /// `false`.
 ///
+/// It runs scrypt under the N, r and p that the text records, so a program
+/// matches a text that another party could write only after `needsRehash`
+/// answers `false` under limits it accepts. Where the host refuses the memory
+/// the text asks, it answers `false`.
+///
 /// ### Examples
 ///
 /// ```ernest
@@ -296,8 +330,10 @@ let dollar : Int = 36
 
 /// Whether the text was hashed under other limits. A program asks once
 /// `matches` has accepted the password, and hashes the password again where
-/// the answer is `true`. Limits that libsodium turns into the same N, r and p
-/// answer `false`. A text that is no hash answers `true`.
+/// the answer is `true`. Of a text that another party could write, it asks
+/// before `matches`, and matches the text only where the answer is `false`.
+/// Limits that libsodium turns into the same N, r and p answer `false`. A text
+/// that is no hash answers `true`.
 ///
 /// ### Examples
 ///
@@ -491,6 +527,10 @@ fn forged(text : String) : String = {
     String.slice(text, 0, count - 1) <> last
 }
 
+// The text with the character at the index replaced by another.
+fn replaced(text : String, index : Int, other : String) : String =
+    String.slice(text, 0, index) <> other <> String.slice(text, index + 1, String.size(text))
+
 // design §25: RFC 7914's two smallest test vectors of §12, the empty password
 // and salt under N = 16, r = 1 and p = 1, and "password" and "NaCl" under N =
 // 1024, r = 8 and p = 16.
@@ -585,7 +625,9 @@ let interactiveMatches = Test.Case(name = "hash under interactive matches", run 
 // design §25: matches answers false for another password, and for a text
 // that is no hash: the empty text, another text, a forged hash, a text one
 // byte shorter or longer, one past what the binding takes, a text holding a
-// zero byte, and a text whose parameters parse and whose rest is no hash.
+// zero byte, a text whose parameters parse and whose rest is no hash, one
+// with no `$` after its setting, and one whose salt holds a character outside
+// crypt's base 64.
 let matchesRefuses =
     Test.Case(name = "matches answers false for another password and a text that is no hash",
               run = fn() = {
@@ -593,39 +635,50 @@ let matchesRefuses =
                   let text = hash(password, fastLimits);
                   let shorter = String.slice(text, 0, hashTextSize - 1);
                   let garbled = String.slice(text, 0, settingSize + 1) <> String.repeat("*", 43);
-                  Test.equal([matches(text, String.toUtf8("another password")),
-                              matches(text, <<>>),
-                              matches("", password),
-                              matches("not a hash", password),
-                              matches(forged(text), password),
-                              matches(shorter, password),
-                              matches(text <> "A", password),
-                              matches(text <> "AA", password),
-                              matches(shorter <> "\u{0}", password),
-                              matches(garbled, password)],
-                             [false, false, false, false, false, false, false, false, false, false])
+                  let notHashes =
+                      ["",
+                       "not a hash",
+                       forged(text),
+                       shorter,
+                       text <> "A",
+                       text <> "AA",
+                       shorter <> "\u{0}",
+                       garbled,
+                       replaced(text, settingSize, "A"),
+                       replaced(text, settingSize - 1, "*")];
+                  Test.equal(#(matches(text, String.toUtf8("another password")),
+                               matches(text, <<>>),
+                               List.filter(notHashes, fn(notHash) = matches(notHash, password))),
+                             #(false, false, []))
               })
 
 // design §25: needsRehash answers false under the limits a text was hashed
 // with and under limits libsodium turns into the same parameters, true under
-// other limits, and true for a text that is no hash, one whose parameters
-// parse among them.
+// other limits, and true for a text that is no hash, under its own limits
+// too: one whose parameters parse and whose rest is no hash, one with no `$`
+// after its setting, and one whose salt holds a character outside crypt's
+// base 64.
 let rehashUnderOtherLimits =
     Test.Case(name = "needsRehash answers true under other limits and for a text that is no hash",
               run = fn() = {
                   let text = hash(String.toUtf8("a password"), fastLimits);
                   let garbled = String.slice(text, 0, settingSize + 1) <> String.repeat("*", 43);
-                  Test.equal([needsRehash(text, fastLimits),
-                              needsRehash(text, Limits(operations = 32_769, memory = 16_777_216)),
-                              needsRehash(text, Limits(operations = 65_536, memory = 16_777_216)),
-                              needsRehash(text, interactive),
-                              needsRehash(text, sensitive),
-                              needsRehash("", fastLimits),
-                              needsRehash("not a hash", fastLimits),
-                              needsRehash(text <> "A", fastLimits),
-                              needsRehash(text <> "AA", fastLimits),
-                              needsRehash(garbled, fastLimits)],
-                             [false, false, true, true, true, true, true, true, true, true])
+                  let notHashes =
+                      ["",
+                       "not a hash",
+                       text <> "A",
+                       text <> "AA",
+                       garbled,
+                       replaced(text, settingSize, "A"),
+                       replaced(text, settingSize - 1, "*")];
+                  Test.equal(#([needsRehash(text, fastLimits),
+                                needsRehash(text, Limits(operations = 32_769, memory = 16_777_216)),
+                                needsRehash(text, Limits(operations = 65_536, memory = 16_777_216)),
+                                needsRehash(text, interactive),
+                                needsRehash(text, sensitive)],
+                               List.filter(notHashes,
+                                           fn(notHash) = !needsRehash(notHash, fastLimits))),
+                             #([false, false, true, true, true], []))
               })
 
 // design §25: deriveKey answers the same key at every call, the binding's

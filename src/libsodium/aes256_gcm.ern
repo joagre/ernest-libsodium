@@ -177,11 +177,17 @@ foreign fn rawKeygen() : Bytes =
 /// `AES256-GCM needs a processor with AES instructions`. Faults where the
 /// message is longer than 68719476688 bytes, which libsodium refuses, with the
 /// cause `a message is 68719476688 bytes or shorter`.
-export fn seal(message : Bytes,
-               additionalData : Bytes,
-               Nonce(nonceBytes) as nonce : Nonce,
-               Key(keyBytes) as key : Key) : Bytes = {
-    checkAvailable(isAvailable());
+export fn seal(message : Bytes, additionalData : Bytes, nonce : Nonce, key : Key) : Bytes =
+    sealGiven(message, additionalData, nonce, key, isAvailable())
+
+// seal, given whether the processor has the AES instructions, so that a test
+// reaches its check under either answer. The other three have such a form.
+fn sealGiven(message : Bytes,
+             additionalData : Bytes,
+             Nonce(nonceBytes) as nonce : Nonce,
+             Key(keyBytes) as key : Key,
+             available : Bool) : Bytes = {
+    checkAvailable(available);
     checkMessageSize(Bytes.size(message));
     match Foreign.toBytes(rawEncrypt(message, additionalData, nonceBytes, keyBytes)) {
         Some(ciphertext) -> ciphertext
@@ -234,9 +240,16 @@ fn isMessageSize(size : Int) : Bool =
 /// ```
 export fn open(ciphertext : Bytes,
                additionalData : Bytes,
-               Nonce(nonceBytes) as nonce : Nonce,
-               Key(keyBytes) as key : Key) : Option(Bytes) = {
-    checkAvailable(isAvailable());
+               nonce : Nonce,
+               key : Key) : Option(Bytes) =
+    openGiven(ciphertext, additionalData, nonce, key, isAvailable())
+
+fn openGiven(ciphertext : Bytes,
+             additionalData : Bytes,
+             Nonce(nonceBytes) as nonce : Nonce,
+             Key(keyBytes) as key : Key,
+             available : Bool) : Option(Bytes) = {
+    checkAvailable(available);
     if isCiphertextSize(Bytes.size(ciphertext)) then
         Foreign.toBytes(rawDecrypt(ciphertext, additionalData, nonceBytes, keyBytes))
     else
@@ -278,9 +291,16 @@ fn isCiphertextSize(size : Int) : Bool =
 /// ```
 export fn sealDetached(message : Bytes,
                        additionalData : Bytes,
-                       Nonce(nonceBytes) as nonce : Nonce,
-                       Key(keyBytes) as key : Key) : #(Bytes, Bytes) = {
-    checkAvailable(isAvailable());
+                       nonce : Nonce,
+                       key : Key) : #(Bytes, Bytes) =
+    sealDetachedGiven(message, additionalData, nonce, key, isAvailable())
+
+fn sealDetachedGiven(message : Bytes,
+                     additionalData : Bytes,
+                     Nonce(nonceBytes) as nonce : Nonce,
+                     Key(keyBytes) as key : Key,
+                     available : Bool) : #(Bytes, Bytes) = {
+    checkAvailable(available);
     checkMessageSize(Bytes.size(message));
     rawEncryptDetached(message, additionalData, nonceBytes, keyBytes)
 }
@@ -307,9 +327,17 @@ foreign fn rawEncryptDetached(message : Bytes,
 export fn openDetached(ciphertext : Bytes,
                        mac : Bytes,
                        additionalData : Bytes,
-                       Nonce(nonceBytes) as nonce : Nonce,
-                       Key(keyBytes) as key : Key) : Option(Bytes) = {
-    checkAvailable(isAvailable());
+                       nonce : Nonce,
+                       key : Key) : Option(Bytes) =
+    openDetachedGiven(ciphertext, mac, additionalData, nonce, key, isAvailable())
+
+fn openDetachedGiven(ciphertext : Bytes,
+                     mac : Bytes,
+                     additionalData : Bytes,
+                     Nonce(nonceBytes) as nonce : Nonce,
+                     Key(keyBytes) as key : Key,
+                     available : Bool) : Option(Bytes) = {
+    checkAvailable(available);
     if Bytes.size(mac) == macSize && isMessageSize(Bytes.size(ciphertext)) then
         Foreign.toBytes(rawDecryptDetached(ciphertext, mac, additionalData, nonceBytes, keyBytes))
     else
@@ -555,18 +583,33 @@ let limitsChecked =
               })
 
 // design §14: the seals and opens fault where the processor lacks the AES
-// instructions, held through the check on a processor that has them, and
-// through each seal and open by whereAvailable on one that has none; and
-// isAvailable answers true where the binding answers 1 and false where it
-// answers 0.
+// instructions, whatever their arguments, held on any processor through the
+// form each runs, given that answer, and through each seal and open by
+// whereAvailable on one that has none; and isAvailable answers true where the
+// binding answers 1 and false where it answers 0.
 let availabilityChecked =
     Test.Case(name = "the check faults without the AES instructions, and isAvailable is the binding's",
               run = fn() = {
-                  Test.equal(#(Test.faults(fn() = checkAvailable(false), unavailableCause),
-                               checkAvailable(true),
-                               rawIsAvailable()),
-                             #(Test.Passed, Unit, if isAvailable() then 1 else 0))
+                  Test.equal(#(formsFault(), rawIsAvailable()),
+                             #(Test.Passed, if isAvailable() then 1 else 0))
               })
+
+// Whether the forms that seal, open, sealDetached and openDetached run each
+// fault with the cause their pages state, given that the processor has no AES
+// instructions, with arguments they would otherwise seal, or answer None for
+// before the binding.
+fn formsFault() : Test.Result = {
+    let key = randomKey();
+    let nonce = drawnNonce();
+    Test.equal([Test.faults(fn() = sealGiven(<<1, 2, 3>>, <<>>, nonce, key, false),
+                            unavailableCause),
+                Test.faults(fn() = openGiven(<<>>, <<>>, nonce, key, false), unavailableCause),
+                Test.faults(fn() = sealDetachedGiven(<<1, 2, 3>>, <<>>, nonce, key, false),
+                            unavailableCause),
+                Test.faults(fn() = openDetachedGiven(<<>>, <<>>, <<>>, nonce, key, false),
+                            unavailableCause)],
+               [Test.Passed, Test.Passed, Test.Passed, Test.Passed])
+}
 
 // design §14: two keys drawn at random differ, each keySize bytes.
 let keysDiffer = Test.Case(name = "two random keys differ", run = fn() = {

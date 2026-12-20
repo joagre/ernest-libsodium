@@ -22,8 +22,10 @@
 /// **Keys and nonces.** Each is an abstract type, made only by this module's
 /// functions, and from outside bytes by `publicKeyFromBytes` and its kin.
 /// `publicKeyFromBytes` refuses a public key of low order, to which libsodium
-/// refuses to seal. A `PublicKey` has equality, and a `SecretKey`, a `Nonce`
-/// and a `SharedKey` have none. `Io.show` writes each as `<abstract>`.
+/// refuses to seal. It refuses too the bytes that encode a key a second time,
+/// so a public key has one encoding, and two `PublicKey`s are one key only
+/// where they are equal. A `PublicKey` has equality, and a `SecretKey`, a
+/// `Nonce` and a `SharedKey` have none. `Io.show` writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes stay in the node's memory until the host
 /// collects them, and nothing in the library erases them sooner.
@@ -384,29 +386,41 @@ foreign fn rawOpenDetachedAfternm(ciphertext : Bytes,
 
 /// The public key that bytes hold. Bytes that are not `publicKeySize` long, or
 /// that hold a key of low order, to which libsodium refuses to seal, answer
-/// `None`.
+/// `None`. So do bytes that encode a key a second time, those with the highest
+/// bit set or of 2^255 − 19 or more, read as a little-endian number. X25519
+/// clears that bit and reads the number modulo 2^255 − 19.
 ///
 /// ### Examples
 ///
-/// The all-zero key is of low order:
+/// The all-zero key is of low order, and bytes of 255 have the highest bit
+/// set:
 ///
 /// ```ernest
 /// {
 ///     let #(publicKey, _) = Libsodium.Box.keyPair();
 ///     let bytes = Libsodium.Box.publicKeyToBytes(publicKey);
 ///     #(Libsodium.Box.publicKeyFromBytes(bytes) == Some(publicKey),
-///       Libsodium.Box.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)))
+///       Libsodium.Box.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)),
+///       Libsodium.Box.publicKeyFromBytes(Bytes.repeat(<<255>>, 32)))
 /// }
-/// // => #(true, None)
+/// // => #(true, None, None)
 /// ```
 export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
-    if Bytes.size(bytes) == publicKeySize then
-        match Foreign.toBytes(rawScalarmult(probeScalar, bytes)) {
-            Some(_) -> Some(PublicKey(bytes))
-          | None -> None
-        }
-    else
-        None
+    match bytes {
+        <<number:size(publicKeySize * 8)-little>> when number < fieldPrime ->
+            match Foreign.toBytes(rawScalarmult(probeScalar, bytes)) {
+                Some(_) -> Some(PublicKey(bytes))
+              | None -> None
+            }
+      | _ ->
+            None
+    }
+
+// 2^255 - 19, the prime of X25519's field. X25519 reads a key's bytes as a
+// little-endian number, its highest bit cleared, modulo this prime, so bytes
+// of this number or more, the highest bit set among them, encode a key that
+// smaller bytes encode too.
+let fieldPrime : Int = Int.shiftLeft(1, 255) - 19
 
 // The scalar publicKeyFromBytes multiplies a key by. Under any scalar,
 // X25519 takes a key of low order to zero and no other key, and libsodium
@@ -745,6 +759,34 @@ let publicKeyConverts =
                                Bytes.size(bytes)),
                              #(Some(pairPublic), None, None, None, publicKeySize))
               })
+
+// design §5: publicKeyFromBytes refuses a second encoding of a key: a key
+// pair's public key with the highest bit set, 2^255 - 19, which encodes 0,
+// and 2^255 - 1, the highest bit cleared, which encodes 18; it takes the
+// key's own bytes, and 2^255 - 21, the highest number below the prime that is
+// of no low order.
+let secondEncodingsRefused =
+    Test.Case(name = "publicKeyFromBytes refuses the highest bit and 2^255 - 19 or more",
+              run = fn() = {
+                  let #(pairPublic, _) = keyPair();
+                  let bytes = publicKeyToBytes(pairPublic);
+                  let ones = Bytes.repeat(<<255>>, publicKeySize - 2);
+                  let belowPrime = <<235, ones:bytes, 127>>;
+                  Test.equal(#(publicKeyFromBytes(bytes),
+                               publicKeyFromBytes(withHighestBit(bytes)),
+                               publicKeyFromBytes(<<237, ones:bytes, 127>>),
+                               publicKeyFromBytes(<<255, ones:bytes, 127>>),
+                               Option.map(publicKeyFromBytes(belowPrime), publicKeyToBytes)),
+                             #(Some(pairPublic), None, None, None, Some(belowPrime)))
+              })
+
+// The bytes of a public key with the highest bit of the last octet set, which
+// X25519 reads past.
+fn withHighestBit(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first:bytes-size(31), last>> -> <<first:bytes, Int.bitOr(last, 128)>>
+      | _ -> fault("a public key is 32 bytes")
+    }
 
 // design §4, §5: secretKeyFromBytes and nonceFromBytes check the length
 // alone, and their conversions back answer the bytes they took.

@@ -34,9 +34,10 @@
 /// to another node.
 ///
 /// **Keys.** A `Key` is an abstract type, made by `randomKey`, which draws 32
-/// bytes, and from any bytes by `keyFromBytes`, since a service's secret is as
-/// long as the service makes it. A `Key` and a `Parts` have no equality, and
-/// `Io.show` writes each as `<abstract>`.
+/// bytes, and from bytes by `keyFromBytes`. It takes any length, since a
+/// service's secret is as long as the service makes it, but not none, since a
+/// MAC under an empty key is one anyone makes. A `Key` and a `Parts` have no
+/// equality, and `Io.show` writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes stay in the node's memory until the host
 /// collects them, and nothing in the library erases them sooner.
@@ -48,15 +49,13 @@
 ///
 /// ```ernest
 /// {
-///     let key = Libsodium.HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
 ///     let body = String.toUtf8("what do ya want for nothing?");
 ///     let signature = "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843";
-///     match Bytes.fromHex(signature) {
-///         Some(mac) -> Libsodium.HmacSha256.verifies(mac, body, key)
-///       | None -> false
-///     }
+///     let key <- Libsodium.HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
+///     let mac <- Bytes.fromHex(signature);
+///     Some(Libsodium.HmacSha256.verifies(mac, body, key))
 /// }
-/// // => true
+/// // => Some(true)
 /// ```
 ///
 /// ## See also
@@ -113,11 +112,11 @@ foreign fn rawKeygen() : Bytes =
 ///
 /// ```ernest
 /// {
-///     let key = Libsodium.HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
+///     let key <- Libsodium.HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
 ///     let message = String.toUtf8("what do ya want for nothing?");
-///     Bytes.toHex(Libsodium.HmacSha256.authenticate(message, key))
+///     Some(Bytes.toHex(Libsodium.HmacSha256.authenticate(message, key)))
 /// }
-/// // => "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+/// // => Some("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
 /// ```
 export fn authenticate(message : Bytes, key : Key) : Bytes =
     authenticateParts(addPart(startParts(key), message))
@@ -212,19 +211,22 @@ export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
 foreign fn rawMemcmp(first : Bytes, second : Bytes) : Int =
     "libsodium_utils:memcmp/2"
 
-/// The key that bytes hold, of any length, as HMAC takes one.
+/// The key that bytes hold, of any length, as HMAC takes one. No bytes answer
+/// `None`, since a MAC under an empty key is one anyone makes.
 ///
 /// ### Examples
 ///
 /// ```ernest
 /// {
 ///     let bytes = String.toUtf8("a service's secret");
-///     Libsodium.HmacSha256.keyToBytes(Libsodium.HmacSha256.keyFromBytes(bytes)) == bytes
+///     #(Option.map(Libsodium.HmacSha256.keyFromBytes(bytes), Libsodium.HmacSha256.keyToBytes)
+///           == Some(bytes),
+///       Option.isSome(Libsodium.HmacSha256.keyFromBytes(<<>>)))
 /// }
-/// // => true
+/// // => #(true, false)
 /// ```
-export fn keyFromBytes(bytes : Bytes) : Key =
-    Key(bytes)
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.isEmpty(bytes) then None else Some(Key(bytes))
 
 /// The bytes of a key, as they were given or drawn.
 export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
@@ -249,9 +251,10 @@ fn forged(bytes : Bytes) : Bytes =
 fn partsOf(list : List(Bytes), key : Key) : Parts =
     List.foldLeft(list, startParts(key), addPart)
 
-// The MAC of a message under a key, in hexadecimal.
-fn hexOf(message : String, keyBytes : Bytes) : String =
-    Bytes.toHex(authenticate(String.toUtf8(message), keyFromBytes(keyBytes)))
+// The MAC of a message under the key that bytes hold, in hexadecimal.
+fn hexOf(message : String, keyBytes : Bytes) : Option(String) =
+    Option.map(keyFromBytes(keyBytes),
+               fn(key) = Bytes.toHex(authenticate(String.toUtf8(message), key)))
 
 // design §15: RFC 4231's test cases 1, 2 and 6 give their published MACs, the
 // last under a key of 131 bytes, longer than the hash's block.
@@ -260,9 +263,9 @@ let rfc4231 = Test.Case(name = "RFC 4231's test cases 1, 2 and 6", run = fn() = 
                 hexOf("what do ya want for nothing?", String.toUtf8("Jefe")),
                 hexOf("Test Using Larger Than Block-Size Key - Hash Key First",
                       Bytes.repeat(<<170>>, 131))],
-               ["b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
-                "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
-                "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"])
+               [Some("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"),
+                Some("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"),
+                Some("60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54")])
 })
 
 // design §15: a MAC in parts, split two ways and with an empty part, equals
@@ -329,23 +332,25 @@ let partsPersist =
                    #(true, true, true, true))
     })
 
-// design §4, §15: keyFromBytes takes bytes of any length, none and 200 among
-// them, each a key that authenticates and verifies, and keyToBytes answers
-// the bytes it took; under a key of 32 bytes the MAC is libsodium's
-// single-part function's, and a random key is 32 bytes.
+// design §4, §15: keyFromBytes takes bytes of any length but none, 1 and 200
+// among them, each a key that authenticates and verifies, answers None for
+// no bytes, and keyToBytes answers the bytes it took; under a key of 32 bytes
+// the MAC is libsodium's single-part function's, and a random key is 32
+// bytes.
 let keysOfAnyLength =
-    Test.Case(name = "keyFromBytes takes any length, and round-trips", run = fn() = {
-        let empty = keyFromBytes(<<>>);
-        let long = keyFromBytes(Bytes.repeat(<<7>>, 200));
+    Test.Case(name = "keyFromBytes takes any length but none, and round-trips", run = fn() = {
+        let short = <<7>>;
+        let long = Bytes.repeat(<<7>>, 200);
         let drawn = randomKey();
-        Test.equal(#(keyToBytes(empty),
-                     keyToBytes(long) == Bytes.repeat(<<7>>, 200),
-                     verifies(authenticate(<<1>>, empty), <<1>>, empty),
-                     verifies(authenticate(<<1>>, long), <<1>>, long),
-                     authenticate(<<1>>, empty) == authenticate(<<1>>, long),
+        let verifiesOwn = fn(key) = verifies(authenticate(<<1>>, key), <<1>>, key);
+        Test.equal(#(Option.map(keyFromBytes(short), keyToBytes),
+                     Option.map(keyFromBytes(long), keyToBytes),
+                     Option.map(keyFromBytes(<<>>), keyToBytes),
+                     Option.map(keyFromBytes(short), verifiesOwn),
+                     Option.map(keyFromBytes(long), verifiesOwn),
                      authenticate(<<1, 2>>, drawn) == rawSinglePart(<<1, 2>>, keyToBytes(drawn)),
                      Bytes.size(keyToBytes(drawn))),
-                   #(<<>>, true, true, true, false, true, 32))
+                   #(Some(short), Some(long), None, Some(true), Some(true), true, 32))
     })
 
 foreign fn rawSinglePart(message : Bytes, keyBytes : Bytes) : Bytes =
