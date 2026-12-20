@@ -1,0 +1,90 @@
+//
+// Generic hash: a fingerprint of some bytes, and one under a key
+//
+// A hash is a fingerprint of a message: the same message has the same hash at
+// every call, and another message has another. Under a key, the hash is one
+// that only the key's holders compute, so a receiver who holds the key checks
+// that the message came from another holder unchanged. The receiver compares
+// a hash under a key with `Libsodium.Helpers.areEqual`, never with `==`,
+// whose time tells a forger how many of the first bytes match.
+// `Libsodium.GenericHash`'s page says the rest.
+//
+// The program prints a line for each step. Where a step does not do what its
+// line says, the program faults instead, so a broken library fails
+// `make test`. Given a path, it also writes the lines there, as
+// `make examples` runs it.
+//
+// Run it by hand from the checkout, once `make` has built the library:
+//
+//     ern build --source-root examples --build-root examples/build --load-path build examples
+//     ern run --load-path build --libs-dir erl examples/build/generic_hash.erc
+//
+
+export fn main() : Unit = {
+    let output = outputPath(Os.arguments);
+    let lines = hashAndCheck();
+    List.forEach(lines, Io.println);
+    Option.forEach(output, fn(path) = write(path, lines))
+}
+
+fn hashAndCheck() : List(String) = {
+    let text = "meet me at noon";
+    let message = String.toUtf8(text);
+    let changed = String.toUtf8("meet me at one");
+    let hash = hashOf(message);
+    let hashText = Bytes.toHex(hash);
+    let key = Libsodium.GenericHash.randomKey();
+    let keyed = keyedHashOf(message, key);
+    ["the hash of \"\{text}\": \{hashText}",
+     checked("the same message has the same hash at every call", hashOf(message) == hash),
+     checked("another message has another hash", hashOf(changed) != hash),
+     checked("under a key, the message has another hash", !Libsodium.Helpers.areEqual(keyed, hash)),
+     checked("a holder of the key computes the same hash under it",
+             Libsodium.Helpers.areEqual(keyedHashOf(message, key), keyed)),
+     checked("under the key, another message has another hash",
+             !Libsodium.Helpers.areEqual(keyedHashOf(changed, key), keyed))]
+}
+
+// The message's hash of `hashSize` bytes.
+fn hashOf(message : Bytes) : Bytes =
+    match Libsodium.GenericHash.hash(message, Libsodium.GenericHash.hashSize) {
+        Some(hash) -> hash
+      | None -> fault("hashSize, 32, is a size that hash takes")
+    }
+
+// The message's hash of `hashSize` bytes under the key.
+fn keyedHashOf(message : Bytes, key : Libsodium.GenericHash.Key) : Bytes =
+    match Libsodium.GenericHash.hashWithKey(message, key, Libsodium.GenericHash.hashSize) {
+        Some(hash) -> hash
+      | None -> fault("hashSize, 32, is a size that hashWithKey takes")
+    }
+
+// The line, where what it says holds, and a fault where it does not.
+fn checked(line : String, holds : Bool) : String =
+    if holds then line else fault("the library did not do what the line says: \{line}")
+
+// The path to write the lines to, where one is given. Other arguments end
+// the program with status 2.
+fn outputPath(arguments : List(String)) : Option(Path) =
+    match arguments {
+        [] ->
+            None
+      | [path] ->
+            Some(Path(path))
+      | _ -> {
+            Io.printlnError("usage: generic_hash [path]");
+            Os.exit(2)
+        }
+    }
+
+// Writes the lines to the path, and ends with status 1 where it cannot.
+fn write(path : Path, lines : List(String)) : Unit =
+    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+        Right(Unit) ->
+            Unit
+      | Left(error) -> {
+            let errorText = Io.errorText(error);
+            Io.printlnError("generic_hash: cannot write \{path}: \{errorText}");
+            Os.exit(1)
+        }
+    }

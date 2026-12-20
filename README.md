@@ -153,7 +153,7 @@ fn write(path : Path, lines : List(String)) : Unit =
     }
 ```
 
-Beside it, `examples/box.ern` seals a message from one key pair to another, `examples/signature.ern` signs a message and verifies it, and `examples/password.ern` hashes a password for storage and checks a login against it. `make test` builds and runs each.
+Beside it, `examples/box.ern` seals a message from one key pair to another, and `examples/sealed_box.ern` seals one to a public key from a sender with no key pair. `examples/signature.ern` signs a message and verifies it, and `examples/password.ern` hashes a password for storage and checks a login against it. `examples/secret_stream.ern` seals a message in parts as a stream and refuses one cut short, and `examples/generic_hash.ern` hashes bytes, with a key and without. `make test` builds and runs each.
 
 The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from.
 

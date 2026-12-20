@@ -1,0 +1,71 @@
+//
+// Sealed box: a message sealed to a public key by a sender with no key pair
+//
+// Bob draws a key pair and gives the public half to anyone who writes to him.
+// A sender with no key pair of its own seals a message to Bob's public key,
+// under no nonce, and the ciphertext names no sender. Bob opens it with both
+// halves of his key pair. Eve, with a key pair of her own, cannot open it.
+// `Libsodium.SealedBox`'s page says the rest.
+//
+// The program prints a line for each step. Where a step does not do what its
+// line says, the program faults instead, so a broken library fails
+// `make test`. Given a path, it also writes the lines there, as
+// `make examples` runs it.
+//
+// Run it by hand from the checkout, once `make` has built the library:
+//
+//     ern build --source-root examples --build-root examples/build --load-path build examples
+//     ern run --load-path build --libs-dir erl examples/build/sealed_box.erc
+//
+
+export fn main() : Unit = {
+    let output = outputPath(Os.arguments);
+    let lines = sealToBob();
+    List.forEach(lines, Io.println);
+    Option.forEach(output, fn(path) = write(path, lines))
+}
+
+fn sealToBob() : List(String) = {
+    let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
+    let #(evePublic, eveSecret) = Libsodium.Box.keyPair();
+    let text = "meet me at noon";
+    let message = String.toUtf8(text);
+    let ciphertext = Libsodium.SealedBox.seal(message, bobPublic);
+    let opened = Libsodium.SealedBox.open(ciphertext, bobPublic, bobSecret);
+    let messageSize = Bytes.size(message);
+    let ciphertextSize = Bytes.size(ciphertext);
+    ["a sender sealed a message of \{messageSize} bytes to Bob, a ciphertext of \{ciphertextSize}",
+     checked("Bob opened it with his key pair: \{text}", opened == Some(message)),
+     checked("Eve's key pair does not open it",
+             Libsodium.SealedBox.open(ciphertext, evePublic, eveSecret) == None)]
+}
+
+// The line, where what it says holds, and a fault where it does not.
+fn checked(line : String, holds : Bool) : String =
+    if holds then line else fault("the library did not do what the line says: \{line}")
+
+// The path to write the lines to, where one is given. Other arguments end
+// the program with status 2.
+fn outputPath(arguments : List(String)) : Option(Path) =
+    match arguments {
+        [] ->
+            None
+      | [path] ->
+            Some(Path(path))
+      | _ -> {
+            Io.printlnError("usage: sealed_box [path]");
+            Os.exit(2)
+        }
+    }
+
+// Writes the lines to the path, and ends with status 1 where it cannot.
+fn write(path : Path, lines : List(String)) : Unit =
+    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+        Right(Unit) ->
+            Unit
+      | Left(error) -> {
+            let errorText = Io.errorText(error);
+            Io.printlnError("sealed_box: cannot write \{path}: \{errorText}");
+            Os.exit(1)
+        }
+    }

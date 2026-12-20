@@ -6,7 +6,7 @@ How the program is arranged, stated as rules: its types, what each module owns, 
 
 Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. A function the binding has and libsodium's documentation does not name is left. Each page of that documentation it binds is a module under `Libsodium`, named for the page or for libsodium's name of its functions, as `Box` is, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. A page whose functions share one shape binds a module for each, named for its function, as HMAC-SHA-2's binds `HmacSha256`, `HmacSha512` and `HmacSha512256`. The page of IP address encryption binds a module for each of its variants, under `Libsodium.IpCrypt`. It holds no C of its own.
 
-`examples/` holds a whole program for each use a program comes to the library for first, a secret box, a box between two parties, a signature and a stored password, and `make test` builds and runs each.
+`examples/` holds a whole program for each use a program comes to the library for first, a secret box, a box between two parties, a sealed box, a signature, a stored password, a stream too large to hold and a hash, and `make test` builds and runs each.
 
 ## 2. The binding and its NIF
 
