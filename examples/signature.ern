@@ -1,0 +1,70 @@
+//
+// Signature: a message signed with a secret key, and verified with the public key
+//
+// A signer draws a key pair and gives the public half to those who verify.
+// It signs a message with its secret key, and anyone who holds the public
+// key verifies that the message is the one it signed. A changed message does
+// not verify. A signature hides nothing: the message travels in the clear.
+// `Libsodium.Signature`'s page says the rest.
+//
+// The program prints a line for each step. Where a step does not do what its
+// line says, the program faults instead, so a broken library fails
+// `make test`. Given a path, it also writes the lines there, as
+// `make examples` runs it.
+//
+// Run it by hand from the checkout, once `make` has built the library:
+//
+//     ern build --source-root examples --build-root examples/build --load-path build examples
+//     ern run --load-path build --libs-dir erl examples/build/signature.erc
+//
+
+export fn main() : Unit = {
+    let output = outputPath(Os.arguments);
+    let lines = signAndVerify();
+    List.forEach(lines, Io.println);
+    Option.forEach(output, fn(path) = write(path, lines))
+}
+
+fn signAndVerify() : List(String) = {
+    let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+    let text = "pay Bob 10 euros";
+    let message = String.toUtf8(text);
+    let signature = Libsodium.Signature.signDetached(message, secretKey);
+    let changed = String.toUtf8("pay Bob 1000 euros");
+    let signatureSize = Bytes.size(signature);
+    ["signed \"\{text}\": a signature of \{signatureSize} bytes",
+     checked("the public key verifies it",
+             Libsodium.Signature.verifies(signature, message, publicKey)),
+     checked("the signature does not verify a changed message",
+             !Libsodium.Signature.verifies(signature, changed, publicKey))]
+}
+
+// The line, where what it says holds, and a fault where it does not.
+fn checked(line : String, holds : Bool) : String =
+    if holds then line else fault("the library did not do what the line says: \{line}")
+
+// The path to write the lines to, where one is given. Other arguments end
+// the program with status 2.
+fn outputPath(arguments : List(String)) : Option(Path) =
+    match arguments {
+        [] ->
+            None
+      | [path] ->
+            Some(Path(path))
+      | _ -> {
+            Io.printlnError("usage: signature [path]");
+            Os.exit(2)
+        }
+    }
+
+// Writes the lines to the path, and ends with status 1 where it cannot.
+fn write(path : Path, lines : List(String)) : Unit =
+    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+        Right(Unit) ->
+            Unit
+      | Left(error) -> {
+            let errorText = Io.errorText(error);
+            Io.printlnError("signature: cannot write \{path}: \{errorText}");
+            Os.exit(1)
+        }
+    }

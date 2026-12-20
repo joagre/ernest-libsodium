@@ -69,7 +69,93 @@ ern build --load-path <repo>/build main.ern
 ern run --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ```
 
-The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from. `Libsodium.SecretBox`'s page opens with a program that seals a message under a secret key and opens it.
+`examples/secret_box.ern` is a whole program over the library. It seals a message under a secret key, opens it, and shows that a changed ciphertext does not open:
+
+```ernest
+//
+// Secret box: a message sealed under a secret key, and opened with it
+//
+// Two parties who share a secret key seal a message under the key and a
+// nonce, and open it with the same two. The nonce travels beside the
+// ciphertext and need not be secret. A ciphertext changed in a single bit
+// does not open: `open` answers `None` for it. `Libsodium.SecretBox`'s page
+// says the rest.
+//
+// The program prints a line for each step. Where a step does not do what its
+// line says, the program faults instead, so a broken library fails
+// `make test`. Given a path, it also writes the lines there, as
+// `make examples` runs it.
+//
+// Run it by hand from the checkout, once `make` has built the library:
+//
+//     ern build --source-root examples --build-root examples/build --load-path build examples
+//     ern run --load-path build --libs-dir erl examples/build/secret_box.erc
+//
+
+export fn main() : Unit = {
+    let output = outputPath(Os.arguments);
+    let lines = sealAndOpen();
+    List.forEach(lines, Io.println);
+    Option.forEach(output, fn(path) = write(path, lines))
+}
+
+fn sealAndOpen() : List(String) = {
+    let key = Libsodium.SecretBox.randomKey();
+    let nonce = Libsodium.SecretBox.randomNonce();
+    let text = "meet me at noon";
+    let message = String.toUtf8(text);
+    let ciphertext = Libsodium.SecretBox.seal(message, nonce, key);
+    let opened = Libsodium.SecretBox.open(ciphertext, nonce, key);
+    let changed = flipFirstBit(ciphertext);
+    let messageSize = Bytes.size(message);
+    let ciphertextSize = Bytes.size(ciphertext);
+    ["sealed a message of \{messageSize} bytes into a ciphertext of \{ciphertextSize}",
+     checked("opened under the same key and nonce: \{text}", opened == Some(message)),
+     checked("a ciphertext changed in one bit does not open",
+             Libsodium.SecretBox.open(changed, nonce, key) == None)]
+}
+
+// The ciphertext with the lowest bit of its first byte flipped.
+fn flipFirstBit(ciphertext : Bytes) : Bytes =
+    match ciphertext {
+        <<first, rest:bytes>> -> <<Int.bitXor(first, 1)>> <> rest
+      | _ -> fault("a ciphertext is never empty: it holds a MAC of 16 bytes")
+    }
+
+// The line, where what it says holds, and a fault where it does not.
+fn checked(line : String, holds : Bool) : String =
+    if holds then line else fault("the library did not do what the line says: \{line}")
+
+// The path to write the lines to, where one is given. Other arguments end
+// the program with status 2.
+fn outputPath(arguments : List(String)) : Option(Path) =
+    match arguments {
+        [] ->
+            None
+      | [path] ->
+            Some(Path(path))
+      | _ -> {
+            Io.printlnError("usage: secret_box [path]");
+            Os.exit(2)
+        }
+    }
+
+// Writes the lines to the path, and ends with status 1 where it cannot.
+fn write(path : Path, lines : List(String)) : Unit =
+    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+        Right(Unit) ->
+            Unit
+      | Left(error) -> {
+            let errorText = Io.errorText(error);
+            Io.printlnError("secret_box: cannot write \{path}: \{errorText}");
+            Os.exit(1)
+        }
+    }
+```
+
+Beside it, `examples/box.ern` seals a message from one key pair to another, `examples/signature.ern` signs a message and verifies it, and `examples/password.ern` hashes a password for storage and checks a login against it. `make test` builds and runs each.
+
+The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from.
 
 `make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out.
 

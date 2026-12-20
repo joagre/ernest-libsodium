@@ -1,0 +1,73 @@
+//
+// Box: a message sealed from one key pair to another
+//
+// Alice and Bob each draw a key pair and give each other the public half.
+// Alice seals a message with her secret key to Bob's public key, under a
+// nonce that travels beside the ciphertext. Bob opens it with his secret key
+// and Alice's public key, which also shows that Alice sealed it. Eve, with a
+// key pair of her own, cannot open it. `Libsodium.Box`'s page says the rest.
+//
+// The program prints a line for each step. Where a step does not do what its
+// line says, the program faults instead, so a broken library fails
+// `make test`. Given a path, it also writes the lines there, as
+// `make examples` runs it.
+//
+// Run it by hand from the checkout, once `make` has built the library:
+//
+//     ern build --source-root examples --build-root examples/build --load-path build examples
+//     ern run --load-path build --libs-dir erl examples/build/box.erc
+//
+
+export fn main() : Unit = {
+    let output = outputPath(Os.arguments);
+    let lines = sealToBob();
+    List.forEach(lines, Io.println);
+    Option.forEach(output, fn(path) = write(path, lines))
+}
+
+fn sealToBob() : List(String) = {
+    let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
+    let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
+    let #(_, eveSecret) = Libsodium.Box.keyPair();
+    let nonce = Libsodium.Box.randomNonce();
+    let text = "meet me at noon";
+    let message = String.toUtf8(text);
+    let ciphertext = Libsodium.Box.seal(message, nonce, bobPublic, aliceSecret);
+    let opened = Libsodium.Box.open(ciphertext, nonce, alicePublic, bobSecret);
+    let messageSize = Bytes.size(message);
+    let ciphertextSize = Bytes.size(ciphertext);
+    ["Alice sealed a message of \{messageSize} bytes to Bob, a ciphertext of \{ciphertextSize}",
+     checked("Bob opened it with Alice's public key: \{text}", opened == Some(message)),
+     checked("Eve's secret key does not open it",
+             Libsodium.Box.open(ciphertext, nonce, alicePublic, eveSecret) == None)]
+}
+
+// The line, where what it says holds, and a fault where it does not.
+fn checked(line : String, holds : Bool) : String =
+    if holds then line else fault("the library did not do what the line says: \{line}")
+
+// The path to write the lines to, where one is given. Other arguments end
+// the program with status 2.
+fn outputPath(arguments : List(String)) : Option(Path) =
+    match arguments {
+        [] ->
+            None
+      | [path] ->
+            Some(Path(path))
+      | _ -> {
+            Io.printlnError("usage: box [path]");
+            Os.exit(2)
+        }
+    }
+
+// Writes the lines to the path, and ends with status 1 where it cannot.
+fn write(path : Path, lines : List(String)) : Unit =
+    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+        Right(Unit) ->
+            Unit
+      | Left(error) -> {
+            let errorText = Io.errorText(error);
+            Io.printlnError("box: cannot write \{path}: \{errorText}");
+            Os.exit(1)
+        }
+    }

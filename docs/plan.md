@@ -13,7 +13,8 @@ Milestone 2 is built: box, sealed box, secret box, password hashing and random d
 ## Milestone 8: the first release
 
 1. **Ernest 0.15.0**: once Ernest publishes 0.15.0, `package.conf` names it, the library rises to it, and `make test` passes on it. Each line of [`language_feedback.md`](language_feedback.md) whose issue the release answers goes, the log citing its number: joagre/ernest#96, whose answer lets a test hold that a secret key derives no equality, and joagre/ernest#97, whose answer settles the line on the archive's NIF in [`known_issues.md`](known_issues.md).
-2. **Release 0.1.0**, as [`release.md`](release.md) says, once ernest-template answers its #53, so that the archive's NIF carries neither the build's debug information nor its absolute paths. The README's *Using it* then shows the `package.conf` entry that names the archive.
+2. **Examples**: `examples/` holds `secret_box.ern`, `box.ern`, `signature.ern` and `password.ern`, each a whole program of one use that `make test` builds and runs, as design §1 says, and the README quotes `secret_box.ern`.
+3. **Release 0.1.0**, as [`release.md`](release.md) says, made in a fresh clone, since the checkout's libsodium was built before ernest-template v0.14.8 mapped its paths. The README's *Using it* then shows the `package.conf` entry that names the archive.
 
 ## Milestones
 
