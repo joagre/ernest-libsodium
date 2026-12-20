@@ -365,3 +365,7 @@ The GitHub description and three sentences of this log called the binding the He
 
 *2026-12-20.* ernest-template v0.14.9 answers its issue #54: where ernest-lang.org holds a program's module pages, the README says where they stand, in one sentence after its opening paragraph. `docs/release.md` is taken whole. The site's page for this library, ernest-lang.org/projects/ernest-libsodium/, answers 404 today, so the README gains the sentence at the release after it answers, as the release's second step says. The module pages are read there alone, beside `make doc` in a checkout and `man` once installed.
 
+## Ernest's verdicts on the review's issues
+
+*2026-12-20.* Ernest's session reported its verdicts. Ernest 0.15.0, not yet tagged, answers #96 and #97 and the review's #100, a page that says a process killed in native code ends when the code returns; #101, a build that refuses a dependency another `ern` wrote; #103, an install of a directory that keeps its license files; and #104, the help for a bitstring specifier and for `Int.parse`. It declines #98, a module written over its variants; #99, `Option.expect`, which Ernest's log declined before; #102, a declared cause for a foreign raise; and #105, a return's cause without the host's term. Each declined verdict holds a reason this library agrees with, since each leaves a way the library already has, so each line of the language feedback goes once its issue closes, with nothing left to answer there. The plan's first item of milestone 8 takes all eight.
+
