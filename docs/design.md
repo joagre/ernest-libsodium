@@ -50,7 +50,7 @@ A section's keys, nonces and salts are abstract types of the section's module, a
 
 `Libsodium.PasswordHash` binds libsodium's password hashing, `crypto_pwhash`, over Argon2id. Its types are `Salt` and `Limits`. Its size is `saltSize`, 16.
 
-`interactive`, `moderate` and `sensitive` are libsodium's three levels of limits: 2 passes over 64 MiB, 3 over 256 MiB and 4 over 1024 MiB. `limits(operations, memory)` answers the limits of that many passes over that many bytes, and `None` for a count outside libsodium's range. `operations` and `memory` answer the two counts back. libsodium counts memory in whole KiB, so the bytes past the last whole KiB change no hash and no key. A `Limits` has no equality, and `Io.show` writes it as `<abstract>`.
+`interactive`, `moderate` and `sensitive` are libsodium's three levels of limits: 2 passes over 64 MiB, 3 over 256 MiB and 4 over 1024 MiB. The module's page states the time libsodium's documentation gives the two larger, about 0.7 and 3.5 seconds. `limits(operations, memory)` answers the limits of that many passes over that many bytes, and `None` for a count outside libsodium's range. `operations` and `memory` answer the two counts back. libsodium counts memory in whole KiB, so the bytes past the last whole KiB change no hash and no key. A `Limits` has no equality, and `Io.show` writes it as `<abstract>`.
 
 `hash(password, limits)` answers the text that verifies the password, under libsodium's default algorithm and a salt it draws: ASCII, shorter than 128 bytes, and another text at each call. `matches(hash, password)` answers whether the text verifies the password, a text hashed under Argon2i among them, and `false` for a text that is no hash or whose memory the host refuses. The text chooses the passes and memory `matches` spends, so a program matches a text another party could write only after `needsRehash(hash, limits)` answers `false`, which the module's page states. `needsRehash(hash, limits)` answers whether the text was hashed under other limits or under an algorithm that is no longer the default, and `true` for a text that is no hash.
 
@@ -60,7 +60,7 @@ A section's keys, nonces and salts are abstract types of the section's module, a
 
 ## 9. Random data
 
-`Libsodium.RandomBytes` binds libsodium's random data, `randombytes`, from the operating system's generator. Its size is `seedSize`, 32.
+`Libsodium.RandomBytes` binds libsodium's random data, `randombytes`, from the operating system's generator. Its size is `seedSize`, 32. Its page names Ernest's `Crypto.randomBytes`, a second way to random bytes that needs no libsodium.
 
 `draw(count)` answers `count` bytes drawn at random, and a count below 0 is 0. `drawInt(bound)` answers a number drawn at random from 0 to below the bound, uniform for a bound from 1 to 2^32, and faults for any other bound. `bytesFromSeed(seed, count)` answers the first `count` bytes of the stream a seed of `seedSize` bytes gives, the same at every call, and `None` for a seed of another length or a count above 2^38. `draw` and `bytesFromSeed` fault where the host refuses the memory. A module of the library that draws random bytes itself, such as a nonce or a salt, draws them through `draw`, where libsodium does not draw them.
 
@@ -94,7 +94,7 @@ Random data binds neither `close`, `stir` nor the choice of the generator.
 
 `keyPair()` answers a key pair drawn at random. `keyPairFromSeed(seed)` answers the key pair of a seed of `seedSize` bytes, and `None` for any other seed. A secret key is its seed.
 
-`encapsulate(publicKey)` answers a ciphertext and the `SecretBox.Key` it encapsulates, another pair at each call. `decapsulate(ciphertext, secretKey)` answers the key, and `None` for a ciphertext that is not `ciphertextSize` bytes or whose X25519 part is of low order, which libsodium refuses. A ciphertext of the right size that is not the one `encapsulate` answered gives a key that opens nothing, so the module's page states that only an opened box proves the ciphertext.
+`encapsulate(publicKey)` answers a ciphertext and the `SecretBox.Key` it encapsulates, another pair at each call. `decapsulate(ciphertext, secretKey)` answers the key, and `None` for a ciphertext that is not `ciphertextSize` bytes or whose X25519 part is of low order, which libsodium refuses. A ciphertext of the right size that is not the one `encapsulate` answered gives a key that opens nothing, so the module's page states that only an opened box proves the ciphertext, and that anyone with the public key encapsulates, so key encapsulation authenticates no sender.
 
 `publicKeyFromBytes` answers `None` for a public key that libsodium refuses to encapsulate to, so `encapsulate` never fails. `secretKeyFromBytes` checks the length alone. Key encapsulation binds no deterministic encapsulation, and ML-KEM768 alone is §28's.
 

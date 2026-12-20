@@ -13,6 +13,11 @@
 /// `draw` or `bytesFromSeed` for more than 64 KiB runs on a dirty scheduler of
 /// the host, so the node's other processes keep running while it works.
 ///
+/// **Ernest's own.** Ernest's `Crypto.randomBytes` answers random bytes too,
+/// from the host's strong random source, and needs no libsodium. This module
+/// serves where a program wants libsodium's generator, a number below a
+/// bound, or the same bytes again from a seed.
+///
 /// **A restored virtual machine.** libsodium warns that the draws may repeat
 /// in a virtual machine that is restored from a snapshot.
 ///
