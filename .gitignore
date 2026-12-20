@@ -8,6 +8,11 @@ lib/
 # What make release stages its archive in
 stage/
 
+# What make lib writes at the top from erl/, where ERL_DEPS names an
+# application
+/ebin/
+/priv/
+
 # A node's private key, in its configuration directory
 private-key.pem
 

@@ -21,7 +21,8 @@
 #   make lib      fills lib/: each package package.conf names unpacked there
 #                 from its archive by ern unpack, and then, in a checkout and
 #                 wherever erl/ stands, each Erlang application under erl/
-#                 built by its own make
+#                 built by its own make; it then lays the program's Erlang
+#                 out at the top, ebin/ and priv/, as a package holds it
 #   make doc      the module pages, CommonMark under build/doc/, and the
 #                 manual pages, roff in one directory, build/man/man3/
 #   make format   lays every module out
@@ -45,10 +46,11 @@
 #                 empty
 #                 a library: takes the package and its pages out of the
 #                 installation of the ern that runs, by ern uninstall
-#   make clean    removes what the build wrote, stage/ among it, and each
-#                 package ern unpack wrote under lib/ beside its archive; it
-#                 leaves the archives, the links under lib/, and what each
-#                 Erlang application under erl/ built
+#   make clean    removes what the build wrote, stage/ among it, ebin/ and
+#                 priv/ at the top where erl/ stands, and each package ern
+#                 unpack wrote under lib/ beside its archive; it leaves the
+#                 archives, the links under lib/, and what each Erlang
+#                 application under erl/ built
 
 NAME        = libsodium
 # The Erlang applications under erl/, each of its own name, in build order:
@@ -81,14 +83,14 @@ PREFIX     ?= /usr/local
 
 # Ernest's own libraries stand on every job's load path, and so does each
 # package package.conf names, under lib/, for every job started here (report
-# §11.9). The program's Erlang applications stand under erl/, each with
-# its ebin and the priv the host finds beside it, which ern test and ern run
-# take through --libs-dir erl where erl/ stands. Where the program's
-# Erlang stands in ebin/ at the top instead, as an unpacked archive has it,
-# they take it through --load-path ebin, as the launcher does. ern build and
+# §11.9). Under ern test and ern run the root package's own ebin/ stands
+# there by itself too, the program's Erlang as make lib lays it out and an
+# unpacked archive holds it. The host finds the priv/ beside it by the root's
+# name up to its first -, which in a checkout such as ernest-NAME is not the
+# program's. So where erl/ stands, each application under it stands before
+# that ebin/, through --libs-dir erl, as the launcher has it. ern build and
 # ern doc read no application.
-RUN_LIBS      = $(strip $(if $(wildcard erl/.),--libs-dir erl) \
-                    $(if $(wildcard ebin/.),--load-path ebin))
+RUN_LIBS      = $(if $(wildcard erl/.),--libs-dir erl)
 # The programs of examples/; what else stands under it is data, not built.
 EXAMPLES      = $(wildcard examples/*.ern)
 VERSION       = $(shell cat VERSION)
@@ -135,7 +137,13 @@ all: lib build
 # download it from where package.conf gives one (report §11.9). The Erlang
 # applications are built in a checkout, where .git stands, and wherever erl/
 # stands; an unpacked archive has neither, and holds their modules in its
-# own ebin/.
+# own ebin/. Where ERL_DEPS names an application and erl/ stands, they are
+# then laid out at the top by erlang, as a package holds them, so that a
+# checkout linked under another program's lib/ loads them (report §11.9).
+# Before anything there is written, privs and carried refuse another
+# application's priv/ and ERL_PRIV as make release does, and ebin/ and priv/
+# are emptied, so that no module removed under erl/ stays. Elsewhere, as in
+# an unpacked archive, nothing at the top is removed or written.
 lib:
 	@mkdir -p lib
 	$(ERN) unpack
@@ -144,6 +152,11 @@ lib:
 	        { echo "erl/$$app is empty: git submodule update --init"; exit 1; }; \
 	    $(MAKE) -C erl/$$app || exit 1; \
 	done
+	@if test -n "$(ERL_DEPS)" && test -d erl; then \
+	    $(privs); \
+	    $(carried); \
+	    rm -rf ebin priv && $(call erlang,.); \
+	fi
 
 # ern build refuses an ern earlier than the release package.conf names, as
 # every job that reads it does, and builds each package it names, in their
@@ -571,12 +584,17 @@ endif
 # What the build, make doc, make examples and make release wrote goes, stage/
 # among it, and so does each package ern unpack wrote under lib/, a directory
 # beside its archive, as lib/leaf beside lib/leaf-1.2.0.tar.gz, and the lock
-# lib/.unpack. The archives stay, and so do a link under lib/ and a directory
-# there with no archive beside it, as an unpacked archive's packages are.
-# What each Erlang application under erl/ built stays too, for its own make
-# clean to remove.
+# lib/.unpack. Where ERL_DEPS names an application and erl/ stands, the ebin/
+# and priv/ that make lib laid out at the top go too; an unpacked archive's
+# are its own, and stay. The archives stay, and so do a link under lib/ and a
+# directory there with no archive beside it, as an unpacked archive's
+# packages are. What each Erlang application under erl/ built stays too, for
+# its own make clean to remove.
 clean:
 	rm -rf build stage tools/build test/build $(EXAMPLES_MADE)
+	@if test -n "$(ERL_DEPS)" && test -d erl; then \
+	    echo "rm -rf ebin priv"; rm -rf ebin priv; \
+	fi
 	@for dir in lib/*/; do \
 	    dir=$${dir%/}; \
 	    test -d "$$dir" && test ! -L "$$dir" || continue; \

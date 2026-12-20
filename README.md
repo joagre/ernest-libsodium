@@ -58,7 +58,7 @@ Clone with `--recursive`: the binding is a git submodule under `erl/`, which `ma
 
 The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names only a C compiler and make. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
 
-`make doc` writes the module pages, CommonMark, under `build/doc/`, and the manual pages, roff, under `build/man/man3/`. The library's archive carries the module pages under `docs/modules/` and the manual pages under `docs/man/man3/`, which `man -M` reads. `make format` lays the modules out. `make clean` removes what `ern` built, the archive `make release` wrote among it. It leaves what the binding's own `make` built under `erl/`.
+`make doc` writes the module pages, CommonMark, under `build/doc/`, and the manual pages, roff, under `build/man/man3/`. The library's archive carries the module pages under `docs/modules/` and the manual pages under `docs/man/man3/`, which `man -M` reads. `make format` lays the modules out. `make clean` removes what `ern` built, the archive `make release` wrote among it, and the `ebin/` and `priv/` that `make lib` lays out at the top from `erl/`. It leaves what the binding's own `make` built under `erl/`.
 
 ## Using it
 
@@ -71,7 +71,7 @@ ern run --load-path <repo>/build --libs-dir <repo>/erl main.erc
 
 `make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out.
 
-A program that names the library in its `package.conf` takes it from the release's archive, whose NIF is the one the release's machine built, for Linux on x86-64 with glibc 2.33 or later. On another system that NIF does not load, and the library's first call faults, so there the library is built from a checkout and used as above.
+A program that names the library in its `package.conf` takes it from the release's archive. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later, and Ernest does not check it. Elsewhere the archive unpacks and builds without a word, and the first call that reaches the NIF's module faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program names by its own digest.
 
 ## The documents
 
