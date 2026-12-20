@@ -2,7 +2,7 @@
 
 *The Importance of Being Ernest, a Trivial Comedy for Serious People*
 
-Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium into a NIF. It answers libsodium's version, `Libsodium.version()`, and binds these pages of libsodium's documentation, a module each:
+This library is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium 1.0.22 into a NIF. It answers libsodium's version, `Libsodium.version()`, and binds these pages of libsodium's documentation, a module each:
 
 - public-key authenticated encryption, `Libsodium.Box`;
 - sealed boxes, `Libsodium.SealedBox`;
@@ -32,10 +32,10 @@ Libsodium is [libsodium](https://libsodium.org), the cryptography library, for [
 - single-message authentication, `Libsodium.OneTimeAuthentication`;
 - key encapsulation by ML-KEM768 alone, `Libsodium.MlKem768`;
 - stream ciphers, a module for each cipher: `Libsodium.XSalsa20`, `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`, `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
-- the nonce extension of the page of key derivation, HChaCha20, `Libsodium.HChaCha20`;
+- HChaCha20, which the page of key derivation gives to extend a nonce, `Libsodium.HChaCha20`;
 - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
 
-[`docs/plan.md`](docs/plan.md) says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
+`docs/plan.md`, in the repository, says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
 
 ## Building
 
@@ -56,7 +56,7 @@ make uninstall  # takes the library and its pages out of that installation, by e
 
 Clone with `--recursive`: the binding is a git submodule under `erl/`, which `make lib` builds there by its own `make`, its NIF among it. The tests take its `ebin` and `priv` by `--libs-dir erl`. `lib/` holds the packages `package.conf` names, and it names none.
 
-The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names only a C compiler and make. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
+The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names a C compiler, make and Erlang/OTP 27, and not the autotools. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
 
 `make doc` writes the module pages, CommonMark, under `build/doc/`, and the manual pages, roff, under `build/man/man3/`. The library's archive carries the module pages under `docs/modules/` and the manual pages under `docs/man/man3/`, which `man -M` reads. `make format` lays the modules out. `make clean` removes what `ern` built, the archive `make release` wrote among it, and the `ebin/` and `priv/` that `make lib` lays out at the top from `erl/`. It leaves what the binding's own `make` built under `erl/`.
 
@@ -68,6 +68,8 @@ A program outside this repository puts the library's build on its load path when
 ern build --load-path <repo>/build main.ern
 ern run --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ```
+
+The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from. `Libsodium.SecretBox`'s page opens with a program that seals a message under a secret key and opens it.
 
 `make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out.
 
@@ -81,4 +83,4 @@ The tests live in the modules they test, which `make test` runs. `test/`, where 
 
 ## License
 
-Libsodium is released under the Zero-Clause BSD license, 0BSD, the terms in [`LICENSE`](LICENSE). libsodium is under the ISC license, some of its parts under the two-clause BSD license or dedicated to the public domain, and the binding under the MIT license, all carried with their notices in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). [`ACKNOWLEDGMENTS.md`](ACKNOWLEDGMENTS.md) names the people the library stands on.
+This library is released under the Zero-Clause BSD license, 0BSD, the terms in [`LICENSE`](LICENSE). The C library libsodium is under the ISC license, some of its parts under the two-clause BSD license or dedicated to the public domain. The binding is under the MIT license. All are carried with their notices in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). [`ACKNOWLEDGMENTS.md`](ACKNOWLEDGMENTS.md) names the people the library stands on.

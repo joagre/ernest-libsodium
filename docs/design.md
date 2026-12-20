@@ -1,14 +1,16 @@
 # Design
 
-How the program is arranged, stated as rules: its processes and what each owns, its types, what each module owns, and the glossary of its names. This is the program's normative document; where the code and this differ, this is corrected first, then the log, then the code (CLAUDE.md, *Who decides*). Each section has a test whose comment names it, `// design §n: ...`, and every `design §n` in a module's comment names a section; `make test` holds both.
+How the program is arranged, stated as rules: its types, what each module owns, and the glossary of its names. This is the program's normative document; where the code and this differ, this is corrected first, then the log, then the code (CLAUDE.md, *Who decides*). Each section has a test whose comment names it, `// design §n: ...`, and every `design §n` in a module's comment names a section; `make test` holds both.
 
 ## 1. What the library does
 
-Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. Each page of that documentation it binds is a module under `Libsodium`, named for the page, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. A page whose functions share one shape binds a module for each, named for its function, as HMAC-SHA-2's binds `HmacSha256`, `HmacSha512` and `HmacSha512256`. The page of IP address encryption binds a module for each of its variants, under `Libsodium.IpCrypt`. It holds no C of its own.
+Libsodium binds libsodium, the cryptography library, under the namespace `Libsodium`. It stands on the Erlang binding `libsodium`, a submodule at `erl/libsodium`, whose NIF compiles libsodium in. It binds each section of libsodium's documentation that the binding covers, and stops where the binding stops. A function the binding has and libsodium's documentation does not name is left. Each page of that documentation it binds is a module under `Libsodium`, named for the page or for libsodium's name of its functions, as `Box` is, but for the page that converts Ed25519 keys to X25519, which is bound in `Box`, the module of the keys it makes. A page whose functions share one shape binds a module for each, named for its function, as HMAC-SHA-2's binds `HmacSha256`, `HmacSha512` and `HmacSha512256`. The page of IP address encryption binds a module for each of its variants, under `Libsodium.IpCrypt`. It holds no C of its own.
 
 ## 2. The binding and its NIF
 
-A program that calls the library runs with the binding's `ebin` on its load path, and the binding loads its NIF from the `priv` beside that `ebin`. A program that names the package in its `package.conf`, and one run against the installation's package, have both from the package (report §11.9). A run in this repository takes them from `erl/`, by `--libs-dir erl`. A call run without the binding's `ebin` faults with the cause `foreign function m:f/n: no module m on the load path`, `m` the binding's module that the function calls. A call whose NIF did not load faults with the cause `foreign function m:f/n raised error:undef`, and the host reports on standard error why the NIF did not load. A defect in the C code of libsodium or of the binding ends the node that loaded the NIF.
+A program that calls the library runs with the binding's `ebin` on its load path, and the binding loads its NIF from the `priv` beside that `ebin`. A program that names the package in its `package.conf`, and one run against the installation's package, have both from the package (report §11.9). The archive's NIF loads on the machines the README names, and elsewhere a call faults as one whose NIF did not load. A run in this repository takes them from `erl/`, by `--libs-dir erl`.
+
+A call run without the binding's `ebin` faults with the cause `foreign function m:f/n: no module m on the load path`, `m` the binding's module that the function calls. A call whose NIF did not load faults with the cause `foreign function m:f/n raised error:undef`, and the host reports on standard error why the NIF did not load. A defect in the C code of libsodium or of the binding ends the node that loaded the NIF. A size or a cost another party chooses is the program's to bound: libsodium asks the host for the memory it names, and a host that grants memory it cannot back ends the node.
 
 ## 3. The version
 
@@ -16,7 +18,7 @@ A program that calls the library runs with the binding's `ebin` on its load path
 
 ## 4. Keys, nonces and salts
 
-A section's keys, nonces and salts are abstract types of the section's module, a type to a role. Only the module makes one: by its functions, and by a conversion from bytes, `publicKeyFromBytes` and its kin, that answers `None` for bytes of the wrong length or that the section's rule refuses. A conversion to bytes, `publicKeyToBytes` and its kin, answers the bytes libsodium writes. A public key's type derives equality, and no other key's type, no nonce's and no salt's does. `Io.show` writes each as `<abstract>`. No key is wiped: its bytes stay in the node until the host collects them. A section's constants are sizes in bytes, named for what they measure, `nonceSize`.
+A section's keys, nonces and salts are abstract types of the section's module, a type to a role. Only the module makes one: by its functions, and by a conversion from bytes, `publicKeyFromBytes` and its kin, that answers `None` for bytes of the wrong length or that the section's rule refuses. A conversion to bytes, `publicKeyToBytes` and its kin, answers the bytes libsodium writes. A public key's type derives equality, and no other key's type, no nonce's and no salt's does. `Io.show` writes each as `<abstract>`. No key is wiped: its bytes stay in the node until the host collects them. A section's constants are sizes in bytes, named for what they measure, `nonceSize`, but for the levels of §8 and §25.
 
 ## 5. Box
 
@@ -54,13 +56,13 @@ A section's keys, nonces and salts are abstract types of the section's module, a
 
 `randomSalt()` answers a salt drawn at random. `deriveKey(password, salt, limits, size)` answers the key of `size` bytes that the password and the salt give under the limits and Argon2id 1.3, the same at every call, and `None` for a size outside 16 to 2^32 − 1. `saltFromBytes` checks the length alone.
 
-`hash` and `deriveKey` fault where the host refuses the memory the limits ask, and for a password longer than 2^32 − 1 bytes. Password hashing binds neither Argon2i as a choice nor scrypt.
+`hash` and `deriveKey` fault where the host refuses the memory the limits ask, and for a password longer than 2^32 − 1 bytes. Password hashing binds no choice of Argon2i.
 
 ## 9. Random data
 
 `Libsodium.RandomBytes` binds libsodium's random data, `randombytes`, from the operating system's generator. Its size is `seedSize`, 32.
 
-`draw(count)` answers `count` bytes drawn at random, and a count below 0 is 0. `drawInt(bound)` answers a number drawn at random from 0 to below the bound, uniform for a bound from 1 to 2^32, and faults for any other bound. `bytesFromSeed(seed, count)` answers the first `count` bytes of the stream a seed of `seedSize` bytes gives, the same at every call, and `None` for a seed of another length or a count above 2^38. `draw` and `bytesFromSeed` fault where the host refuses the memory. A module of the library that draws random bytes itself, a nonce or a salt, draws them through `draw`, where libsodium does not draw them.
+`draw(count)` answers `count` bytes drawn at random, and a count below 0 is 0. `drawInt(bound)` answers a number drawn at random from 0 to below the bound, uniform for a bound from 1 to 2^32, and faults for any other bound. `bytesFromSeed(seed, count)` answers the first `count` bytes of the stream a seed of `seedSize` bytes gives, the same at every call, and `None` for a seed of another length or a count above 2^38. `draw` and `bytesFromSeed` fault where the host refuses the memory. A module of the library that draws random bytes itself, such as a nonce or a salt, draws them through `draw`, where libsodium does not draw them.
 
 Random data binds neither `close`, `stir` nor the choice of the generator.
 
@@ -94,7 +96,7 @@ Random data binds neither `close`, `stir` nor the choice of the generator.
 
 `encapsulate(publicKey)` answers a ciphertext and the `SecretBox.Key` it encapsulates, another pair at each call. `decapsulate(ciphertext, secretKey)` answers the key, and `None` for a ciphertext that is not `ciphertextSize` bytes or whose X25519 part is of low order, which libsodium refuses. A ciphertext of the right size that is not the one `encapsulate` answered gives a key that opens nothing, so the module's page states that only an opened box proves the ciphertext.
 
-`publicKeyFromBytes` answers `None` for a public key that libsodium refuses to encapsulate to, so `encapsulate` never fails. `secretKeyFromBytes` checks the length alone. Key encapsulation binds neither ML-KEM768 alone nor a deterministic encapsulation.
+`publicKeyFromBytes` answers `None` for a public key that libsodium refuses to encapsulate to, so `encapsulate` never fails. `secretKeyFromBytes` checks the length alone. Key encapsulation binds no deterministic encapsulation, and ML-KEM768 alone is §28's.
 
 ## 13. Encrypted streams
 
@@ -201,7 +203,7 @@ A point is one that libsodium's `is_valid_point` takes: on the curve, canonical,
 
 `Libsodium.Ristretto255` binds libsodium's ristretto255 group, `crypto_core_ristretto255` and `crypto_scalarmult_ristretto255`. Its types are `Point` and `Scalar`. Its sizes are `pointSize`, 32, `scalarSize`, 32, `hashSize`, 64, and `wideScalarSize`, 64.
 
-A point is the canonical encoding of an element of the group, the identity among them. A scalar is below L, the group's order. `pointFromBytes` and `scalarFromBytes` answer `None` for any other bytes, and a point and a scalar are as `Ed25519`'s are. `randomPoint()` answers a point drawn at random, and `pointFromHash(bytes)` the point that `hashSize` bytes map to, and `None` for another length. `add` and `subtract` answer the sum and the difference. `multiply(scalar, point)` and `multiplyBase(scalar)` answer as `Ed25519`'s do, and `None` where the product is the identity, for a scalar of zero or the identity multiplied. Its scalar functions are `Ed25519`'s, over the same L.
+A point is the canonical encoding of an element of the group, the identity among them. A scalar is below L, the group's order. `pointFromBytes` and `scalarFromBytes` answer `None` for any other bytes, and a point and a scalar are as `Ed25519`'s are. `randomPoint()` answers a point drawn at random, and `pointFromHash(bytes)` the point that `hashSize` bytes map to, and `None` for another length. `add` and `subtract` answer the sum and the difference. `multiply(scalar, point)` and `multiplyBase(scalar)` answer as `Ed25519`'s do, and `None` where the product is the identity, for a scalar of zero or the identity multiplied. Its scalar functions are named and answer as `Ed25519`'s, over the same L.
 
 ## 25. Scrypt
 
@@ -256,6 +258,8 @@ A key authenticates one message, since two MACs under one key give the key away,
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
 
 - **seal, open**: what a box's module does to a message and to a ciphertext, in every section that seals.
+- **MAC**: the bytes that authenticate a message under a key, `macSize` of them. Not `tag`, which is a secret stream's.
+- **fingerprint, digest**: what `ShortHash` answers, keyed and short, and what an unkeyed SHA-2 or SHA-3 module answers. `GenericHash` answers a hash.
 - **ciphertext**: what `seal` and `encapsulate` answer, and `open` and `decapsulate` take. Not `box`, which is a module.
 - **recipient, sender, peer**: the party whose key a parameter takes, by its role.
 - **size**: a constant's count of bytes, `nonceSize`. Not `bytes`, which is a conversion's result.
