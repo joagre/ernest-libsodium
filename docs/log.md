@@ -397,3 +397,7 @@ The GitHub description and three sentences of this log called the binding the He
 
 *2026-12-20.* The README names the module pages at ernest-lang.org/projects/ernest-libsodium/ after its opening paragraph, in `docs/release.md`'s sentence, before the page answers: the user decided it, as every other repository begun from the template names its pages there from its first release on. The page stands once Ernest's session adds release 0.1.0 to the site.
 
+## Ernest moves to ernest-language
+
+*2026-12-20.* Ernest and ernest-template moved to the GitHub organization ernest-language, their issues, releases and tags with them, and GitHub redirects every old address. The README's link to the template names its new home. The log's earlier entries keep the names they were written with, `joagre/ernest#96` and the rest, which the redirect still reaches; an issue filed from here on names `ernest-language/ernest` or `ernest-language/ernest-template`. This repository stays under joagre.
+

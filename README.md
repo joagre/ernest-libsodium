@@ -37,7 +37,7 @@ This library is [libsodium](https://libsodium.org), the cryptography library, fo
 
 The module pages stand at [ernest-lang.org/projects/ernest-libsodium/](https://ernest-lang.org/projects/ernest-libsodium/), for the release the page names.
 
-`docs/plan.md`, in the repository, says what comes next. This repository was begun from [`ernest-template`](https://github.com/joagre/ernest-template).
+`docs/plan.md`, in the repository, says what comes next. This repository was begun from [`ernest-template`](https://github.com/ernest-language/ernest-template).
 
 ## Building
 
