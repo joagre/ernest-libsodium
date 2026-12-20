@@ -26,7 +26,7 @@ Probed on 2026-12-20, binding 3.0.1, `libsodium_crypto_kem_mlkem768`:
 ```ernest
 // src/libsodium/ml_kem768.ern, the namespace Libsodium.MlKem768
 export abstract type PublicKey = PublicKey(Bytes) derives equality
-export abstract type SecretKey = SecretKey(Bytes, Bytes)
+export abstract type SecretKey = SecretKey(seed : Bytes, expandedKey : Bytes)  // named fields, corrected at the build
 export let publicKeySize : Int       // 1184
 export let secretKeySize : Int       // 64
 export let ciphertextSize : Int      // 1088

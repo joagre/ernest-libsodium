@@ -227,6 +227,16 @@ A point is the canonical encoding of an element of the group, the identity among
 
 A key authenticates one message, since two MACs under one key give the key away, which the module's page states and nothing checks. `randomKey()` answers a key drawn at random. `authenticate`, `verifies`, `startParts`, `addPart`, `authenticateParts` and `verifiesParts` are `HmacSha256`'s, and `verifies` and `verifiesParts` answer `false` for a MAC that is not `macSize` bytes. `keyFromBytes` checks the length alone.
 
+## 28. ML-KEM768
+
+`Libsodium.MlKem768` binds libsodium's ML-KEM768, `crypto_kem_mlkem768`, as `KeyEncapsulation` binds X-Wing. Its types are `PublicKey` and `SecretKey`. Its sizes are `publicKeySize`, 1184, `secretKeySize`, 64, `ciphertextSize`, 1088, and `seedSize`, 64.
+
+`keyPair()` answers a key pair drawn at random, and `keyPairFromSeed(seed)` the key pair of a seed of `seedSize` bytes, and `None` for any other seed. A secret key is its seed, FIPS 203's d followed by z, and the expanded key libsodium makes of it never leaves the module.
+
+`encapsulate(publicKey)` answers a ciphertext and the `SecretBox.Key` it encapsulates, another pair at each call. `decapsulate(ciphertext, secretKey)` answers the key, and `None` for a ciphertext that is not `ciphertextSize` bytes. A ciphertext of the right size that is not the one `encapsulate` answered gives a key that opens nothing, so the module's page states that only an opened box proves the ciphertext, and that ML-KEM768 authenticates no sender.
+
+`publicKeyFromBytes` answers `None` for a public key that libsodium refuses to encapsulate to, so `encapsulate` never fails. It takes any key whose numbers are below FIPS 203's modulus, 3329, the all-zero key among them, which the module's page states. `secretKeyFromBytes` takes any seed of `secretKeySize` bytes. ML-KEM768 binds no deterministic encapsulation.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
