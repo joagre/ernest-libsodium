@@ -39,14 +39,14 @@ This library is [libsodium](https://libsodium.org), the cryptography library, fo
 
 ## Building
 
-It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one. In a checkout, `make test`, `make install` and `make release` need git too, and `make release` needs `sha256sum`, and `strip` where `ERL_PRIV` names anything. Before Ernest's 1.0 a later release may refuse the library, and the library is then brought to that release. An older `ern` stops `make` with a line that names both releases: from 0.14.0 at its first step, and from 0.11.0 to 0.13.0 only once the Erlang applications under `erl/` are built. One before 0.11.0 stops it with `ern: no job unpack`. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts.
+It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one. In a checkout, `make test`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`. Before Ernest's 1.0 a later release may refuse the library, and the library is then brought to that release. An older `ern` stops every target that builds, all but `format`, `uninstall` and `clean`, with a line that names both releases. One from 0.14.0 on stops at `ern unpack`, make's first step, and one from 0.11.0 to 0.13.0 at `ern build`, once `erl/` is built. One before 0.11.0 stops it with `ern: no job unpack`. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts.
 
 Where only root may write, as under `/usr/local`, `make` runs first as yourself, and `sudo env PATH="$PATH" make install` after it, so that nothing in the checkout is compiled again and its files stay yours. `make uninstall` runs as `sudo env PATH="$PATH" make uninstall`. `env PATH="$PATH"` gives root your `ern` and `erl`, which its own `PATH` may lack. Where you built with `ERN=path/to/ern`, each `sudo` line ends with the same `ERN=path/to/ern`.
 
 ```
 make            # builds: the binding under erl/ by its own make, then the library compiled
-make test       # in a checkout: every module's tests, test/ and the examples where they exist,
-                # a dependent's build of the library, and the check of the documents
+make test       # in a checkout: the layout, every module's tests, test/ and the examples
+                # where they exist, a dependent's build of the library, and the check of the documents
 make doc        # the module pages under build/doc/, and the manual pages under build/man/man3/
 make release    # make test, then the archive, build/libsodium-<version>.tar.gz, and its checksum beside it;
                 # needs a released ern, and every file it carries committed
@@ -108,7 +108,7 @@ A program that names the library in its `package.conf` takes it from the release
 ]
 ```
 
-`ern unpack` then names the file under `lib/` to download the archive to, checks its digest and unpacks it. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later, and Ernest does not check it. Elsewhere the archive unpacks and builds without a word, and the first call that reaches the NIF's module faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program names by its own digest.
+`ern unpack` then names the file under `lib/` to download the archive to, checks its digest and unpacks it. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later. Neither `ern unpack` nor `ern install` checks the machine. On any other machine the archive unpacks and builds without a word. At the first call that reaches the C, the host warns that the NIF did not load, and the call faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a dependent's `package.conf` names by that archive's digest.
 
 ## The documents
 
