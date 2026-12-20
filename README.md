@@ -54,7 +54,7 @@ make install    # builds, then enters the library and its manual pages into the 
 make uninstall  # takes the library and its pages out of that installation, by ern uninstall
 ```
 
-Clone with `--recursive`: the binding is a git submodule under `erl/`, which `make lib` builds there by its own `make`, its NIF among it. The tests take its `ebin` and `priv` by `--libs-dir erl`. `lib/` holds the packages `package.conf` names, and it names none.
+Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too. The tests take its `ebin` and `priv` by `--libs-dir erl`. `lib/` holds the packages `package.conf` names, and it names none.
 
 The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names a C compiler, make and Erlang/OTP 27, and not the autotools. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
 
