@@ -71,6 +71,8 @@ ern run --load-path <repo>/build --libs-dir <repo>/erl main.erc
 
 `make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out.
 
+A program that names the library in its `package.conf` takes it from the release's archive, whose NIF is the one the release's machine built, for Linux on x86-64. On another system that NIF does not load, and the library's first call faults, so there the library is built from a checkout and used as above.
+
 ## The documents
 
 `src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design; in the repository, `docs/README.md` says what each other document is.

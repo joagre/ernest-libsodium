@@ -12,3 +12,7 @@ The lines stand under headings by what meets them, and a new line goes in its fa
 - **No test holds that `SecretStream.seal`, an AEAD module's `seal` and `sealDetached`, or `ChaCha20Ietf.xor` and `xorFromBlock`, checks a message's length before the binding.** Each check faults past its module's limit, where libsodium would abort the node or refuse, or the binding raise, and a test holds the check itself through a private function of a length; a test of the wiring would build a message of 64 GB or more.
 - **AES256-GCM with precomputation is not bound.** libsodium's `crypto_aead_aes256gcm_beforenm` expands a key once for many messages; `Aes256Gcm` expands it at each call, which changes the speed and nothing a program sees.
 - **An IPv6 address that `IpCrypt.PrefixPreserving` encrypts to an IPv4-mapped address decrypts to another address.** libsodium's prefix-preserving decryption reads an IPv4-mapped address as IPv4, and the chance that an IPv6 address encrypts to one is 2^-96.
+
+## A program that takes the release's archive
+
+- **The release's archive serves Linux on x86-64 alone.** `make release` carries the binding's NIF as the release's machine built it, and `ern unpack` builds no C, so on another system the NIF does not load, and the library's first call faults with `undef` after the host's report that it failed to load. The README says so, and a user there builds the library from a checkout. Ernest's package names no platform for its native code, joagre/ernest#97, and the line goes when Ernest answers it.
