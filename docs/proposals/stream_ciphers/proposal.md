@@ -19,7 +19,7 @@ Five pages under *Advanced*, read on 2026-12-20:
 Probed on 2026-12-20, binding 3.0.1:
 
 - A stream of 0 bytes is `<<>>`; of -1 raises `badarg`. `xor` of zeros is the stream; `xor_ic` from block 1 is the stream past its first 64 bytes; a counter of -1 raises `badarg`.
-- The longest message is 2^64 − 1 bytes but for IETF ChaCha20's, 274877906944, past which libsodium aborts the node. IETF ChaCha20's `xor_ic` aborts the node where the counter and the message's blocks pass 2^32. The binding checks neither.
+- The longest message is 2^64 − 1 bytes but for IETF ChaCha20's, 274877906944, past which libsodium aborts the node. IETF ChaCha20's `xor_ic` aborts the node where the counter and the message's blocks pass 2^32. The binding refuses both with `badarg` before libsodium, corrected at the build.
 - `libsodium_crypto_stream_salsa2012` has no `xor_ic`, and the binding has no Salsa20/8. `libsodium_crypto_stream` is XSalsa20, without `xor_ic`.
 
 ## The modules

@@ -1,0 +1,402 @@
+/// The ChaCha20 stream cipher, libsodium's `crypto_stream_chacha20`: the
+/// original construction, with a nonce of 8 bytes and a block counter of 64
+/// bits.
+///
+/// A key and a nonce give a keystream, as many bytes as a program asks, the
+/// same at every call. `xor` combines a message with the keystream, so one
+/// call encrypts a message and the same call decrypts it.
+///
+/// **No authentication.** The cipher authenticates nothing: whoever changes a
+/// bit of a ciphertext changes that bit of the message it decrypts to, and
+/// nothing tells. To encrypt a message, use `Libsodium.SecretBox` or an AEAD
+/// module, such as `Libsodium.ChaCha20Poly1305`, which refuse a changed
+/// ciphertext. This module serves a keystream that a construction of the
+/// program's own, or a protocol, asks for.
+///
+/// A program that calls the module runs with the binding's `ebin` on its load
+/// path, as the page of `Libsodium` says.
+///
+/// **Nonces.** Use a nonce for one message under a key, which nothing checks.
+/// Two messages under one key and nonce share a keystream, so the exclusive
+/// or of their ciphertexts is that of the messages. At 8 bytes, nonces drawn
+/// at random repeat too soon, so the module draws none. A program makes each
+/// nonce by `nonceFromBytes`, from a counter or from what its protocol gives.
+/// libsodium advises incrementing the previous nonce for each message under
+/// the key.
+///
+/// **Blocks.** The keystream comes in blocks of 64 bytes, counted from 0.
+/// `xorFromBlock` starts a message at a block, such as to decrypt the middle
+/// of a long message without its start. The counter has room for 2^64
+/// blocks, and `xorFromBlock` answers `None` for a message that would run
+/// past its last, where libsodium would wrap the counter and repeat the
+/// keystream.
+///
+/// **Keys and nonces.** Each is an abstract type, made only by this module's
+/// functions, and from outside bytes by `keyFromBytes` and `nonceFromBytes`,
+/// which check the length alone. A `Key` and a `Nonce` have no equality, and
+/// `Io.show` writes each as `<abstract>`.
+///
+/// **No key is wiped.** A key's bytes stay in the node's memory until the host
+/// collects them, and nothing in the library erases them sooner.
+///
+/// ## Examples
+///
+/// A message encrypted under a key and the first nonce of a counter, and
+/// decrypted with them:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ChaCha20.randomKey();
+///     let nonce <- Libsodium.ChaCha20.nonceFromBytes(<<1:size(64)>>);
+///     let ciphertext = Libsodium.ChaCha20.xor(String.toUtf8("hello"), nonce, key);
+///     String.fromUtf8(Libsodium.ChaCha20.xor(ciphertext, nonce, key))
+/// }
+/// // => Some("hello")
+/// ```
+///
+/// ## See also
+///
+/// `Libsodium.XChaCha20`, `Libsodium.ChaCha20Ietf`, `Libsodium.XSalsa20`,
+/// `Libsodium.Salsa20` and `Libsodium.Salsa2012`, the other stream ciphers,
+/// and `Libsodium.SecretBox` and `Libsodium.ChaCha20Poly1305` to encrypt a
+/// message with authentication.
+///
+/// since 0.1.0
+
+/// A secret key, which gives the keystream with a nonce. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Io.show(Libsodium.ChaCha20.randomKey())
+/// // => "<abstract>"
+/// ```
+export abstract type Key = Key(Bytes)
+
+/// A nonce, which serves one message under a key. It has no equality.
+///
+/// ### Examples
+///
+/// ```ernest
+/// Option.map(Libsodium.ChaCha20.nonceFromBytes(Bytes.repeat(<<0>>, 8)),
+///            fn(nonce) = Io.show(nonce))
+/// // => Some("<abstract>")
+/// ```
+export abstract type Nonce = Nonce(Bytes)
+
+/// The size of a key in bytes, 32.
+export let keySize : Int = 32
+
+/// The size of a nonce in bytes, 8.
+export let nonceSize : Int = 8
+
+/// A key drawn at random from libsodium's generator.
+export fn randomKey() : Key =
+    Key(rawKeygen())
+
+foreign fn rawKeygen() : Bytes =
+    "libsodium_crypto_stream_chacha20:keygen/0"
+
+/// The first `size` bytes of the keystream that the nonce and the key give,
+/// the same at every call. A shorter size answers the start of a longer one,
+/// and a size below 1 answers no bytes.
+///
+/// ### Errors
+///
+/// Faults where the host refuses the memory for `size` bytes, with the cause
+/// the binding raises. For a size below 18446744073709551616, 2^64, the cause
+/// begins `foreign function
+/// libsodium_crypto_stream_chacha20:crypto_stream_chacha20/3 raised error:`
+/// and holds `Can't allocate memory`. For a size of 2^64 or more, which no
+/// host holds, the cause is `foreign function
+/// libsodium_crypto_stream_chacha20:crypto_stream_chacha20/3 raised
+/// error:badarg`.
+///
+/// ### Examples
+///
+/// The keystream is what `xor` combines with a message of zeros:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ChaCha20.randomKey();
+///     let nonce <- Libsodium.ChaCha20.nonceFromBytes(<<1:size(64)>>);
+///     let bytes = Libsodium.ChaCha20.keystream(64, nonce, key);
+///     Some(#(Bytes.size(bytes),
+///            Libsodium.ChaCha20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
+///            Libsodium.ChaCha20.keystream(-1, nonce, key)))
+/// }
+/// // => Some(#(64, true, <<>>))
+/// ```
+export fn keystream(size : Int,
+                    Nonce(nonceBytes) as nonce : Nonce,
+                    Key(keyBytes) as key : Key) : Bytes =
+    if size < 1 then <<>> else rawStream(size, nonceBytes, keyBytes)
+
+// The binding answers the bytes without reading libsodium's answer, which is
+// 0 for every size.
+foreign fn rawStream(size : Int, nonceBytes : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_stream_chacha20:crypto_stream_chacha20/3"
+
+/// The message combined with the keystream that the nonce and the key give,
+/// by exclusive or, as long as the message. The same call encrypts a message
+/// and decrypts its ciphertext.
+export fn xor(message : Bytes,
+              Nonce(nonceBytes) as nonce : Nonce,
+              Key(keyBytes) as key : Key) : Bytes =
+    rawXor(message, nonceBytes, keyBytes)
+
+// The binding answers the bytes without reading libsodium's answer, which is
+// 0 for every message.
+foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_stream_chacha20:xor/3"
+
+/// What `xor` answers for a message that begins `block` blocks of 64 bytes
+/// into the keystream, so the message is combined with the keystream from
+/// that block on. A block below 0 answers `None`, and so does a block from
+/// which the message would run past the counter's last block, 2^64 − 1.
+///
+/// ### Examples
+///
+/// The last 72 bytes of a ciphertext of 200, decrypted from their block
+/// alone, and a block below 0:
+///
+/// ```ernest
+/// {
+///     let key = Libsodium.ChaCha20.randomKey();
+///     let nonce <- Libsodium.ChaCha20.nonceFromBytes(<<1:size(64)>>);
+///     let message = Bytes.repeat(<<7>>, 200);
+///     let tail = Bytes.drop(Libsodium.ChaCha20.xor(message, nonce, key), 128);
+///     Some(#(Libsodium.ChaCha20.xorFromBlock(tail, nonce, 2, key)
+///                == Some(Bytes.drop(message, 128)),
+///            Libsodium.ChaCha20.xorFromBlock(tail, nonce, -1, key)))
+/// }
+/// // => Some(#(true, None))
+/// ```
+export fn xorFromBlock(message : Bytes,
+                       Nonce(nonceBytes) as nonce : Nonce,
+                       block : Int,
+                       Key(keyBytes) as key : Key) : Option(Bytes) =
+    if !fitsCounter(block, Bytes.size(message)) then
+        None
+    else if Bytes.isEmpty(message) then
+        Some(<<>>)
+    else
+        Some(rawXorFromBlock(message, nonceBytes, block, keyBytes))
+
+// The binding answers the bytes without reading libsodium's answer, which is
+// 0 for every message and block.
+foreign fn rawXorFromBlock(message : Bytes,
+                           nonceBytes : Bytes,
+                           block : Int,
+                           keyBytes : Bytes) : Bytes =
+    "libsodium_crypto_stream_chacha20:xor_ic/4"
+
+// The size of a block of the keystream in bytes.
+let blockSize : Int = 64
+
+// The blocks the counter has room for, 2^64, so its last block is 2^64 − 1.
+// libsodium wraps the counter past it and repeats the keystream, and the
+// binding checks nothing of it. The binding refuses a block past the last,
+// which an empty message alone reaches within the room, so xorFromBlock
+// answers that message itself.
+let counterRoom : Int = 18_446_744_073_709_551_616
+
+// Whether a message of that many bytes, begun at the block, stays within the
+// counter's room, from block 0 on.
+fn fitsCounter(block : Int, size : Int) : Bool =
+    block >= 0 && block + (size + blockSize - 1) / blockSize <= counterRoom
+
+/// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
+/// and any others are a key.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = Bytes.repeat(<<9>>, 32);
+///     let key = Libsodium.ChaCha20.keyFromBytes(bytes);
+///     #(Option.map(key, Libsodium.ChaCha20.keyToBytes) == Some(bytes),
+///       Option.isSome(Libsodium.ChaCha20.keyFromBytes(<<9>>)))
+/// }
+/// // => #(true, false)
+/// ```
+export fn keyFromBytes(bytes : Bytes) : Option(Key) =
+    if Bytes.size(bytes) == keySize then Some(Key(bytes)) else None
+
+/// The bytes of a key, as libsodium writes them.
+export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
+    bytes
+
+/// The nonce that bytes hold. Bytes that are not `nonceSize` long answer
+/// `None`, and any others are a nonce.
+///
+/// ### Examples
+///
+/// ```ernest
+/// {
+///     let bytes = <<1:size(64)>>;
+///     let nonce = Libsodium.ChaCha20.nonceFromBytes(bytes);
+///     #(Option.map(nonce, Libsodium.ChaCha20.nonceToBytes) == Some(bytes),
+///       Option.isSome(Libsodium.ChaCha20.nonceFromBytes(<<1>>)))
+/// }
+/// // => #(true, false)
+/// ```
+export fn nonceFromBytes(bytes : Bytes) : Option(Nonce) =
+    if Bytes.size(bytes) == nonceSize then Some(Nonce(bytes)) else None
+
+/// The bytes of a nonce.
+export fn nonceToBytes(Nonce(bytes) as nonce : Nonce) : Bytes =
+    bytes
+
+//
+// Tests, run by `ern test`
+//
+
+// The bytes that hexadecimal text spells, for the published vectors.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
+// A nonce drawn at random, which the tests take where they need one they did
+// not write, as the module draws none.
+fn drawnNonce() : Nonce =
+    Nonce(RandomBytes.draw(nonceSize))
+
+// design §29: libsodium's own vectors: 160 bytes of the keystream under the
+// key and the nonce of zeros, and 160 bytes of 0x42 combined from block 1
+// under the key 0 to 31 and the nonce 0 to 7.
+let publishedVectors = Test.Case(name = "ChaCha20's published vectors", run = fn() = {
+    let zeroKey = Key(Bytes.repeat(<<0>>, keySize));
+    let zeroNonce = Nonce(Bytes.repeat(<<0>>, nonceSize));
+    let key = Key(bytesOf("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"));
+    let nonce = Nonce(bytesOf("0001020304050607"));
+    Test.equal(#(Bytes.toHex(keystream(160, zeroNonce, zeroKey)),
+                 Option.map(xorFromBlock(Bytes.repeat(<<66>>, 160), nonce, 1, key), Bytes.toHex)),
+               #("76b8e0ada0f13d90405d6ae55386bd28bdd219b8a08ded1aa836efcc8b770dc7"
+                     <> "da41597c5157488d7724e03fb8d84a376a43b8f41518a11cc387b669b2ee6586"
+                     <> "9f07e7be5551387a98ba977c732d080dcb0f29a048e3656912c6533e32ee7aed"
+                     <> "29b721769ce64e43d57133b074d839d531ed1f28510afb45ace10a1f4b794d6f"
+                     <> "2d09a0e663266ce1ae7ed1081968a0758e718e997bd362c6b0c34634a9a0b35d",
+                 Some("7a42c9d864fe77d65c6606553ec89c24cb9cd7640bc49b1acbb922aa046b8bff"
+                          <> "d818895e835afc147cfbf1e6e630ba6c4be5a53a0b69146cb5514cca9da27385"
+                          <> "dffb96b585eadb5759d8051270f47d81c7661da216a19f18d5e7b734bc440267"
+                          <> "918c466e1428f08745f37a99c77c7f2b1b244bd4162e8b86e4a8bf8535820295"
+                          <> "4ced04b52fef7b3ba787744e715554285ecb0ed6e133c528d69d346abc0ce8b0")))
+})
+
+// design §29: xor twice answers the message, the empty message too, and the
+// ciphertext is as long as the message and not the message.
+let xorRoundTrips = Test.Case(name = "xor twice answers the message", run = fn() = {
+    let key = randomKey();
+    let nonce = drawnNonce();
+    let message = String.toUtf8("a message under a key and a nonce");
+    let ciphertext = xor(message, nonce, key);
+    Test.equal(#(xor(ciphertext, nonce, key),
+                 Bytes.size(ciphertext),
+                 ciphertext == message,
+                 xor(<<>>, nonce, key)),
+               #(message, Bytes.size(message), false, <<>>))
+})
+
+// design §29: the keystream is the same at every call, a shorter one begins a
+// longer one, xor of zeros is the keystream, past the binding's threshold for
+// a dirty scheduler too, and xor of a message is its exclusive or with the
+// keystream.
+let xorIsTheKeystream =
+    Test.Case(name = "xor of zeros is the keystream, the same at every call", run = fn() = {
+        let key = randomKey();
+        let nonce = drawnNonce();
+        let message = <<1, 2, 3, 250, 251>>;
+        let long = keystream(65_537, nonce, key);
+        Test.equal(#(keystream(65_537, nonce, key) == long,
+                     Bytes.slice(long, 0, 100) == keystream(100, nonce, key),
+                     xor(Bytes.repeat(<<0>>, 65_537), nonce, key) == long,
+                     xor(message, nonce, key) == Crypto.bitXor(message, keystream(5, nonce, key)),
+                     Bytes.size(long)),
+                   #(true, true, true, true, 65_537))
+    })
+
+// design §29: xorFromBlock from block 1 is the keystream past its first 64
+// bytes, and from block 0 what xor answers.
+let fromBlockIsTheKeystream =
+    Test.Case(name = "xorFromBlock from block 1 is the keystream past 64 bytes", run = fn() = {
+        let key = randomKey();
+        let nonce = drawnNonce();
+        let message = <<4, 5, 6>>;
+        Test.equal(#(xorFromBlock(Bytes.repeat(<<0>>, 136), nonce, 1, key),
+                     xorFromBlock(message, nonce, 0, key)),
+                   #(Some(Bytes.slice(keystream(200, nonce, key), 64, 200)),
+                     Some(xor(message, nonce, key))))
+    })
+
+// design §29: a size of 0 and a size of -1 answer no bytes.
+let sizesBelowOne = Test.Case(name = "keystream answers no bytes for a size below 1", run = fn() = {
+    let key = randomKey();
+    let nonce = drawnNonce();
+    Test.equal([keystream(0, nonce, key), keystream(-1, nonce, key)], [<<>>, <<>>])
+})
+
+// design §29: xorFromBlock answers None for a block below 0, answers from
+// block 2^64 − 1 for 64 bytes and None for 65, which would pass the counter's
+// room, and answers an empty message from block 2^64 and None from 2^64 + 1.
+let counterRoomChecked =
+    Test.Case(name = "xorFromBlock refuses a block below 0 and a counter that would wrap",
+              run = fn() = {
+                  let key = randomKey();
+                  let nonce = drawnNonce();
+                  let last = counterRoom - 1;
+                  Test.equal(#(xorFromBlock(<<1>>, nonce, -1, key),
+                               Option.map(xorFromBlock(Bytes.repeat(<<0>>, 64), nonce, last, key),
+                                          Bytes.size),
+                               xorFromBlock(Bytes.repeat(<<0>>, 65), nonce, last, key),
+                               xorFromBlock(<<>>, nonce, counterRoom, key),
+                               xorFromBlock(<<>>, nonce, counterRoom + 1, key)),
+                             #(None, Some(64), None, Some(<<>>), None))
+              })
+
+// design §29: two keys drawn at random differ, each keySize bytes.
+let keysDiffer = Test.Case(name = "two random keys differ", run = fn() = {
+    let first = keyToBytes(randomKey());
+    let second = keyToBytes(randomKey());
+    Test.equal(#(first == second, Bytes.size(first)), #(false, keySize))
+})
+
+// design §4, §29: keyFromBytes and nonceFromBytes check the length alone, and
+// their conversions back answer the bytes they took.
+let keyAndNonceConvert =
+    Test.Case(name = "keyFromBytes and nonceFromBytes refuse a wrong length, and round-trip",
+              run = fn() = {
+                  let keyBytes = keyToBytes(randomKey());
+                  let nonceBytes = nonceToBytes(drawnNonce());
+                  let zeros = Bytes.repeat(<<0>>, keySize);
+                  Test.equal(#(Option.map(keyFromBytes(keyBytes), keyToBytes),
+                               Option.map(keyFromBytes(zeros), keyToBytes),
+                               Option.map(keyFromBytes(Bytes.slice(keyBytes, 0, keySize - 1)),
+                                          keyToBytes),
+                               Option.map(keyFromBytes(<<keyBytes:bytes, 0>>), keyToBytes),
+                               Option.map(nonceFromBytes(nonceBytes), nonceToBytes),
+                               Option.map(nonceFromBytes(Bytes.slice(nonceBytes, 0, nonceSize - 1)),
+                                          nonceToBytes),
+                               Option.map(nonceFromBytes(<<nonceBytes:bytes, 0>>), nonceToBytes)),
+                             #(Some(keyBytes),
+                               Some(zeros),
+                               None,
+                               None,
+                               Some(nonceBytes),
+                               None,
+                               None))
+              })
+
+// design §29: each size is the binding's own, so a binding that moves one
+// fails here.
+let sizesAreTheBinding = Test.Case(name = "the sizes equal the binding's", run = fn() = {
+    Test.equal([keySize, nonceSize], [bindingKeySize(), bindingNonceSize()])
+})
+
+foreign fn bindingKeySize() : Int =
+    "libsodium_crypto_stream_chacha20:keybytes/0"
+
+foreign fn bindingNonceSize() : Int =
+    "libsodium_crypto_stream_chacha20:noncebytes/0"

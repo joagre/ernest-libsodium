@@ -237,6 +237,14 @@ A key authenticates one message, since two MACs under one key give the key away,
 
 `publicKeyFromBytes` answers `None` for a public key that libsodium refuses to encapsulate to, so `encapsulate` never fails. It takes any key whose numbers are below FIPS 203's modulus, 3329, the all-zero key among them, which the module's page states. `secretKeyFromBytes` takes any seed of `secretKeySize` bytes. ML-KEM768 binds no deterministic encapsulation.
 
+## 29. Stream ciphers
+
+`Libsodium.XSalsa20`, `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`, `Libsodium.Salsa20` and `Libsodium.Salsa2012` bind libsodium's stream ciphers, a module for each: `crypto_stream`, which is XSalsa20, then the others by their names. Each has the types `Key` and `Nonce` and the sizes `keySize`, 32, and `nonceSize`, 24, 24, 8, 12, 8 and 8. A stream cipher authenticates nothing, which each module's page states.
+
+`keystream(size, nonce, key)` answers the first `size` bytes of the cipher's output under the nonce and the key, the same at every call, and no bytes for a size below 1. It faults where the host refuses the memory the size asks. `xor(message, nonce, key)` answers the message combined with that output, so the same call encrypts and decrypts. `xorFromBlock(message, nonce, block, key)`, in each module but `XSalsa20` and `Salsa2012`, answers what `xor` answers for a message that begins `block` blocks of 64 bytes into the output. It answers `None` for a block below 0, and where the block and the message's blocks pass the counter's room, 2^32 blocks for `ChaCha20Ietf` and 2^64 for the others. `ChaCha20Ietf`'s functions fault for a message or a size past 274877906944 bytes.
+
+`randomKey()` answers a key drawn at random. `XSalsa20` and `XChaCha20` have `randomNonce()`, a nonce drawn at random, and the others take a nonce through `nonceFromBytes`, a counter or what a protocol gives. A nonce serves one message under a key, which each page states and nothing checks. `keyFromBytes` and `nonceFromBytes` check the length alone.
+
 ## Glossary
 
 The names that recur across modules, one for each concept, in every module. A name the report states takes the report's; the names of the glossary of Ernest's `guide/style.md` hold here too.
