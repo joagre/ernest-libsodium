@@ -13,10 +13,10 @@
 /// - key exchange, `Libsodium.KeyExchange`;
 /// - key encapsulation, `Libsodium.KeyEncapsulation`;
 /// - encrypted streams, `Libsodium.SecretStream`;
-/// - authenticated encryption with additional data, a module for each construction:
-///   `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
-///   `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf` and
-///   `Libsodium.ChaCha20Poly1305`;
+/// - authenticated encryption with additional data, a module for each
+///   construction: `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`,
+///   `Libsodium.Aegis128L`, `Libsodium.Aes256Gcm`,
+///   `Libsodium.ChaCha20Poly1305Ietf` and `Libsodium.ChaCha20Poly1305`;
 /// - secret-key authentication, `Libsodium.Authentication`;
 /// - HMAC-SHA-2, a module for each function: `Libsodium.HmacSha256`,
 ///   `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`;
@@ -46,12 +46,12 @@
 /// - stream ciphers, a module for each cipher: `Libsodium.XSalsa20`,
 ///   `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`,
 ///   `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
-/// - the nonce extension of the page of key derivation, HChaCha20,
+/// - HChaCha20, which the page of key derivation gives to extend a nonce,
 ///   `Libsodium.HChaCha20`;
 /// - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
 ///
-/// The page that converts Ed25519 keys to X25519 keys is bound in
-/// `Libsodium.Box`, the module of the keys it makes.
+/// libsodium's page on converting Ed25519 keys to X25519 keys is bound in
+/// `Libsodium.Box`, whose keys the conversion answers.
 ///
 /// A program that calls the library runs with the binding's `ebin` directory
 /// on its load path. The binding loads its NIF from the `priv` directory
@@ -79,33 +79,6 @@
 /// Libsodium.version()
 /// // => "1.0.22"
 /// ```
-///
-/// ## See also
-///
-/// `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`,
-/// `Libsodium.PasswordHash`, `Libsodium.RandomBytes`, `Libsodium.Signature`,
-/// `Libsodium.KeyExchange`, `Libsodium.KeyEncapsulation`, `Libsodium.SecretStream`,
-/// `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
-/// `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf`,
-/// `Libsodium.ChaCha20Poly1305`, `Libsodium.Authentication`,
-/// `Libsodium.HmacSha256`, `Libsodium.HmacSha512`, `Libsodium.HmacSha512256`,
-/// `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
-/// `Libsodium.IpCrypt.ExtendedNonDeterministic`,
-/// `Libsodium.IpCrypt.PrefixPreserving`, `Libsodium.GenericHash`,
-/// `Libsodium.KeyDerivation`, `Libsodium.HkdfSha256`,
-/// `Libsodium.HkdfSha512`, `Libsodium.ShortHash`, `Libsodium.TurboShake128`,
-/// `Libsodium.TurboShake256`, `Libsodium.Shake128`, `Libsodium.Shake256`,
-/// `Libsodium.Helpers` and `Libsodium.Padding`. To build a protocol over
-/// Curve25519, `Libsodium.X25519`, `Libsodium.Ed25519` and
-/// `Libsodium.Ristretto255`. To match scrypt, `Libsodium.Scrypt`, and to
-/// match the SHA-2 and SHA-3 hashes, `Libsodium.Sha256`, `Libsodium.Sha512`,
-/// `Libsodium.Sha3256` and `Libsodium.Sha3512`. To build over Poly1305,
-/// `Libsodium.OneTimeAuthentication`. Where a protocol names ML-KEM768,
-/// `Libsodium.MlKem768`. For a keystream, which authenticates nothing,
-/// `Libsodium.XSalsa20`, `Libsodium.XChaCha20`, `Libsodium.ChaCha20`,
-/// `Libsodium.ChaCha20Ietf`, `Libsodium.Salsa20` and `Libsodium.Salsa2012`.
-/// To extend a nonce, `Libsodium.HChaCha20`, and to build a sponge over
-/// Keccak, `Libsodium.Keccak1600`.
 ///
 /// since 0.1.0
 

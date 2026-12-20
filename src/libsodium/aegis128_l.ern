@@ -33,9 +33,9 @@
 ///
 /// **The largest message.** `seal` and `sealDetached` fault for a message
 /// longer than 2305843009213693951 bytes, past which libsodium ends the node.
-/// libsodium asks an application to bound the size of a ciphertext it opens.
-/// A program refuses a larger one before it reads it whole, and seals a large
-/// message in chunks, as `Libsodium.SecretStream` does.
+/// libsodium asks an application to bound the size of a ciphertext it opens. A
+/// program refuses a ciphertext larger than its bound before it reads it whole,
+/// and seals a large message in chunks, as `Libsodium.SecretStream` does.
 ///
 /// **What does not open.** `open` and `openDetached` answer `None` for a
 /// ciphertext that was forged, cut short, or sealed under another key, another
@@ -47,11 +47,11 @@
 /// additional data freely, and libsodium then advises a hash of the additional
 /// data in its place.
 ///
-/// **Keys and nonces.** A key is 16 bytes, unlike every other construction's in
-/// libsodium. Each is an abstract type, made only by this module's functions,
-/// and from outside bytes by `keyFromBytes` and `nonceFromBytes`, which check
-/// the length alone. A `Key` and a `Nonce` have no equality, and
-/// `Io.show` writes each as `<abstract>`.
+/// **Keys and nonces.** A key is 16 bytes, unlike the keys of the other AEAD
+/// constructions. Each is an abstract type that only this module's functions
+/// make, `keyFromBytes` and `nonceFromBytes` from outside bytes, which check
+/// the length alone. A `Key` and a `Nonce` have no equality, and `Io.show`
+/// writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes stay in the node's memory until the host
 /// collects them, and nothing in the library erases them sooner.
@@ -135,16 +135,14 @@ export fn seal(message : Bytes,
                Nonce(nonceBytes) as nonce : Nonce,
                Key(keyBytes) as key : Key) : Bytes = {
     checkMessageSize(Bytes.size(message));
-    match Foreign.toBytes(rawEncrypt(message, additionalData, nonceBytes, keyBytes)) {
-        Some(ciphertext) -> ciphertext
-      | None -> fault("libsodium refused to seal, which it does for no message up to the largest")
-    }
+    rawEncrypt(message, additionalData, nonceBytes, keyBytes)
 }
 
+// libsodium answers 0 for every message up to the largest.
 foreign fn rawEncrypt(message : Bytes,
                       additionalData : Bytes,
                       nonceBytes : Bytes,
-                      keyBytes : Bytes) : Foreign.Term =
+                      keyBytes : Bytes) : Bytes =
     "libsodium_crypto_aead_aegis128l:encrypt/4"
 
 // The largest message seal takes, in bytes, libsodium's limit. The binding
@@ -420,15 +418,12 @@ let sealIsTheBinding =
                   let additionalData = String.toUtf8("known additional data");
                   let key = Key(keyBytes);
                   let nonce = Nonce(nonceBytes);
-                  let bindingCiphertext =
-                      Foreign.toBytes(rawEncrypt(message, additionalData, nonceBytes, keyBytes));
+                  let bindingCiphertext = rawEncrypt(message, additionalData, nonceBytes, keyBytes);
                   let #(bindingDetached, bindingMac) =
                       rawEncryptDetached(message, additionalData, nonceBytes, keyBytes);
-                  Test.equal(#(Some(seal(message, additionalData, nonce, key)),
+                  Test.equal(#(seal(message, additionalData, nonce, key),
                                sealDetached(message, additionalData, nonce, key),
-                               Option.andThen(bindingCiphertext,
-                                              fn(ciphertext) =
-                                                  open(ciphertext, additionalData, nonce, key)),
+                               open(bindingCiphertext, additionalData, nonce, key),
                                openDetached(bindingDetached,
                                             bindingMac,
                                             additionalData,

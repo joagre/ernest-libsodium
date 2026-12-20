@@ -183,9 +183,9 @@ foreign fn rawFromUniform(bytes : Bytes) : Bytes =
 ///     let point = Libsodium.Ed25519.multiplyBase(scalar);
 ///     let negation = Libsodium.Ed25519.multiplyBase(Libsodium.Ed25519.negate(scalar));
 ///     match #(point, negation) {
-///         #(Some(one), Some(other)) ->
-///             #(Libsodium.Ed25519.add(one, one) |> Option.isSome,
-///               Libsodium.Ed25519.add(one, other))
+///         #(Some(first), Some(second)) ->
+///             #(Libsodium.Ed25519.add(first, first) |> Option.isSome,
+///               Libsodium.Ed25519.add(first, second))
 ///       | _ ->
 ///             #(false, None)
 ///     }
@@ -194,7 +194,7 @@ foreign fn rawFromUniform(bytes : Bytes) : Bytes =
 /// ```
 export fn add(Point(firstBytes) as first : Point,
               Point(secondBytes) as second : Point) : Option(Point) =
-    pointOf(rawAdd(firstBytes, secondBytes))
+    pointUnlessIdentity(rawAdd(firstBytes, secondBytes))
 
 // libsodium answers -1 only for a point off the curve, which no Point is.
 foreign fn rawAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
@@ -217,11 +217,20 @@ foreign fn rawAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// ```
 export fn subtract(Point(firstBytes) as first : Point,
                    Point(secondBytes) as second : Point) : Option(Point) =
-    pointOf(rawSub(firstBytes, secondBytes))
+    pointUnlessIdentity(rawSub(firstBytes, secondBytes))
 
 // libsodium answers -1 only for a point off the curve, which no Point is.
 foreign fn rawSub(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
     "libsodium_crypto_core_ed25519:sub/2"
+
+// The point that the bytes of a sum or a difference of two Points are, but
+// for the identity. The main subgroup holds each such sum, in libsodium's
+// canonical encoding, so the identity alone is no Point.
+fn pointUnlessIdentity(bytes : Bytes) : Option(Point) =
+    if bytes == identityBytes then None else Some(Point(bytes))
+
+// The identity's canonical encoding: y is 1 and x is 0.
+let identityBytes : Bytes = <<1, 0:size(248)>>
 
 /// The point multiplied by the scalar, and `None` for a scalar of zero, whose
 /// product is the identity.
@@ -562,13 +571,13 @@ let multiplicationsCompose =
                   let secondPoint = multiplyBase(second);
                   let addBoth =
                       Option.andThen(firstPoint,
-                                     fn(one) =
-                                         Option.andThen(secondPoint, fn(other) = add(one, other)));
+                                     fn(left) =
+                                         Option.andThen(secondPoint, fn(right) = add(left, right)));
                   let subtractBoth =
                       Option.andThen(firstPoint,
-                                     fn(one) =
+                                     fn(left) =
                                          Option.andThen(secondPoint,
-                                                        fn(other) = subtract(one, other)));
+                                                        fn(right) = subtract(left, right)));
                   Test.equal(#(bytesOfPoint(Option.andThen(firstPoint,
                                                            fn(product) = multiply(second, product)))
                                    == bytesOfPoint(multiplyBase(multiplyScalars(first, second))),
@@ -692,14 +701,14 @@ let identityRefused = Test.Case(name = "what would answer the identity answers N
     let scalar = randomScalar();
     let zero = scalarOf(Bytes.repeat(<<0>>, scalarSize));
     let point = randomPoint();
-    let negation =
+    let sum =
         Option.andThen(multiplyBase(scalar),
-                       fn(one) =
+                       fn(left) =
                            Option.andThen(multiplyBase(negate(scalar)),
-                                          fn(other) = add(one, other)));
+                                          fn(right) = add(left, right)));
     Test.equal([bytesOfPoint(multiply(zero, point)),
                 bytesOfPoint(multiplyBase(zero)),
-                bytesOfPoint(negation),
+                bytesOfPoint(sum),
                 bytesOfPoint(subtract(point, point)),
                 bytesOfPoint(multiplyClamped(Bytes.repeat(<<1>>, scalarSize - 1), point)),
                 bytesOfPoint(multiplyClamped(Bytes.repeat(<<1>>, scalarSize + 1), point)),

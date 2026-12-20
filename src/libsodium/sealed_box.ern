@@ -47,12 +47,11 @@ export let overheadSize : Int = 48
 /// longer than the message. Each call seals under a key pair drawn for it, so
 /// two seals of one message differ.
 export fn seal(message : Bytes, recipient : Box.PublicKey) : Bytes =
-    match Foreign.toBytes(rawSeal(message, Box.publicKeyToBytes(recipient))) {
-        Some(ciphertext) -> ciphertext
-      | None -> fault("libsodium refused a public key of low order, and no Box.PublicKey is one")
-    }
+    rawSeal(message, Box.publicKeyToBytes(recipient))
 
-foreign fn rawSeal(message : Bytes, recipientBytes : Bytes) : Foreign.Term =
+// libsodium answers -1 only for a public key of low order, which no
+// Box.PublicKey is.
+foreign fn rawSeal(message : Bytes, recipientBytes : Bytes) : Bytes =
     "libsodium_crypto_box:seal/2"
 
 /// The message a sealed ciphertext holds, opened with the recipient's key

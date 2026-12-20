@@ -21,9 +21,10 @@
 ///
 /// **Skipped characters.** `fromHex` and `fromBase64` skip each character of
 /// `ignore`, such as the colons of `69:fc` or the line ends of Base64 broken
-/// over lines. `fromHex` skips one only between two pairs of digits. `ignore`
-/// holds ASCII characters other than NUL, and any other `ignore` answers
-/// `None`. So does a text that holds a NUL.
+/// over lines. `fromHex` skips one anywhere but between the two digits of a
+/// pair, and reads a hexadecimal digit of `ignore` as a digit. `ignore` holds
+/// ASCII characters other than NUL, and any other `ignore` answers `None`. So
+/// does a text that holds a NUL.
 ///
 /// **Numbers.** `increment`, `add`, `subtract`, `compareNumbers` and `isZero`
 /// read bytes as an unsigned number of their length, little-endian, the first
@@ -125,20 +126,23 @@ foreign fn rawBin2hex(bytes : Bytes) : String =
 
 /// The bytes a text writes in hexadecimal, two digits a byte in either case,
 /// in a time that depends on the size alone. It skips each character of
-/// `ignore` between two pairs of digits, and `""` skips none.
+/// `ignore` that does not split a pair of digits, before the first pair and
+/// after the last too, and `""` skips none. It reads a hexadecimal digit of
+/// `ignore` as a digit.
 ///
-/// A text answers `None` for an odd count of digits, or for any other
-/// character, one of `ignore` within a pair among them. An `ignore` that holds
-/// a character outside ASCII or a NUL answers `None`.
+/// A text answers `None` for an odd count of digits, for a character of
+/// `ignore` between the two digits of a pair, and for any other character. An
+/// `ignore` that holds a character outside ASCII or a NUL answers `None`.
 ///
 /// ### Examples
 ///
 /// ```ernest
 /// #(Libsodium.Helpers.fromHex("69FC", ""),
-///   Libsodium.Helpers.fromHex("69:fc", ":"),
+///   Libsodium.Helpers.fromHex(":69:fc:", ":"),
+///   Libsodium.Helpers.fromHex("6:9fc", ":"),
 ///   Libsodium.Helpers.fromHex("69:fc", ""),
 ///   Libsodium.Helpers.fromHex("69f", ""))
-/// // => #(Some(<<105, 252>>), Some(<<105, 252>>), None, None)
+/// // => #(Some(<<105, 252>>), Some(<<105, 252>>), None, None, None)
 /// ```
 export fn fromHex(text : String, ignore : String) : Option(Bytes) = {
     let utf8 = String.toUtf8(text);
@@ -349,14 +353,18 @@ fn everyOctet() : Bytes =
       | None -> fault("every number from 0 to 255 is an octet")
     }
 
-// design §21: fromHex skips the characters of ignore between pairs, and
-// answers None for an odd count, a character not ignored, an ignored one
-// within a pair, a NUL in the text, and an ignore outside ASCII or with a NUL.
+// design §21: fromHex skips each character of ignore that does not split a
+// pair, before the first pair and after the last too, the whole text among
+// them, reads a hexadecimal digit of ignore as a digit, and answers None for
+// an odd count, a character not ignored, an ignored one within a pair, a NUL
+// in the text, and an ignore outside ASCII or with a NUL.
 let fromHexRefuses =
     Test.Case(name = "fromHex skips what ignore names, and refuses any other character",
               run = fn() = {
                   Test.equal(#(fromHex("69:FC", ":"),
                                fromHex(":69: fc:", ": "),
+                               fromHex("::", ":"),
+                               fromHex("69af", "a"),
                                [fromHex("69F", ""),
                                 fromHex("69:F", ":"),
                                 fromHex("69:FC", ""),
@@ -369,6 +377,8 @@ let fromHexRefuses =
                                 fromHex("69éFC", "é")]),
                              #(Some(<<105, 252>>),
                                Some(<<105, 252>>),
+                               Some(<<>>),
+                               Some(<<105, 175>>),
                                [None, None, None, None, None, None, None, None, None, None]))
               })
 

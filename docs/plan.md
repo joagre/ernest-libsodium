@@ -15,7 +15,7 @@ Each item designs its section's functions from libsodium's documentation and the
 ## Milestone 8: the first release
 
 1. **Ernest 0.15.0**: once Ernest publishes 0.15.0, `package.conf` names it, the library rises to it, and `make test` passes on it. Each line of [`language_feedback.md`](language_feedback.md) whose issue the release answers goes, the log citing its number: joagre/ernest#96, whose answer lets a test hold that a secret key derives no equality, and joagre/ernest#97, whose answer settles the line on the archive's NIF in [`known_issues.md`](known_issues.md).
-2. **Release 0.1.0**, as [`release.md`](release.md) says.
+2. **Release 0.1.0**, as [`release.md`](release.md) says, once ernest-template answers its #53, so that the archive's NIF carries neither the build's debug information nor its absolute paths. The README's *Using it* then shows the `package.conf` entry that names the archive.
 
 ## Milestones
 

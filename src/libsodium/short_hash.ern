@@ -36,16 +36,16 @@
 /// ## Examples
 ///
 /// One of 16 lists picked for a name a client sent, by the fingerprint read as
-/// a number:
+/// a number, the same list at every call:
 ///
 /// ```ernest
 /// {
 ///     let key = Libsodium.ShortHash.randomKey();
-///     let fingerprint = Libsodium.ShortHash.hash(String.toUtf8("a client's name"), key);
-///     let number =
-///         List.foldLeft(Bytes.toList(fingerprint), 0, fn(acc, octet) = acc * 256 + octet);
-///     let index = number % 16;
-///     index >= 0 && index < 16
+///     let indexOf = fn(name) = {
+///         let fingerprint = Libsodium.ShortHash.hash(String.toUtf8(name), key);
+///         List.foldLeft(Bytes.toList(fingerprint), 0, fn(acc, octet) = acc * 256 + octet) % 16
+///     };
+///     indexOf("a client's name") == indexOf("a client's name")
 /// }
 /// // => true
 /// ```

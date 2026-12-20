@@ -74,18 +74,18 @@ export abstract type Parts = Parts(State)
 // which no operation changes: each answers a new one.
 foreign type State
 
-/// The first `size` bytes of the message's output, the same at every call.
-/// A shorter size answers the start of a longer one, and a size below 1
-/// answers no bytes.
+/// The first `size` bytes of the message's output, the same at every call. A
+/// shorter size answers the start of a longer one, and a size below 1 answers
+/// no bytes, `<<>>`.
 ///
 /// ### Errors
 ///
 /// Faults where the host refuses the memory for `size` bytes, with the cause
 /// the binding raises. For a size below 18446744073709551616, 2^64, the cause
 /// begins `foreign function
-/// libsodium_crypto_xof_turboshake256:crypto_xof_turboshake256/2 raised
-/// error:` and holds `Can't allocate memory`. For a size of 2^64 or more,
-/// which no host holds, the cause is `foreign function
+/// libsodium_crypto_xof_turboshake256:crypto_xof_turboshake256/2 raised error:`
+/// and holds `Can't allocate memory`. For a size of 2^64 or more, which no host
+/// holds, the cause is `foreign function
 /// libsodium_crypto_xof_turboshake256:crypto_xof_turboshake256/2 raised
 /// error:badarg`.
 ///
@@ -191,15 +191,15 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// make, under their domain. Where the message is split into parts does not
 /// change it, and `hash` gives the whole message the same output under the
 /// standard domain. The parts are left as they were, so asking again with a
-/// larger size answers more, and a size below 1 answers no bytes.
+/// larger size answers more, and a size below 1 answers no bytes, `<<>>`.
 ///
 /// ### Errors
 ///
 /// Faults where the host refuses the memory for `size` bytes, with the cause
 /// the binding raises. For a size below 18446744073709551616, 2^64, the cause
-/// begins `foreign function libsodium_crypto_xof_turboshake256:squeeze/2
-/// raised error:` and holds `Can't allocate memory`. For a size of 2^64 or
-/// more, which no host holds, the cause is `foreign function
+/// begins `foreign function libsodium_crypto_xof_turboshake256:squeeze/2 raised
+/// error:` and holds `Can't allocate memory`. For a size of 2^64 or more, which
+/// no host holds, the cause is `foreign function
 /// libsodium_crypto_xof_turboshake256:squeeze/2 raised error:badarg`.
 ///
 /// ### Examples

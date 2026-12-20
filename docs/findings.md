@@ -4,23 +4,17 @@ The full review of 2026-12-20 at commit `25e5c9a`, as [`full_review.md`](full_re
 
 ## Decisions for the user
 
-- **A4. C4: two rules for a `-1` that cannot come.** About twenty shims of milestones 2 to 4 read a `Foreign.Term` and fault with a cause of their own where libsodium cannot answer `-1`; every later module declares what it answers. Recommended: the later rule throughout, which removes those faults.
-- **A5. K1: the archive's NIF carries the build's paths and debug information.** It is 5.1 MB, not stripped, and holds the build directory 398 times, which a fault's cause prints. Recommended: an issue on the template, whose `make release` builds and carries the NIF, to map the paths and strip it; this release waits for it, in milestone 8.
-- **A7. D9: the list of modules stands in the README, in `Libsodium`'s page, and again in that page's *See also*.** Recommended: the README keeps its list for a reader on GitHub, the page keeps its list for a reader of `man`, and the *See also* stops repeating it.
 - **A8. Ernest's findings**, as the section below sorts them: eleven carried to Ernest, and the rest not, each with its reason.
 
 ## Fixes
 
 Each is made and reported, the code by an agent and a sentence by the session.
 
-- **The code.** C103, C109: `ChaCha20Ietf.xorFromBlock` answers `None` past the limit as its counter refuses, and one size check serves `keystream` and `xor`. C3: `Signature.publicKey` and `seed` slice the secret key. C104: `OneTimeAuthentication` and the HMAC modules compare through `Helpers.areEqual`. C106: `Ed25519.add` and `subtract` compare with the identity's bytes. C108: Scrypt's and PasswordHash's bounds are constants held against the binding by a test.
-- **The pages.** C2: Aegis128L's key is unlike the other AEAD keys. K2, S8, D11: `fromHex` skips an ignored character anywhere but within a pair. K13: GenericHash names `Helpers.areEqual`. C114: a domain other than 31 leaves FIPS 202. K17, K19, C107, C110, C111, C112, C113, C116, and the pages' sentences of K15.
 - **The design.** D1: §2 points to the README for the machines the archive's NIF serves. D2: §8 and §12 no longer say scrypt and ML-KEM768 are unbound. D5: §1 gains the rule that a function libsodium's documentation does not name is left, and the plan drops the paragraph. D10: §14's `open` refuses past the limit and `macSize`. D12: the opening names no processes. D15: §1's modules are named for the page or its functions. D17, D18, C115. S5: §2 says that a size from another party is the program's to bound, since a host that grants memory it cannot back ends the node. D16: the glossary gains *MAC* and says *digest* and *fingerprint*.
 - **The other documents.** D3, D8, D21: `docs/README.md`'s lines for the proposals, the known issues and the template's documents. D4, D22: the known issue on memory faults gains `Padding.pad` and its true floor. D6, D14: `CHANGES.md`'s stale lines and the facts held twice. D7, D13, D20, K4, D19, K5, K11, K14, the README's sentences of K15, and K18's systems and libsodium's version.
 
 ## Planned
 
-- **K6**: the README shows a `package.conf` entry once the release's archive exists, in milestone 8's release.
 - **K3**: `VERSION` moves to 0.1.0 at the release, as [`release.md`](release.md) says, so the pages' *Since 0.1.0* holds then.
 
 ## Dropped
@@ -53,7 +47,7 @@ Not carried: L2, C119, S12, a tuple reader, which issue #14 declined; K20, which
 
 ## The template's
 
-Carried to ernest-template's tracker: C6, `tools/docs.ern`'s names; K12, the release checked after the binding is built; D3, `CLAUDE.md`'s line for the proposals; D14's facts held in the template's files; D21, the openings of `release.md` and `full_review.md`; D23, no reader for `THIRD_PARTY_LICENSES`; A5's stripped NIF.
+Carried to ernest-template's tracker as #47 to #53, in this order: C6, `tools/docs.ern`'s names; K12, the release checked after the binding is built; D3, `CLAUDE.md`'s line for the proposals; D14's facts held in the template's files; D21, the openings of `release.md` and `full_review.md`; D23, no reader for `THIRD_PARTY_LICENSES`; A5's stripped NIF.
 
 ## The readers' lists
 

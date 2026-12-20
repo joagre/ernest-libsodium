@@ -226,8 +226,9 @@ let seedRepeats = Test.Case(name = "bytesFromSeed answers one stream for one see
 })
 
 // design §9: bytesFromSeed answers no bytes for 0 and a count below 0, and
-// None for a seed of another length and for a count above 2^38, which the
-// shim answers before the binding, since libsodium aborts the node there.
+// None for a seed of another length and for a count above 2^38, which
+// bytesFromSeed answers before the binding, since libsodium aborts the node
+// there.
 let seedRefuses =
     Test.Case(name = "bytesFromSeed refuses a seed of another length and a count past 2^38",
               run = fn() = {

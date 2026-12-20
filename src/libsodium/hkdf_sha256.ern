@@ -191,10 +191,10 @@ export fn extractParts(Parts(state) as parts : Parts) : Key =
 foreign fn rawExtractFinal(state : State) : Bytes =
     "libsodium_crypto_kdf_hkdf_sha256:extract_final/1"
 
-/// The `size` bytes of output keying material that the key gives for a
-/// context, the same at every call. Another context gives other bytes, and a
-/// shorter size the start of a longer one. A size below 1 answers no bytes,
-/// and a size above `maximumSize` answers `None`.
+/// The `size` bytes of output keying material that the key gives for a context,
+/// the same at every call. Another context gives other bytes, and a shorter
+/// size the start of a longer one. A size below 1 answers `Some(<<>>)`, and a
+/// size above `maximumSize` answers `None`.
 ///
 /// ### Examples
 ///

@@ -32,12 +32,11 @@
 /// nothing. So a key from `decapsulate` proves nothing until a secret box
 /// opens under it, and the message is used only then.
 ///
-/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types, made only by
-/// this module's functions, and from outside bytes by `publicKeyFromBytes` and
-/// `secretKeyFromBytes`. `publicKeyFromBytes` refuses a public key that
-/// libsodium refuses to encapsulate to, so `encapsulate` never fails. A
-/// `PublicKey` has equality, and a `SecretKey` has none. `Io.show` writes each
-/// as `<abstract>`.
+/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
+/// module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
+/// outside bytes. `publicKeyFromBytes` refuses a public key that libsodium
+/// refuses to encapsulate to, so `encapsulate` never fails. A `PublicKey` has
+/// equality, and a `SecretKey` has none. `Io.show` writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes, an encapsulated key's among them, stay
 /// in the node's memory until the host collects them, and nothing in the

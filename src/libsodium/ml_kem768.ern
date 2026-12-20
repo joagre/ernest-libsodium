@@ -41,12 +41,11 @@
 /// never leaves this module, which makes it once, when it makes the secret
 /// key.
 ///
-/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types, made only by
-/// this module's functions, and from outside bytes by `publicKeyFromBytes` and
-/// `secretKeyFromBytes`. `publicKeyFromBytes` refuses a public key that
-/// libsodium refuses to encapsulate to, so `encapsulate` never fails. A
-/// `PublicKey` has equality, and a `SecretKey` has none. `Io.show` writes each
-/// as `<abstract>`.
+/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
+/// module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
+/// outside bytes. `publicKeyFromBytes` refuses a public key that libsodium
+/// refuses to encapsulate to, so `encapsulate` never fails. A `PublicKey` has
+/// equality, and a `SecretKey` has none. `Io.show` writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes, an encapsulated key's among them, stay
 /// in the node's memory until the host collects them, and nothing in the
@@ -217,6 +216,8 @@ export fn decapsulate(ciphertext : Bytes,
 foreign fn rawDecapsulate(ciphertext : Bytes, expandedKey : Bytes) : Bytes =
     "libsodium_crypto_kem_mlkem768:dec/2"
 
+// The secret box's key that a shared secret's bytes are. Every shared secret
+// is 32 bytes, a secret box's key.
 fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
     match SecretBox.keyFromBytes(bytes) {
         Some(key) -> key

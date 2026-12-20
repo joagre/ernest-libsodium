@@ -1,9 +1,9 @@
 /// Padding, libsodium's `sodium_pad` and `sodium_unpad`, by ISO/IEC 7816-4.
 ///
-/// A sealed message is as long as the message and a fixed size, so its length
-/// tells how long the message is. Padding hides a message's length up to a
-/// block: pad the message to a multiple of a block size before sealing it, and
-/// unpad it after opening it.
+/// Sealing adds a fixed number of bytes to a message, so the length of a sealed
+/// message tells how long the message is. Padding hides a message's length up
+/// to a block: pad the message to a multiple of a block size before sealing it,
+/// and unpad it after opening it.
 ///
 /// A program that calls the module runs with the binding's `ebin` on its load
 /// path, as the page of `Libsodium` says.
@@ -56,10 +56,10 @@
 ///
 /// Faults where the host refuses the memory for the message's size and the
 /// block size added, with the cause the binding raises. For a sum below 2^64,
-/// the cause begins `foreign function libsodium_utils:pad/2 raised error:`
-/// and holds `Can't allocate memory`. For a sum of 2^64 or more, which no host
-/// holds, the cause is `foreign function libsodium_utils:pad/2 raised
-/// error:badarg`.
+/// the cause begins `foreign function libsodium_utils:pad/2 raised error:` and
+/// holds `Can't allocate memory`. For a sum of 2^64 or more, which no host
+/// holds, the cause is
+/// `foreign function libsodium_utils:pad/2 raised error:badarg`.
 ///
 /// ### Examples
 ///

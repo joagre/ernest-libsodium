@@ -23,9 +23,9 @@
 /// against a quantum computer, and that a new protocol should use key
 /// encapsulation instead.
 ///
-/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types, made only by
-/// this module's functions, and from outside bytes by `publicKeyFromBytes` and
-/// `secretKeyFromBytes`. `publicKeyFromBytes` refuses the bytes that
+/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
+/// module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
+/// outside bytes. `publicKeyFromBytes` refuses the bytes that
 /// `Libsodium.Box.publicKeyFromBytes` refuses. So a public key has one
 /// encoding, and none is of low order, which libsodium refuses to exchange
 /// with, so `clientSessionKeys` and `serverSessionKeys` never fail. A
@@ -165,7 +165,7 @@ foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
 /// // => true
 /// ```
 export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey =
-    PublicKey(publicBytesOf(secretBytes))
+    PublicKey(rawScalarmultBase(secretBytes))
 
 /// The session keys the client shares with the server, from the client's
 /// secret key and the server's public key. The server's own, from
@@ -186,7 +186,7 @@ export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey
 /// ```
 export fn clientSessionKeys(SecretKey(secretBytes) as secretKey : SecretKey,
                             PublicKey(serverBytes) as server : PublicKey) : SessionKeys =
-    sessionKeysOf(rawClientSessionKeys(publicBytesOf(secretBytes), secretBytes, serverBytes))
+    sessionKeysOf(rawClientSessionKeys(rawScalarmultBase(secretBytes), secretBytes, serverBytes))
 
 foreign fn rawClientSessionKeys(clientBytes : Bytes,
                                 secretBytes : Bytes,
@@ -215,7 +215,7 @@ foreign fn rawClientSessionKeys(clientBytes : Bytes,
 /// ```
 export fn serverSessionKeys(SecretKey(secretBytes) as secretKey : SecretKey,
                             PublicKey(clientBytes) as client : PublicKey) : SessionKeys =
-    sessionKeysOf(rawServerSessionKeys(publicBytesOf(secretBytes), secretBytes, clientBytes))
+    sessionKeysOf(rawServerSessionKeys(rawScalarmultBase(secretBytes), secretBytes, clientBytes))
 
 foreign fn rawServerSessionKeys(serverBytes : Bytes,
                                 secretBytes : Bytes,
@@ -224,13 +224,8 @@ foreign fn rawServerSessionKeys(serverBytes : Bytes,
 
 // The bytes of the public key of a secret key, the X25519 product of the
 // secret key and the base point, which the session keys take beside it.
-fn publicBytesOf(secretBytes : Bytes) : Bytes =
-    match Foreign.toBytes(rawScalarmultBase(secretBytes)) {
-        Some(publicBytes) -> publicBytes
-      | None -> fault("libsodium answered no public key, and every secret key has one")
-    }
-
-foreign fn rawScalarmultBase(secretBytes : Bytes) : Foreign.Term =
+// libsodium answers 0 for every secret key.
+foreign fn rawScalarmultBase(secretBytes : Bytes) : Bytes =
     "libsodium_crypto_scalarmult:base/1"
 
 // The session keys the binding answers, the incoming key first. The binding

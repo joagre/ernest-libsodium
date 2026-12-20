@@ -19,8 +19,8 @@
 /// that was forged, cut short or sealed under other keys or another nonce,
 /// whatever its length.
 ///
-/// **Keys and nonces.** Each is an abstract type, made only by this module's
-/// functions, and from outside bytes by `publicKeyFromBytes` and its kin.
+/// **Keys and nonces.** Each is an abstract type that only this module's
+/// functions make, `publicKeyFromBytes` and its kin from outside bytes.
 /// `publicKeyFromBytes` refuses a public key of low order, to which libsodium
 /// refuses to seal. It refuses too the bytes that encode a key a second time,
 /// so a public key has one encoding, and two `PublicKey`s are one key only
@@ -178,12 +178,11 @@ foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
 
 /// The public key of a secret key, the one its key pair holds.
 export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey =
-    match Foreign.toBytes(rawScalarmultBase(secretBytes)) {
-        Some(publicBytes) -> PublicKey(publicBytes)
-      | None -> fault("libsodium answered no public key, and every secret key has one")
-    }
+    PublicKey(rawScalarmultBase(secretBytes))
 
-foreign fn rawScalarmultBase(secretBytes : Bytes) : Foreign.Term =
+// libsodium's multiplication of the base point answers 0 for every secret
+// key.
+foreign fn rawScalarmultBase(secretBytes : Bytes) : Bytes =
     "libsodium_crypto_scalarmult:base/1"
 
 /// A nonce drawn at random from libsodium's generator.
@@ -196,20 +195,15 @@ export fn seal(message : Bytes,
                Nonce(nonceBytes) as nonce : Nonce,
                PublicKey(recipientBytes) as recipient : PublicKey,
                SecretKey(senderBytes) as sender : SecretKey) : Bytes =
-    match Foreign.toBytes(rawEasy(message, nonceBytes, recipientBytes, senderBytes)) {
-        Some(ciphertext) -> ciphertext
-      | None -> fault(lowOrderCause)
-    }
+    rawEasy(message, nonceBytes, recipientBytes, senderBytes)
 
+// libsodium answers -1 only for a public key of low order, which no PublicKey
+// is.
 foreign fn rawEasy(message : Bytes,
                    nonceBytes : Bytes,
                    recipientBytes : Bytes,
-                   senderBytes : Bytes) : Foreign.Term =
+                   senderBytes : Bytes) : Bytes =
     "libsodium_crypto_box:easy/4"
-
-// The cause where libsodium refuses a public key, which it does only for one
-// of low order, and the type keeps every PublicKey from low order.
-let lowOrderCause = "libsodium refused a public key of low order, and no PublicKey is one"
 
 /// The message a ciphertext holds, opened with the sender's public key and the
 /// recipient's secret key under the nonce it was sealed with. A ciphertext
@@ -295,12 +289,11 @@ foreign fn rawOpenDetached(ciphertext : Bytes,
 /// the same key from its own secret key and the other public key.
 export fn sharedKey(PublicKey(peerBytes) as peer : PublicKey,
                     SecretKey(secretBytes) as secretKey : SecretKey) : SharedKey =
-    match Foreign.toBytes(rawBeforenm(peerBytes, secretBytes)) {
-        Some(keyBytes) -> SharedKey(keyBytes)
-      | None -> fault(lowOrderCause)
-    }
+    SharedKey(rawBeforenm(peerBytes, secretBytes))
 
-foreign fn rawBeforenm(peerBytes : Bytes, secretBytes : Bytes) : Foreign.Term =
+// libsodium answers -1 only for a public key of low order, which no PublicKey
+// is.
+foreign fn rawBeforenm(peerBytes : Bytes, secretBytes : Bytes) : Bytes =
     "libsodium_crypto_box:beforenm/2"
 
 /// The message sealed under the shared key and the nonce, as `seal` seals it
@@ -309,12 +302,10 @@ foreign fn rawBeforenm(peerBytes : Bytes, secretBytes : Bytes) : Foreign.Term =
 export fn sealShared(message : Bytes,
                      Nonce(nonceBytes) as nonce : Nonce,
                      SharedKey(keyBytes) as key : SharedKey) : Bytes =
-    match Foreign.toBytes(rawEasyAfternm(message, nonceBytes, keyBytes)) {
-        Some(ciphertext) -> ciphertext
-      | None -> fault("libsodium refused to seal over a shared key, which it does for no message")
-    }
+    rawEasyAfternm(message, nonceBytes, keyBytes)
 
-foreign fn rawEasyAfternm(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Foreign.Term =
+// libsodium's secret box answers 0 for every message.
+foreign fn rawEasyAfternm(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes =
     "libsodium_crypto_box:easy_afternm/3"
 
 /// The message a ciphertext holds, opened under the shared key and the nonce,
@@ -493,29 +484,20 @@ export fn nonceToBytes(Nonce(bytes) as nonce : Nonce) : Bytes =
 /// // => true
 /// ```
 export fn publicKeyFromSignature(publicKey : Signature.PublicKey) : PublicKey =
-    match Foreign.toBytes(rawPkToCurve25519(Signature.publicKeyToBytes(publicKey))) {
-        Some(publicBytes) -> PublicKey(publicBytes)
-      | None -> fault(unconvertedCause)
-    }
+    PublicKey(rawPkToCurve25519(Signature.publicKeyToBytes(publicKey)))
 
-foreign fn rawPkToCurve25519(signingBytes : Bytes) : Foreign.Term =
+// libsodium answers -1 only for a public key that Signature refuses.
+foreign fn rawPkToCurve25519(signingBytes : Bytes) : Bytes =
     "libsodium_crypto_sign_ed25519:pk_to_curve25519/1"
-
-// The cause where libsodium refuses to convert a signing key, which it does
-// only for a public key that Signature refuses.
-let unconvertedCause =
-    "libsodium refused to convert a key that Signature accepted, and it converts each one"
 
 /// The secret key of a box that a signing secret key converts to, the X25519
 /// key of the Ed25519 one. Its public key is the one `publicKeyFromSignature`
 /// answers for the same key pair's public key.
 export fn secretKeyFromSignature(secretKey : Signature.SecretKey) : SecretKey =
-    match Foreign.toBytes(rawSkToCurve25519(Signature.secretKeyToBytes(secretKey))) {
-        Some(secretBytes) -> SecretKey(secretBytes)
-      | None -> fault(unconvertedCause)
-    }
+    SecretKey(rawSkToCurve25519(Signature.secretKeyToBytes(secretKey)))
 
-foreign fn rawSkToCurve25519(signingBytes : Bytes) : Foreign.Term =
+// libsodium's conversion of a secret key answers 0 for every key.
+foreign fn rawSkToCurve25519(signingBytes : Bytes) : Bytes =
     "libsodium_crypto_sign_ed25519:sk_to_curve25519/1"
 
 //

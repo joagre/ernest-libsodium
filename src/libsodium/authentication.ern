@@ -96,14 +96,10 @@ foreign fn rawKeygen() : Bytes =
 /// // => #(32, true)
 /// ```
 export fn authenticate(message : Bytes, Key(keyBytes) as key : Key) : Bytes =
-    match Foreign.toBytes(rawCryptoAuth(message, keyBytes)) {
-        Some(mac) ->
-            mac
-      | None ->
-            fault("libsodium refused to authenticate, which it does for no message the node holds")
-    }
+    rawCryptoAuth(message, keyBytes)
 
-foreign fn rawCryptoAuth(message : Bytes, keyBytes : Bytes) : Foreign.Term =
+// libsodium's HMAC-SHA-512-256 answers 0 for every message.
+foreign fn rawCryptoAuth(message : Bytes, keyBytes : Bytes) : Bytes =
     "libsodium_crypto_auth:crypto_auth/2"
 
 /// Whether the MAC is the message's under the key, compared in constant time.
@@ -178,8 +174,8 @@ let macVerifies =
     })
 
 // design §15: verifies answers false for another key, another message, a
-// forged MAC, and a MAC that is not macSize bytes, 31, 33 and 0, which the
-// shim answers before the binding.
+// forged MAC, and a MAC that is not macSize bytes, 31, 33 and 0, which
+// verifies answers before the binding.
 let verifiesRefuses =
     Test.Case(name = "verifies answers false for what does not verify", run = fn() = {
         let key = randomKey();
@@ -202,7 +198,7 @@ let macIsDeterministic =
         let message = <<4, 5, 6>>;
         let mac = authenticate(message, key);
         Test.equal(#(authenticate(message, key) == mac,
-                     Foreign.toBytes(rawCryptoAuth(message, keyToBytes(key))) == Some(mac),
+                     rawCryptoAuth(message, keyToBytes(key)) == mac,
                      authenticate(message, randomKey()) == mac),
                    #(true, true, false))
     })

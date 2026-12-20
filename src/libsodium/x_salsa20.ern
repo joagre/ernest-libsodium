@@ -25,8 +25,8 @@
 /// message with the keystream from its first block, so the module has no
 /// `xorFromBlock`, which `Libsodium.XChaCha20` has.
 ///
-/// **Keys and nonces.** Each is an abstract type, made only by this module's
-/// functions, and from outside bytes by `keyFromBytes` and `nonceFromBytes`,
+/// **Keys and nonces.** Each is an abstract type that only this module's
+/// functions make, `keyFromBytes` and `nonceFromBytes` from outside bytes,
 /// which check the length alone. A `Key` and a `Nonce` have no equality, and
 /// `Io.show` writes each as `<abstract>`.
 ///
@@ -93,20 +93,19 @@ foreign fn rawKeygen() : Bytes =
 export fn randomNonce() : Nonce =
     Nonce(RandomBytes.draw(nonceSize))
 
-/// The first `size` bytes of the keystream that the nonce and the key give,
-/// the same at every call. A shorter size answers the start of a longer one,
-/// and a size below 1 answers no bytes.
+/// The first `size` bytes of the keystream that the nonce and the key give, the
+/// same at every call. A shorter size answers the start of a longer one, and a
+/// size below 1 answers no bytes, `<<>>`.
 ///
 /// ### Errors
 ///
 /// Faults where the host refuses the memory for `size` bytes, with the cause
 /// the binding raises. For a size below 18446744073709551616, 2^64, the cause
-/// begins `foreign function
-/// libsodium_crypto_stream:crypto_stream/3 raised
-/// error:` and holds `Can't allocate memory`. For a size of 2^64 or more,
-/// which no host holds, the cause is `foreign function
-/// libsodium_crypto_stream:crypto_stream/3 raised
-/// error:badarg`.
+/// begins
+/// `foreign function libsodium_crypto_stream:crypto_stream/3 raised error:` and
+/// holds `Can't allocate memory`. For a size of 2^64 or more, which no host
+/// holds, the cause is `foreign function
+/// libsodium_crypto_stream:crypto_stream/3 raised error:badarg`.
 ///
 /// ### Examples
 ///

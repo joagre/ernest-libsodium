@@ -512,12 +512,13 @@ let multiplicationsCompose =
                   let secondPoint = multiplyBase(second);
                   let addBoth =
                       Option.andThen(firstPoint,
-                                     fn(one) =
-                                         Option.map(secondPoint, fn(other) = add(one, other)));
+                                     fn(left) =
+                                         Option.map(secondPoint, fn(right) = add(left, right)));
                   let subtractBoth =
                       Option.andThen(firstPoint,
-                                     fn(one) =
-                                         Option.map(secondPoint, fn(other) = subtract(one, other)));
+                                     fn(left) =
+                                         Option.map(secondPoint,
+                                                    fn(right) = subtract(left, right)));
                   Test.equal(#(bytesOfPoint(Option.andThen(firstPoint,
                                                            fn(product) = multiply(second, product)))
                                    == bytesOfPoint(multiplyBase(multiplyScalars(first, second))),

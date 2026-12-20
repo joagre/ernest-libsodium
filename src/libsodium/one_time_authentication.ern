@@ -154,7 +154,7 @@ export fn verifies(mac : Bytes, message : Bytes, Key(keyBytes) as key : Key) : B
     Bytes.size(mac) == macSize && rawVerify(mac, message, keyBytes) == 0
 
 // 0 for a MAC that holds and -1 otherwise; the binding raises for a MAC that
-// is not macSize bytes, which the shim answers first.
+// is not macSize bytes, which verifies answers first.
 foreign fn rawVerify(mac : Bytes, message : Bytes, keyBytes : Bytes) : Int =
     "libsodium_crypto_onetimeauth:verify/3"
 
@@ -221,11 +221,7 @@ foreign fn rawFinal(state : State) : Bytes =
 /// // => true
 /// ```
 export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
-    Bytes.size(mac) == macSize && rawMemcmp(mac, authenticateParts(parts)) == 0
-
-// libsodium's comparison in constant time: 0 for equal bytes, -1 otherwise.
-foreign fn rawMemcmp(first : Bytes, second : Bytes) : Int =
-    "libsodium_utils:memcmp/2"
+    Helpers.areEqual(mac, authenticateParts(parts))
 
 /// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
 /// and any others are a key.

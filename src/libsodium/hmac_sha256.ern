@@ -174,14 +174,10 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// `macSize` bytes. Where the message is split into parts does not change it,
 /// and `authenticate` gives the whole message the same MAC.
 export fn authenticateParts(Parts(state) as parts : Parts) : Bytes =
-    match Foreign.toBytes(rawFinal(state)) {
-        Some(mac) ->
-            mac
-      | None ->
-            fault("libsodium refused to authenticate, which it does for no message the node holds")
-    }
+    rawFinal(state)
 
-foreign fn rawFinal(state : State) : Foreign.Term =
+// libsodium's HMAC answers 0 for every state.
+foreign fn rawFinal(state : State) : Bytes =
     "libsodium_crypto_auth_hmacsha256:final/1"
 
 /// Whether the MAC is that of the whole message the parts make, under their
@@ -205,11 +201,7 @@ foreign fn rawFinal(state : State) : Foreign.Term =
 /// // => true
 /// ```
 export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
-    Bytes.size(mac) == macSize && rawMemcmp(mac, authenticateParts(parts)) == 0
-
-// libsodium's comparison in constant time: 0 for equal bytes, -1 otherwise.
-foreign fn rawMemcmp(first : Bytes, second : Bytes) : Int =
-    "libsodium_utils:memcmp/2"
+    Helpers.areEqual(mac, authenticateParts(parts))
 
 /// The key that bytes hold, of any length, as HMAC takes one. No bytes answer
 /// `None`, since a MAC under an empty key is one anyone makes.

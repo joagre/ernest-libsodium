@@ -32,10 +32,10 @@
 /// login on a website bears about a second, an application that asks once a
 /// session about five, and a backup restored seldom more.
 ///
-/// **Long passwords.** A password of 65 bytes or more is hashed as its
-/// SHA-256. A program that also keeps unsalted SHA-256 hashes of passwords,
-/// in another store or to upgrade them, gives an attacker who reads them what
-/// scrypt takes in place of the password.
+/// **Long passwords.** A password of 65 bytes or more is hashed as its SHA-256.
+/// A program that also keeps unsalted SHA-256 hashes of passwords, in another
+/// store or to upgrade them, gives an attacker who reads one a password that
+/// `matches` takes in place of the long one.
 ///
 /// **Time and memory.** `hash`, `matches` and the two derivations take the
 /// time and the memory that the limits or the parameters ask, by design. Each
@@ -69,9 +69,9 @@
 /// that another implementation derives, or RFC 7914's test vectors. It takes
 /// 128 × N × r bytes of memory.
 ///
-/// **Salts and limits.** Each is an abstract type, made only by this module's
-/// functions, a salt from outside bytes by `saltFromBytes`, which checks the
-/// length alone. A `Salt` and a `Limits` have no equality, and `Io.show`
+/// **Salts and limits.** Each is an abstract type that only this module's
+/// functions make, a salt from outside bytes by `saltFromBytes`, which checks
+/// the length alone. A `Salt` and a `Limits` have no equality, and `Io.show`
 /// writes each as `<abstract>`.
 ///
 /// **No password or key is wiped.** The bytes of a password and of a key stay
@@ -207,25 +207,22 @@ export let sensitive : Limits = Limits(operations = 33_554_432, memory = 1_073_7
 /// // => #(Some(1048576), Some(33554432), false)
 /// ```
 export fn limits(operations : Int, memory : Int) : Option(Limits) =
-    if operations >= rawOpslimitMin()
-        && operations <= rawOpslimitMax()
-        && memory >= rawMemlimitMin()
-        && memory <= rawMemlimitMax() then
+    if operations >= minimumOperations
+        && operations <= maximumOperations
+        && memory >= minimumMemory
+        && memory <= maximumMemory then
         Some(Limits(=operations, =memory))
     else
         None
 
-foreign fn rawOpslimitMin() : Int =
-    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_min/0"
+// libsodium's range of limits, which a test holds against the binding's.
+let minimumOperations : Int = 32_768
 
-foreign fn rawOpslimitMax() : Int =
-    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_max/0"
+let maximumOperations : Int = 4_294_967_295
 
-foreign fn rawMemlimitMin() : Int =
-    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_min/0"
+let minimumMemory : Int = 16_777_216
 
-foreign fn rawMemlimitMax() : Int =
-    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_max/0"
+let maximumMemory : Int = 68_719_476_736
 
 /// The count of operations the limits make over their memory.
 export fn operations(Limits(=operations) as limits : Limits) : Int =
@@ -326,6 +323,7 @@ let hashPrefix : Bytes = String.toUtf8("$7$")
 // a `$` follows.
 let settingSize : Int = 57
 
+// The octet of `$`, which follows the setting in every hash's text.
 let dollar : Int = 36
 
 /// Whether the text was hashed under other limits. A program asks once
@@ -414,8 +412,8 @@ let maximumKeySize : Int = 137_438_953_440
 
 /// The key of `size` bytes that RFC 7914's scrypt gives for the password and
 /// the salt, a salt of any length, under its parameters: `cost` is N,
-/// `blockSize` r and `parallelism` p. The key is the same at every call. A
-/// size below 1 answers no bytes.
+/// `blockSize` r and `parallelism` p. The key is the same at every call. A size
+/// below 1 answers `Some(<<>>)`.
 ///
 /// The parameters scrypt refuses answer `None`: an N that is no power of 2
 /// from 2 to 2147483648, 2^31, an r or a p below 1, and r × p of 1073741824,
@@ -798,21 +796,33 @@ let sizesAreTheBinding = Test.Case(name = "the sizes and bounds equal the bindin
                   hashTextSize + 1,
                   minimumKeySize,
                   maximumKeySize,
-                  rawOpslimitMin(),
-                  rawOpslimitMax(),
-                  rawMemlimitMin(),
-                  rawMemlimitMax()],
+                  minimumOperations,
+                  maximumOperations,
+                  minimumMemory,
+                  maximumMemory],
                  hashPrefix),
                #([bindingSaltSize(),
                   bindingStrbytes(),
                   bindingBytesMin(),
                   bindingBytesMax(),
-                  32_768,
-                  4_294_967_295,
-                  16_777_216,
-                  68_719_476_736],
+                  bindingOpslimitMin(),
+                  bindingOpslimitMax(),
+                  bindingMemlimitMin(),
+                  bindingMemlimitMax()],
                  String.toUtf8(bindingStrprefix())))
 })
+
+foreign fn bindingOpslimitMin() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_min/0"
+
+foreign fn bindingOpslimitMax() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:opslimit_max/0"
+
+foreign fn bindingMemlimitMin() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_min/0"
+
+foreign fn bindingMemlimitMax() : Int =
+    "libsodium_crypto_pwhash_scryptsalsa208sha256:memlimit_max/0"
 
 foreign fn bindingSaltSize() : Int =
     "libsodium_crypto_pwhash_scryptsalsa208sha256:saltbytes/0"

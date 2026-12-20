@@ -31,13 +31,14 @@
 /// blocks, and `xorFromBlock` answers `None` for a message that would run
 /// past its last.
 ///
-/// **The longest message.** `keystream`, `xor` and `xorFromBlock` fault for a
-/// keystream or a message longer than 274877906944 bytes, the counter's 2^32
-/// blocks. A longer message takes `Libsodium.XChaCha20` or
-/// `Libsodium.ChaCha20`, whose counters have room for 2^64 blocks.
+/// **The longest message.** `keystream` and `xor` fault for a keystream or a
+/// message longer than 274877906944 bytes, the counter's 2^32 blocks, and
+/// `xorFromBlock` answers `None` for such a message. A longer message takes
+/// `Libsodium.XChaCha20` or `Libsodium.ChaCha20`, whose counters have room
+/// for 2^64 blocks.
 ///
-/// **Keys and nonces.** Each is an abstract type, made only by this module's
-/// functions, and from outside bytes by `keyFromBytes` and `nonceFromBytes`,
+/// **Keys and nonces.** Each is an abstract type that only this module's
+/// functions make, `keyFromBytes` and `nonceFromBytes` from outside bytes,
 /// which check the length alone. A `Key` and a `Nonce` have no equality, and
 /// `Io.show` writes each as `<abstract>`.
 ///
@@ -83,8 +84,7 @@ export abstract type Key = Key(Bytes)
 /// ### Examples
 ///
 /// ```ernest
-/// Option.map(Libsodium.ChaCha20Ietf.nonceFromBytes(Bytes.repeat(<<0>>, 12)),
-///            fn(nonce) = Io.show(nonce))
+/// Option.map(Libsodium.ChaCha20Ietf.nonceFromBytes(Bytes.repeat(<<0>>, 12)), Io.show)
 /// // => Some("<abstract>")
 /// ```
 export abstract type Nonce = Nonce(Bytes)
@@ -102,9 +102,9 @@ export fn randomKey() : Key =
 foreign fn rawKeygen() : Bytes =
     "libsodium_crypto_stream_chacha20:ietf_keygen/0"
 
-/// The first `size` bytes of the keystream that the nonce and the key give,
-/// the same at every call. A shorter size answers the start of a longer one,
-/// and a size below 1 answers no bytes.
+/// The first `size` bytes of the keystream that the nonce and the key give, the
+/// same at every call. A shorter size answers the start of a longer one, and a
+/// size below 1 answers no bytes, `<<>>`.
 ///
 /// ### Errors
 ///
@@ -132,7 +132,7 @@ foreign fn rawKeygen() : Bytes =
 export fn keystream(size : Int,
                     Nonce(nonceBytes) as nonce : Nonce,
                     Key(keyBytes) as key : Key) : Bytes = {
-    checkKeystreamSize(size);
+    checkSize(size, "keystream");
     if size < 1 then <<>> else rawStream(size, nonceBytes, keyBytes)
 }
 
@@ -146,13 +146,11 @@ foreign fn rawStream(size : Int, nonceBytes : Bytes, keyBytes : Bytes) : Bytes =
 // libsodium would abort the node.
 let maximumMessageSize : Int = 274_877_906_944
 
-// Faults for a keystream of more bytes than keystream answers, with the cause
-// its page states, so that no such size reaches the binding.
-fn checkKeystreamSize(size : Int) : Unit =
-    if size <= maximumMessageSize then
-        Unit
-    else
-        fault("a keystream is 274877906944 bytes or shorter")
+// Faults for a keystream or a message, as the noun says, of more bytes than
+// keystream and xor take, with the cause their pages state, so that no such
+// size reaches the binding.
+fn checkSize(size : Int, noun : String) : Unit =
+    if size <= maximumMessageSize then Unit else fault("a \{noun} is 274877906944 bytes or shorter")
 
 /// The message combined with the keystream that the nonce and the key give,
 /// by exclusive or, as long as the message. The same call encrypts a message
@@ -165,7 +163,7 @@ fn checkKeystreamSize(size : Int) : Unit =
 export fn xor(message : Bytes,
               Nonce(nonceBytes) as nonce : Nonce,
               Key(keyBytes) as key : Key) : Bytes = {
-    checkMessageSize(Bytes.size(message));
+    checkSize(Bytes.size(message), "message");
     rawXor(message, nonceBytes, keyBytes)
 }
 
@@ -174,20 +172,11 @@ export fn xor(message : Bytes,
 foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes =
     "libsodium_crypto_stream_chacha20:ietf_xor/3"
 
-// Faults for a message of more bytes than xor and xorFromBlock take, with the
-// cause their pages state, so that no such message reaches the binding.
-fn checkMessageSize(size : Int) : Unit =
-    if size <= maximumMessageSize then Unit else fault("a message is 274877906944 bytes or shorter")
-
 /// What `xor` answers for a message that begins `block` blocks of 64 bytes
 /// into the keystream, so the message is combined with the keystream from
 /// that block on. A block below 0 answers `None`, and so does a block from
-/// which the message would run past the counter's last block, 2^32 − 1.
-///
-/// ### Errors
-///
-/// Faults where the message is longer than 274877906944 bytes, with the cause
-/// `a message is 274877906944 bytes or shorter`.
+/// which the message would run past the counter's last block, 2^32 − 1. A
+/// message longer than 274877906944 bytes runs past it from every block.
 ///
 /// ### Examples
 ///
@@ -211,7 +200,6 @@ export fn xorFromBlock(message : Bytes,
                        block : Int,
                        Key(keyBytes) as key : Key) : Option(Bytes) = {
     let size = Bytes.size(message);
-    checkMessageSize(size);
     if !fitsCounter(block, size) then
         None
     else if size == 0 then
@@ -239,7 +227,8 @@ let blockSize : Int = 64
 let counterRoom : Int = 4_294_967_296
 
 // Whether a message of that many bytes, begun at the block, stays within the
-// counter's room, from block 0 on.
+// counter's room, from block 0 on. No message longer than the longest does,
+// so none reaches the binding.
 fn fitsCounter(block : Int, size : Int) : Bool =
     block >= 0 && block + (size + blockSize - 1) / blockSize <= counterRoom
 
@@ -395,24 +384,24 @@ let counterRoomChecked =
                              #(None, Some(64), None, Some(<<>>), None))
               })
 
-// design §29: keystream, xor and xorFromBlock fault past 274877906944 bytes
-// and take that many, tested through the checks of their sizes, since no
-// test builds such a message; keystream's own call faults past it too, before
-// the binding.
+// design §29: keystream and xor fault past 274877906944 bytes and take that
+// many, tested through the check of their sizes, since no test builds such a
+// message, and keystream's own call faults past it, before the binding;
+// xorFromBlock answers None for such a message from block 0, tested through
+// the check of the counter's room.
 let limitChecked =
-    Test.Case(name = "the functions fault past 274877906944 bytes, and take that many",
+    Test.Case(name = "keystream and xor fault past 274877906944 bytes, and xorFromBlock refuses",
               run = fn() = {
                   let key = randomKey();
                   let nonce = drawnNonce();
-                  Test.equal(#(Test.faults(fn() = checkMessageSize(maximumMessageSize + 1),
+                  Test.equal(#(Test.faults(fn() = checkSize(maximumMessageSize + 1, "message"),
                                            "a message is 274877906944 bytes or shorter"),
-                               checkMessageSize(maximumMessageSize),
-                               Test.faults(fn() = checkKeystreamSize(maximumMessageSize + 1),
-                                           "a keystream is 274877906944 bytes or shorter"),
-                               checkKeystreamSize(maximumMessageSize),
+                               checkSize(maximumMessageSize, "message"),
                                Test.faults(fn() = keystream(maximumMessageSize + 1, nonce, key),
-                                           "a keystream is 274877906944 bytes or shorter")),
-                             #(Test.Passed, Unit, Test.Passed, Unit, Test.Passed))
+                                           "a keystream is 274877906944 bytes or shorter"),
+                               fitsCounter(0, maximumMessageSize),
+                               fitsCounter(0, maximumMessageSize + 1)),
+                             #(Test.Passed, Unit, Test.Passed, true, false))
               })
 
 // design §29: two keys drawn at random differ, each keySize bytes.

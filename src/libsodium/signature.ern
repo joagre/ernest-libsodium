@@ -38,13 +38,13 @@
 /// changed, a signature made under another key, and a signature that is not
 /// `signatureSize` bytes.
 ///
-/// **Keys.** Each is an abstract type, made only by this module's functions,
-/// and from outside bytes by `publicKeyFromBytes` and `secretKeyFromBytes`.
+/// **Keys.** Each is an abstract type that only this module's functions make,
+/// `publicKeyFromBytes` and `secretKeyFromBytes` from outside bytes.
 /// `publicKeyFromBytes` refuses bytes that are no Ed25519 point of the main
 /// subgroup, or a point of small order, which no key pair has.
-/// `secretKeyFromBytes` refuses a key whose public half does not belong to
-/// its seed. A `PublicKey` has equality, and a `SecretKey` and a `Parts` have
-/// none. `Io.show` writes each as `<abstract>`.
+/// `secretKeyFromBytes` refuses a key whose public half does not belong to its
+/// seed. A `PublicKey` has equality, and a `SecretKey` and a `Parts` have none.
+/// `Io.show` writes each as `<abstract>`.
 ///
 /// **No key is wiped.** A key's bytes stay in the node's memory until the host
 /// collects them, and nothing in the library erases them sooner.
@@ -196,40 +196,22 @@ foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
 
 /// The public key that a secret key holds, its key pair's.
 export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey =
-    match Foreign.toBytes(rawSkToPk(secretBytes)) {
-        Some(publicBytes) -> PublicKey(publicBytes)
-      | None -> fault("libsodium answered no public key, and every secret key holds one")
-    }
-
-foreign fn rawSkToPk(secretBytes : Bytes) : Foreign.Term =
-    "libsodium_crypto_sign_ed25519:sk_to_pk/1"
+    PublicKey(Bytes.slice(secretBytes, seedSize, secretKeySize))
 
 /// The seed that a secret key holds, from which `keyPairFromSeed` makes its
 /// key pair again. It is as secret as the key.
 export fn seed(SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
-    match Foreign.toBytes(rawSkToSeed(secretBytes)) {
-        Some(seedBytes) -> seedBytes
-      | None -> fault("libsodium answered no seed, and every secret key holds one")
-    }
-
-foreign fn rawSkToSeed(secretBytes : Bytes) : Foreign.Term =
-    "libsodium_crypto_sign_ed25519:sk_to_seed/1"
+    Bytes.slice(secretBytes, 0, seedSize)
 
 /// The signature of the message under the secret key, followed by the
 /// message: `signatureSize` bytes longer than the message. `open` verifies it
 /// and answers the message.
 export fn sign(message : Bytes, SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
-    match Foreign.toBytes(rawSign(message, secretBytes)) {
-        Some(signedMessage) -> signedMessage
-      | None -> fault(refusedCause)
-    }
+    rawSign(message, secretBytes)
 
-foreign fn rawSign(message : Bytes, secretBytes : Bytes) : Foreign.Term =
+// libsodium's Ed25519 answers 0 for every key and every message.
+foreign fn rawSign(message : Bytes, secretBytes : Bytes) : Bytes =
     "libsodium_crypto_sign:crypto_sign/2"
-
-// The cause where libsodium refuses to sign, which its Ed25519 code does for
-// no key and no message.
-let refusedCause = "libsodium refused to sign, which it does for no key and no message"
 
 /// The message that a signed message holds, where its signature verifies the
 /// message under the public key. A signed message that does not verify
@@ -270,12 +252,10 @@ foreign fn rawOpen(signedMessage : Bytes, publicBytes : Bytes) : Foreign.Term =
 /// // => true
 /// ```
 export fn signDetached(message : Bytes, SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
-    match Foreign.toBytes(rawDetached(message, secretBytes)) {
-        Some(signature) -> signature
-      | None -> fault(refusedCause)
-    }
+    rawDetached(message, secretBytes)
 
-foreign fn rawDetached(message : Bytes, secretBytes : Bytes) : Foreign.Term =
+// libsodium's Ed25519 answers 0 for every key and every message.
+foreign fn rawDetached(message : Bytes, secretBytes : Bytes) : Bytes =
     "libsodium_crypto_sign:detached/2"
 
 /// Whether the signature verifies the message under the public key. A
@@ -338,12 +318,10 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// and neither `verifies` nor `open` does.
 export fn signParts(Parts(state) as parts : Parts,
                     SecretKey(secretBytes) as secretKey : SecretKey) : Bytes =
-    match Foreign.toBytes(rawFinalCreate(state, secretBytes)) {
-        Some(signature) -> signature
-      | None -> fault(refusedCause)
-    }
+    rawFinalCreate(state, secretBytes)
 
-foreign fn rawFinalCreate(state : State, secretBytes : Bytes) : Foreign.Term =
+// libsodium's Ed25519ph answers 0 for every key and every state.
+foreign fn rawFinalCreate(state : State, secretBytes : Bytes) : Bytes =
     "libsodium_crypto_sign:final_create/2"
 
 /// Whether the signature verifies, under the public key, the whole message
@@ -490,7 +468,7 @@ let openRefuses =
 
 // design §10: verifies answers false for a forged message or signature,
 // another key, and a signature that is not signatureSize bytes, 63, 65 and 0,
-// which the shim answers before the binding.
+// which verifies answers before the binding.
 let verifiesRefuses =
     Test.Case(name = "verifies answers false for what does not verify", run = fn() = {
         let #(signerPublic, signerSecret) = keyPair();
@@ -577,7 +555,7 @@ let partsVerify =
 
 // design §10: verifiesParts answers false for a forged part, a missing part,
 // a forged signature, another key, and a signature that is not signatureSize
-// bytes, 63, 65 and 0, which the shim answers before the binding.
+// bytes, 63, 65 and 0, which verifiesParts answers before the binding.
 let partsRefuse =
     Test.Case(name = "verifiesParts answers false for what does not verify", run = fn() = {
         let #(signerPublic, signerSecret) = keyPair();

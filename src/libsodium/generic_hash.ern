@@ -11,10 +11,11 @@
 /// **No password hash.** A hash is fast to compute, so a guesser tries many
 /// passwords against it. Hash a password with `Libsodium.PasswordHash`.
 ///
-/// **No verification.** The module answers hashes and compares none. Two
-/// hashes compared with `==` take a time that tells a forger how many of the
-/// first bytes match. Make a MAC that a program verifies with
-/// `Libsodium.Authentication`, whose `verifies` compares in constant time.
+/// **No verification.** The module answers hashes and compares none. Two hashes
+/// compared with `==` take a time that tells a forger how many of the first
+/// bytes match. Compare a hash under a key with `Libsodium.Helpers.areEqual`,
+/// which compares in constant time, or make a MAC with
+/// `Libsodium.Authentication`, whose `verifies` compares in constant time too.
 ///
 /// **The size.** Each hash takes the size of the hash it answers, in bytes,
 /// from `minimumHashSize`, 16, to `maximumHashSize`, 64, and answers `None`
