@@ -229,7 +229,7 @@ let copyTops : List(String) = ["examples/", "deploy/", "erl/", "test/"]
 // The most bytes a file of the log holds.
 let logCeiling : Int = 262144
 
-let measure : Int = 150
+let paragraphMeasure : Int = 150
 
 let sentenceMeasure : Int = 35
 
@@ -245,7 +245,8 @@ let ms : Int = 5000
 let shownBytes : Int = 60
 
 let paragraphNotice : String =
-    "paragraphs past \{measure} words, which no reader takes in whole; split each at its turn:"
+    "paragraphs past \{paragraphMeasure} words, which no reader takes in whole; split each at its "
+        <> "turn:"
 
 let sentenceNotice : String =
     "a first reader's sentences past \{sentenceMeasure} words; cut each at its joint:"
@@ -547,7 +548,7 @@ fn paragraphsOf(file : String, text : String) : List(Passage) = {
     List.filterMap(Markdown.located(text), fn(#(lineNumber, block)) = match block {
         Markdown.Paragraph(inlines) -> {
             let count = List.size(String.words(Markdown.text(inlines)));
-            if count > measure then
+            if count > paragraphMeasure then
                 Some(Passage(=file,
                              =lineNumber,
                              =count,
@@ -559,9 +560,6 @@ fn paragraphsOf(file : String, text : String) : List(Passage) = {
             None
     })
 }
-
-fn indentation(line : String) : Int =
-    String.size(line) - String.size(String.trimStart(line))
 
 // The line's first bytes as a finding shows them, a character they cut short
 // left out.
@@ -782,6 +780,9 @@ fn commandStep(place : String, reading : CommandReading, line : String) : Comman
     } else
         CommandReading(..reading, under = false, runsOn = false)
 }
+
+fn indentation(line : String) : Int =
+    String.size(line) - String.size(String.trimStart(line))
 
 // Whether the code block names Ernest as its language.
 fn isErnest(block : CodeBlock) : Bool =
@@ -1058,8 +1059,8 @@ fn naming(file : String,
     List.flatMap(lines, fn(#(index, line)) = {
         let words = List.map(String.words(line), fn(word) = #(word, bare(word)));
         let place = placeOf(file, index + 1);
-        let place = "\{place}\{namer} names ";
-        List.map(List.unique(List.filterMap(tailsOf(words), kindAt)), fn(kind) = place <> kind)
+        let opening = "\{place}\{namer} names ";
+        List.map(List.unique(List.filterMap(tailsOf(words), kindAt)), fn(kind) = opening <> kind)
     })
 
 fn tailsOf(words : Tail) : List(Tail) =

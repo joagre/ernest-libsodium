@@ -1,6 +1,6 @@
 # The full review
 
-The template's four readers, and any a copy adds below them, each over the whole of its area. Between them they read the documents, the log and the proposals aside, and all the code. It is expensive and runs seldom. What every release runs is [`release.md`](release.md)'s.
+The template's four readers, and any a copy adds below them, each over the whole of its area. It is the template's, as `CLAUDE.md` is, but for the readers a copy adds. Between them they read the documents, the log and the proposals aside, and all the code. It is expensive and runs seldom. What every release runs is [`release.md`](release.md)'s.
 
 ## When it runs
 
@@ -29,7 +29,7 @@ A reader's letter names its findings: C12 is the code reader's twelfth.
 - **C, the code reader.** Reads `src/`, `test/`, `examples/`, `tools/` and the files of `deploy/` whole, where they exist, with the Makefile, the launcher, `package.conf`, `.gitignore` and `.github/`, against `docs/design.md`, the report's §0, Appendix E.0's shape rules and the installed `guide/style.md`.
 
   "Report defects, every section of the design the code does not keep, code that no section states, comments that no longer hold, code that could be shorter and clearer, every name that does not say what its value or its work is, every `foreign fn` whose work Ernest could do, and every test that would pass with what it tests broken."
-- **D, the documents reader.** Reads every tracked Markdown document but the log and the proposals.
+- **D, the documents reader.** Reads every tracked document but the log and the proposals, Markdown or plain text: `LICENSE` among them, and any notice a copy keeps of the code it stands on.
 
   "Read each document against the design and the code it describes. Report every statement that is false or stale, every fact restated outside its owner or owned by no document (`CLAUDE.md`'s *Where a fact lives*), and every list that lives in two places."
 - **S, the security reader**, where the program takes input from a party other than whoever runs it: a socket, a request, a file another wrote. Reads the code that input reaches, with the design's sections for it.

@@ -21,15 +21,18 @@
 #   make lib      fills lib/: each package package.conf names unpacked there
 #                 from its archive by ern unpack, and then, in a checkout and
 #                 wherever erl/ stands, each Erlang application under erl/
-#                 built by its own make; it then lays the program's Erlang
-#                 out at the top, ebin/ and priv/, as a package holds it
+#                 built by its own make, naming no path of the checkout; it
+#                 then lays the program's Erlang out at the top, ebin/ and
+#                 priv/, as a package holds it
 #   make doc      the module pages, CommonMark under build/doc/, and the
 #                 manual pages, roff in one directory, build/man/man3/
 #   make format   lays every module out
 #   make release  in a checkout: the archive, build/NAME-VERSION.tar.gz, staged
 #                 in stage/NAME-VERSION/, and its checksum beside it: its
 #                 refusals first, then make test, then those that need erl/
-#                 built
+#                 built; each .so of its priv/ stripped of its debug
+#                 information, and a file of its ebin/ or priv/ that names
+#                 the checkout's path refused
 #                 a library: the archive also carries the module pages under
 #                 docs/modules/ and the manual pages under docs/man/man3/
 #   make install  builds, then installs under PREFIX, /usr/local by default,
@@ -137,20 +140,25 @@ all: lib build
 # download it from where package.conf gives one (report §11.9). The Erlang
 # applications are built in a checkout, where .git stands, and wherever erl/
 # stands; an unpacked archive has neither, and holds their modules in its
-# own ebin/. Where ERL_DEPS names an application and erl/ stands, they are
-# then laid out at the top by erlang, as a package holds them, so that a
-# checkout linked under another program's lib/ loads them (report §11.9).
-# Before anything there is written, privs and carried refuse another
-# application's priv/ and ERL_PRIV as make release does, and ebin/ and priv/
-# are emptied, so that no module removed under erl/ stays. Elsewhere, as in
-# an unpacked archive, nothing at the top is removed or written.
+# own ebin/. Each is built with two variables in its make's environment: CC,
+# make's compiler with -ffile-prefix-map=CURDIR=., and ERL_COMPILER_OPTIONS,
+# deterministic, so that what it builds names no path of the checkout. An
+# application whose own make sets CC keeps its own. Where ERL_DEPS names an
+# application and erl/ stands, the applications are then laid out at the top
+# by erlang, as a package holds them, so that a checkout linked under another
+# program's lib/ loads them (report §11.9). Before anything there is written,
+# privs and carried refuse another application's priv/ and ERL_PRIV as make
+# release does, and ebin/ and priv/ are emptied, so that no module removed
+# under erl/ stays. Elsewhere, as in an unpacked archive, nothing at the top
+# is removed or written.
 lib:
 	@mkdir -p lib
 	$(ERN) unpack
 	@test ! -e .git && test ! -d erl || for app in $(ERL_DEPS); do \
 	    test -f erl/$$app/Makefile || \
 	        { echo "erl/$$app is empty: git submodule update --init"; exit 1; }; \
-	    $(MAKE) -C erl/$$app || exit 1; \
+	    CC="$(CC) -ffile-prefix-map=$(CURDIR)=." ERL_COMPILER_OPTIONS=deterministic \
+	        $(MAKE) -C erl/$$app || exit 1; \
 	done
 	@if test -n "$(ERL_DEPS)" && test -d erl; then \
 	    $(privs); \
@@ -390,7 +398,8 @@ erlang = { if test -n "$(ERL_DEPS)" && test -d erl; then \
 # outside a checkout, where tools/ or .git does not stand, before
 # anything else; a development build of ern, whose version text has -dev or
 # +commit after the version (report §11.7); a PATH that finds no sha256sum,
-# which writes the archive's checksum; a tracked file changed and not
+# which writes the archive's checksum, and then, where ERL_PRIV names
+# anything, one that finds no strip; a tracked file changed and not
 # committed, or a file the archive would carry that git does not track,
 # ignored or not: one under src/, whose module ern build would compile, a
 # document of DOCS, package.conf, VERSION, the Makefile, the launcher, and
@@ -402,6 +411,12 @@ erlang = { if test -n "$(ERL_DEPS)" && test -d erl; then \
 # names a path where it has none or where ERL_DEPS names no application
 # NAME, ERL_DEPS empty among them, and a path it names that the build did
 # not make.
+#
+# Where ERL_PRIV names anything, strip -S strips the debug information from
+# each .so of the stage's priv/, and the checkout's build stays as it was.
+# Before the archive is written, it refuses a file of the stage's ebin/ or
+# priv/ that names the checkout's path, each file by its path in the stage,
+# and leaves the stage as it is.
 #
 # A library's archive carries its pages too, which ern doc writes from the
 # committed sources into the stage, so that no page an earlier ern left under
@@ -419,6 +434,9 @@ release:
 	esac
 	@command -v sha256sum >/dev/null || \
 	    { echo "make release writes the archive's checksum with sha256sum, which is not on PATH"; exit 1; }
+	@test -z "$(strip $(ERL_PRIV))" || command -v strip >/dev/null || \
+	    { echo "make release strips the debug information from each .so of priv/ with strip," \
+	        "which is not on PATH"; exit 1; }
 	@changed=$$($(GIT) status --porcelain --untracked-files=no) && \
 	untracked=$$($(GIT) ls-files --others -- src $(DOCS) Makefile VERSION package.conf \
 	    bin/$(NAME) $(if $(ERL_DEPS),,ebin priv)) || exit 1; \
@@ -435,6 +453,7 @@ release:
 	@$(call ercs,.,stage/$(NAME)-$(VERSION))
 	@$(call packages,stage/$(NAME)-$(VERSION))
 	@$(call erlang,stage/$(NAME)-$(VERSION))
+	$(if $(strip $(ERL_PRIV)),find stage/$(NAME)-$(VERSION)/priv -type f -name '*.so' -exec strip -S {} +)
 	if test -x bin/$(NAME); then mkdir -p stage/$(NAME)-$(VERSION)/bin && \
 	    cp bin/$(NAME) stage/$(NAME)-$(VERSION)/bin/; fi
 	tar chf - $(SOURCES) $(DOCS) Makefile VERSION package.conf | \
@@ -445,6 +464,17 @@ release:
 	    $(ERN) doc --doc-root $$pages/modules src && \
 	    $(ERN) doc --man --doc-root $$pages/man src && \
 	    mv $$pages/modules/_index.md $$pages/modules/README.md || exit 1; \
+	fi
+	@named=$$(cd stage/$(NAME)-$(VERSION) && for dir in ebin priv; do \
+	    test ! -d $$dir || grep -rlF -e '$(CURDIR)' $$dir; \
+	    test $$? -le 1 || exit 1; \
+	done) || exit 1; \
+	if test -n "$$named"; then \
+	    echo "the archive would carry this checkout's path, $(CURDIR), in these files:"; \
+	    printf '%s\n' "$$named" | sort; \
+	    echo "what erl/ built before make lib mapped its paths keeps them:" \
+	        "make release in a fresh clone"; \
+	    exit 1; \
 	fi
 	tar -czf build/$(NAME)-$(VERSION).tar.gz -C stage $(NAME)-$(VERSION)
 	cd build && sha256sum $(NAME)-$(VERSION).tar.gz > $(NAME)-$(VERSION).tar.gz.sha256
