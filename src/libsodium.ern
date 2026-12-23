@@ -1,90 +1,90 @@
-/// libsodium, the cryptography library, over its Erlang binding `libsodium`,
-/// which compiles libsodium into a NIF.
-///
-/// The library answers libsodium's version, and has a module for each of
-/// these pages of libsodium's documentation:
-///
-/// - public-key authenticated encryption, `Libsodium.Box`;
-/// - sealed boxes, `Libsodium.SealedBox`;
-/// - secret-key authenticated encryption, `Libsodium.SecretBox`;
-/// - password hashing, `Libsodium.PasswordHash`;
-/// - random data, `Libsodium.RandomBytes`;
-/// - public-key signatures, `Libsodium.Signature`;
-/// - key exchange, `Libsodium.KeyExchange`;
-/// - key encapsulation, `Libsodium.KeyEncapsulation`;
-/// - encrypted streams, `Libsodium.SecretStream`;
-/// - authenticated encryption with additional data, a module for each
-///   construction: `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`,
-///   `Libsodium.Aegis128L`, `Libsodium.Aes256Gcm`,
-///   `Libsodium.ChaCha20Poly1305Ietf` and `Libsodium.ChaCha20Poly1305`;
-/// - secret-key authentication, `Libsodium.Authentication`;
-/// - HMAC-SHA-2, a module for each function: `Libsodium.HmacSha256`,
-///   `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`;
-/// - IP address encryption, a module for each variant:
-///   `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
-///   `Libsodium.IpCrypt.ExtendedNonDeterministic` and
-///   `Libsodium.IpCrypt.PrefixPreserving`;
-/// - generic hashing, `Libsodium.GenericHash`;
-/// - key derivation, `Libsodium.KeyDerivation`;
-/// - HKDF, a module for each hash function: `Libsodium.HkdfSha256` and
-///   `Libsodium.HkdfSha512`;
-/// - short-input hashing, `Libsodium.ShortHash`;
-/// - extendable output functions, a module for each function:
-///   `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128`
-///   and `Libsodium.Shake256`;
-/// - helpers, `Libsodium.Helpers`;
-/// - padding, `Libsodium.Padding`;
-/// - point multiplication over Curve25519, `Libsodium.X25519`;
-/// - arithmetic over edwards25519, `Libsodium.Ed25519`;
-/// - the ristretto255 group, `Libsodium.Ristretto255`;
-/// - the scrypt memory-hard function, `Libsodium.Scrypt`;
-/// - the SHA-2 and SHA-3 hashes, a module for each function:
-///   `Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and
-///   `Libsodium.Sha3512`;
-/// - single-message authentication, `Libsodium.OneTimeAuthentication`;
-/// - key encapsulation by ML-KEM768 alone, `Libsodium.MlKem768`;
-/// - stream ciphers, a module for each cipher: `Libsodium.XSalsa20`,
-///   `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`,
-///   `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
-/// - HChaCha20, which libsodium's page of key derivation describes for
-///   extending a nonce, `Libsodium.HChaCha20`;
-/// - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
-///
-/// libsodium's page on converting Ed25519 keys to X25519 keys is bound in
-/// `Libsodium.Box`, by `Libsodium.Box.publicKeyFromSignature` and
-/// `Libsodium.Box.secretKeyFromSignature`.
-///
-/// A page's *Since* line, such as *Since libsodium 0.1.0*, gives this
-/// library's version, not the C library's.
-///
-/// A program that calls the library runs with the binding's `ebin` directory
-/// on its load path. The binding loads its NIF from the `priv` directory
-/// beside that `ebin`. A program that names the package in its `package.conf`
-/// has both from the package. So does a program run against the
-/// installation's package, once the library's `make install` has entered the
-/// library there (report §11.9). A run against a checkout of the library takes
-/// them from the checkout's `erl`, by `--libs-dir`.
-///
-/// Run without the binding's `ebin`, a call faults with a cause that names the
-/// binding's module it calls, such as `foreign function
-/// libsodium_version:version_string/0: no module libsodium_version on the load path`.
-/// Run with that `ebin` and without the NIF, a call faults with a cause such
-/// as `foreign function libsodium_version:version_string/0 raised error:undef`.
-/// The host writes on standard error why the NIF did not load.
-///
-/// The NIF runs inside the node. A defect in the C code of libsodium or of the
-/// binding ends the node, and not only the call.
-///
-/// ## Examples
-///
-/// The version of the libsodium that the binding compiles in:
-///
-/// ```ernest
-/// Libsodium.version()
-/// // => "1.0.22"
-/// ```
-///
-/// since 0.1.0
+//! libsodium, the cryptography library, over its Erlang binding `libsodium`,
+//! which compiles libsodium into a NIF.
+//!
+//! The library answers libsodium's version, and has a module for each of
+//! these pages of libsodium's documentation:
+//!
+//! - public-key authenticated encryption, `Libsodium.Box`;
+//! - sealed boxes, `Libsodium.SealedBox`;
+//! - secret-key authenticated encryption, `Libsodium.SecretBox`;
+//! - password hashing, `Libsodium.PasswordHash`;
+//! - random data, `Libsodium.RandomBytes`;
+//! - public-key signatures, `Libsodium.Signature`;
+//! - key exchange, `Libsodium.KeyExchange`;
+//! - key encapsulation, `Libsodium.KeyEncapsulation`;
+//! - encrypted streams, `Libsodium.SecretStream`;
+//! - authenticated encryption with additional data, a module for each
+//!   construction: `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`,
+//!   `Libsodium.Aegis128L`, `Libsodium.Aes256Gcm`,
+//!   `Libsodium.ChaCha20Poly1305Ietf` and `Libsodium.ChaCha20Poly1305`;
+//! - secret-key authentication, `Libsodium.Authentication`;
+//! - HMAC-SHA-2, a module for each function: `Libsodium.HmacSha256`,
+//!   `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`;
+//! - IP address encryption, a module for each variant:
+//!   `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`,
+//!   `Libsodium.IpCrypt.ExtendedNonDeterministic` and
+//!   `Libsodium.IpCrypt.PrefixPreserving`;
+//! - generic hashing, `Libsodium.GenericHash`;
+//! - key derivation, `Libsodium.KeyDerivation`;
+//! - HKDF, a module for each hash function: `Libsodium.HkdfSha256` and
+//!   `Libsodium.HkdfSha512`;
+//! - short-input hashing, `Libsodium.ShortHash`;
+//! - extendable output functions, a module for each function:
+//!   `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128`
+//!   and `Libsodium.Shake256`;
+//! - helpers, `Libsodium.Helpers`;
+//! - padding, `Libsodium.Padding`;
+//! - point multiplication over Curve25519, `Libsodium.X25519`;
+//! - arithmetic over edwards25519, `Libsodium.Ed25519`;
+//! - the ristretto255 group, `Libsodium.Ristretto255`;
+//! - the scrypt memory-hard function, `Libsodium.Scrypt`;
+//! - the SHA-2 and SHA-3 hashes, a module for each function:
+//!   `Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and
+//!   `Libsodium.Sha3512`;
+//! - single-message authentication, `Libsodium.OneTimeAuthentication`;
+//! - key encapsulation by ML-KEM768 alone, `Libsodium.MlKem768`;
+//! - stream ciphers, a module for each cipher: `Libsodium.XSalsa20`,
+//!   `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`,
+//!   `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
+//! - HChaCha20, which libsodium's page of key derivation describes for
+//!   extending a nonce, `Libsodium.HChaCha20`;
+//! - the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
+//!
+//! libsodium's page on converting Ed25519 keys to X25519 keys is bound in
+//! `Libsodium.Box`, by `Libsodium.Box.publicKeyFromSignature` and
+//! `Libsodium.Box.secretKeyFromSignature`.
+//!
+//! A page's *Since* line, such as *Since libsodium 0.1.0*, gives this
+//! library's version, not the C library's.
+//!
+//! A program that calls the library runs with the binding's `ebin` directory
+//! on its load path. The binding loads its NIF from the `priv` directory
+//! beside that `ebin`. A program that names the package in its `package.conf`
+//! has both from the package. So does a program run against the
+//! installation's package, once the library's `make install` has entered the
+//! library there (report §11.9). A run against a checkout of the library takes
+//! them from the checkout's `erl`, by `--libs-dir`.
+//!
+//! Run without the binding's `ebin`, a call faults with a cause that names the
+//! binding's module it calls, such as `foreign function
+//! libsodium_version:version_string/0: no module libsodium_version on the load path`.
+//! Run with that `ebin` and without the NIF, a call faults with a cause such
+//! as `foreign function libsodium_version:version_string/0 raised error:undef`.
+//! The host writes on standard error why the NIF did not load.
+//!
+//! The NIF runs inside the node. A defect in the C code of libsodium or of the
+//! binding ends the node, and not only the call.
+//!
+//! ## Examples
+//!
+//! The version of the libsodium that the binding compiles in:
+//!
+//! ```ernest
+//! Libsodium.version()
+//! // => "1.0.22"
+//! ```
+//!
+//! since 0.1.0
 
 /// The version of the libsodium that the binding compiles in, as libsodium's
 /// `sodium_version_string` writes it.

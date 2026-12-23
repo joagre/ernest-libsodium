@@ -1,54 +1,54 @@
-/// Padding, libsodium's `sodium_pad` and `sodium_unpad`, by ISO/IEC 7816-4.
-///
-/// Sealing adds a fixed number of bytes to a message, so the length of a sealed
-/// message tells how long the message is. Padding hides a message's length up
-/// to a block: pad the message to a multiple of a block size before sealing it,
-/// and unpad it after opening it.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **The padding.** `pad` adds the byte 128 and then zeros, up to the next
-/// multiple of the block size. It always adds at least one byte, so a message
-/// that fills its blocks gains a whole block.
-///
-/// **What it hides.** Each message shorter than the block size pads to one
-/// block, and so every such message seals to one length. A longer block hides
-/// more of the length, and costs more bytes to send.
-///
-/// **Unpadding refuses.** `unpad` answers `None` for bytes that are not
-/// padded to its block size. A sealed message that opens was padded by its
-/// sender, so a refusal there means the two parties use two block sizes.
-///
-/// **Padding hides nothing else.** The message stays readable in the padded
-/// bytes. Seal them, with `Libsodium.SecretBox` or an AEAD module.
-///
-/// ## Examples
-///
-/// A message padded to a block of 16 bytes, sealed, opened and unpadded:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.SecretBox.randomKey();
-///     let nonce = Libsodium.SecretBox.randomNonce();
-///     let padded <- Libsodium.Padding.pad(String.toUtf8("yes"), 16);
-///     let ciphertext = Libsodium.SecretBox.seal(padded, nonce, key);
-///     let opened <- Libsodium.SecretBox.open(ciphertext, nonce, key);
-///     let message <- Libsodium.Padding.unpad(opened, 16);
-///     String.fromUtf8(message)
-/// }
-/// // => Some("yes")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.SecretBox` and the AEAD modules, such as
-/// `Libsodium.XChaCha20Poly1305`, to seal the padded message, and
-/// `Libsodium.Helpers` to write it out in Base64.
-///
-/// since 0.1.0
+//! Padding, libsodium's `sodium_pad` and `sodium_unpad`, by ISO/IEC 7816-4.
+//!
+//! Sealing adds a fixed number of bytes to a message, so the length of a sealed
+//! message tells how long the message is. Padding hides a message's length up
+//! to a block: pad the message to a multiple of a block size before sealing it,
+//! and unpad it after opening it.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **The padding.** `pad` adds the byte 128 and then zeros, up to the next
+//! multiple of the block size. It always adds at least one byte, so a message
+//! that fills its blocks gains a whole block.
+//!
+//! **What it hides.** Each message shorter than the block size pads to one
+//! block, and so every such message seals to one length. A longer block hides
+//! more of the length, and costs more bytes to send.
+//!
+//! **Unpadding refuses.** `unpad` answers `None` for bytes that are not
+//! padded to its block size. A sealed message that opens was padded by its
+//! sender, so a refusal there means the two parties use two block sizes.
+//!
+//! **Padding hides nothing else.** The message stays readable in the padded
+//! bytes. Seal them, with `Libsodium.SecretBox` or an AEAD module.
+//!
+//! ## Examples
+//!
+//! A message padded to a block of 16 bytes, sealed, opened and unpadded:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.SecretBox.randomKey();
+//!     let nonce = Libsodium.SecretBox.randomNonce();
+//!     let padded <- Libsodium.Padding.pad(String.toUtf8("yes"), 16);
+//!     let ciphertext = Libsodium.SecretBox.seal(padded, nonce, key);
+//!     let opened <- Libsodium.SecretBox.open(ciphertext, nonce, key);
+//!     let message <- Libsodium.Padding.unpad(opened, 16);
+//!     String.fromUtf8(message)
+//! }
+//! // => Some("yes")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.SecretBox` and the AEAD modules, such as
+//! `Libsodium.XChaCha20Poly1305`, to seal the padded message, and
+//! `Libsodium.Helpers` to write it out in Base64.
+//!
+//! since 0.1.0
 
 /// The message padded to a multiple of the block size, at least one byte
 /// longer than the message. A block size below 1 or of 18446744073709551616,

@@ -1,89 +1,89 @@
-/// The ristretto255 group, libsodium's `crypto_core_ristretto255` and
-/// `crypto_scalarmult_ristretto255`: a group of prime order built over
-/// Curve25519, the scalars modulo its order, and the operations between them.
-///
-/// The module serves a protocol built over a group of prime order, such as a
-/// blinded computation, an oblivious pseudorandom function or a key agreement
-/// a protocol defines. To sign a message, use `Libsodium.Signature`, and to
-/// agree on keys, `Libsodium.KeyExchange`. RFC 9496 specifies the group.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **No cofactor.** edwards25519, which `Libsodium.Ed25519` binds, holds
-/// points outside its main subgroup, which a protocol must refuse or clear.
-/// ristretto255 holds none: each point but the identity has the group's
-/// prime order, and each point has one encoding. A new protocol uses this
-/// module rather than `Libsodium.Ed25519`.
-///
-/// **Points.** A `Point` is an element of the group in its canonical encoding
-/// of `pointSize` bytes, and `pointFromBytes` refuses any other bytes. The
-/// identity is a point, the 32 zero bytes. `multiply` and `multiplyBase`
-/// answer `None` where the product is the identity: for a scalar of zero, and
-/// for the identity multiplied. Two points are equal where their bytes are.
-///
-/// **Scalars.** A `Scalar` is a number below L, the order of the group,
-/// 2^252 + 27742317777372353535851937790883648493, in `scalarSize` bytes,
-/// little-endian. `scalarFromBytes` refuses a number at or above L, and
-/// `reduce` takes `wideScalarSize` bytes, such as a hash, modulo L. The
-/// arithmetic of scalars is modulo L. A `Scalar` has no equality, and
-/// `Io.show` writes a point and a scalar as `<abstract>`.
-///
-/// **Hashing to the group.** `pointFromHash` maps `hashSize` bytes to a
-/// point, the same at every call. Given a hash of `hashSize` bytes, such as
-/// `Libsodium.GenericHash`'s, it hashes a message to the group.
-///
-/// **No scalar is wiped.** A scalar's bytes stay in the node's memory until
-/// the host collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// The blinded computation of libsodium's page: the first party learns f(x),
-/// p(x) multiplied by k, where p(x) maps its input x to a point. The second
-/// party holds the secret k, and never sees x:
-///
-/// ```ernest
-/// {
-///     let input = Libsodium.RandomBytes.draw(Libsodium.Ristretto255.hashSize);
-///     let blind = Libsodium.Ristretto255.randomScalar();
-///     let secret = Libsodium.Ristretto255.randomScalar();
-///     // The first party sends a, its input's point p(x) plus the base point
-///     // multiplied by its blind r.
-///     let inputPoint = Libsodium.Ristretto255.pointFromHash(input);
-///     let blinded = match #(inputPoint, Libsodium.Ristretto255.multiplyBase(blind)) {
-///         #(Some(point), Some(blinding)) -> Some(Libsodium.Ristretto255.add(point, blinding))
-///       | _ -> None
-///     };
-///     // The second party sends v, its public key, the base point multiplied by
-///     // its secret k, and b, a multiplied by k.
-///     let publicKey = Libsodium.Ristretto255.multiplyBase(secret);
-///     let evaluated =
-///         Option.andThen(blinded, fn(point) = Libsodium.Ristretto255.multiply(secret, point));
-///     // The first party adds v multiplied by -r to b, which leaves f(x).
-///     let minusBlind = Libsodium.Ristretto255.negate(blind);
-///     let unblinding =
-///         Option.andThen(publicKey,
-///                        fn(point) = Libsodium.Ristretto255.multiply(minusBlind, point));
-///     let output = match #(evaluated, unblinding) {
-///         #(Some(point), Some(other)) -> Some(Libsodium.Ristretto255.add(point, other))
-///       | _ -> None
-///     };
-///     output
-///         == Option.andThen(inputPoint,
-///                           fn(point) = Libsodium.Ristretto255.multiply(secret, point))
-/// }
-/// // => true
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Ed25519`, the curve's main subgroup with its cofactor,
-/// `Libsodium.X25519` for a protocol that names X25519, and
-/// `Libsodium.Signature`, which signs over edwards25519.
-///
-/// since 0.1.0
+//! The ristretto255 group, libsodium's `crypto_core_ristretto255` and
+//! `crypto_scalarmult_ristretto255`: a group of prime order built over
+//! Curve25519, the scalars modulo its order, and the operations between them.
+//!
+//! The module serves a protocol built over a group of prime order, such as a
+//! blinded computation, an oblivious pseudorandom function or a key agreement
+//! a protocol defines. To sign a message, use `Libsodium.Signature`, and to
+//! agree on keys, `Libsodium.KeyExchange`. RFC 9496 specifies the group.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **No cofactor.** edwards25519, which `Libsodium.Ed25519` binds, holds
+//! points outside its main subgroup, which a protocol must refuse or clear.
+//! ristretto255 holds none: each point but the identity has the group's
+//! prime order, and each point has one encoding. A new protocol uses this
+//! module rather than `Libsodium.Ed25519`.
+//!
+//! **Points.** A `Point` is an element of the group in its canonical encoding
+//! of `pointSize` bytes, and `pointFromBytes` refuses any other bytes. The
+//! identity is a point, the 32 zero bytes. `multiply` and `multiplyBase`
+//! answer `None` where the product is the identity: for a scalar of zero, and
+//! for the identity multiplied. Two points are equal where their bytes are.
+//!
+//! **Scalars.** A `Scalar` is a number below L, the order of the group,
+//! 2^252 + 27742317777372353535851937790883648493, in `scalarSize` bytes,
+//! little-endian. `scalarFromBytes` refuses a number at or above L, and
+//! `reduce` takes `wideScalarSize` bytes, such as a hash, modulo L. The
+//! arithmetic of scalars is modulo L. A `Scalar` has no equality, and
+//! `Io.show` writes a point and a scalar as `<abstract>`.
+//!
+//! **Hashing to the group.** `pointFromHash` maps `hashSize` bytes to a
+//! point, the same at every call. Given a hash of `hashSize` bytes, such as
+//! `Libsodium.GenericHash`'s, it hashes a message to the group.
+//!
+//! **No scalar is wiped.** A scalar's bytes stay in the node's memory until
+//! the host collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! The blinded computation of libsodium's page: the first party learns f(x),
+//! p(x) multiplied by k, where p(x) maps its input x to a point. The second
+//! party holds the secret k, and never sees x:
+//!
+//! ```ernest
+//! {
+//!     let input = Libsodium.RandomBytes.draw(Libsodium.Ristretto255.hashSize);
+//!     let blind = Libsodium.Ristretto255.randomScalar();
+//!     let secret = Libsodium.Ristretto255.randomScalar();
+//!     // The first party sends a, its input's point p(x) plus the base point
+//!     // multiplied by its blind r.
+//!     let inputPoint = Libsodium.Ristretto255.pointFromHash(input);
+//!     let blinded = match #(inputPoint, Libsodium.Ristretto255.multiplyBase(blind)) {
+//!         #(Some(point), Some(blinding)) -> Some(Libsodium.Ristretto255.add(point, blinding))
+//!       | _ -> None
+//!     };
+//!     // The second party sends v, its public key, the base point multiplied by
+//!     // its secret k, and b, a multiplied by k.
+//!     let publicKey = Libsodium.Ristretto255.multiplyBase(secret);
+//!     let evaluated =
+//!         Option.andThen(blinded, fn(point) = Libsodium.Ristretto255.multiply(secret, point));
+//!     // The first party adds v multiplied by -r to b, which leaves f(x).
+//!     let minusBlind = Libsodium.Ristretto255.negate(blind);
+//!     let unblinding =
+//!         Option.andThen(publicKey,
+//!                        fn(point) = Libsodium.Ristretto255.multiply(minusBlind, point));
+//!     let output = match #(evaluated, unblinding) {
+//!         #(Some(point), Some(other)) -> Some(Libsodium.Ristretto255.add(point, other))
+//!       | _ -> None
+//!     };
+//!     output
+//!         == Option.andThen(inputPoint,
+//!                           fn(point) = Libsodium.Ristretto255.multiply(secret, point))
+//! }
+//! // => true
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Ed25519`, the curve's main subgroup with its cofactor,
+//! `Libsodium.X25519` for a protocol that names X25519, and
+//! `Libsodium.Signature`, which signs over edwards25519.
+//!
+//! since 0.1.0
 
 /// An element of the group, in its canonical encoding. Two points are equal
 /// where their bytes are.

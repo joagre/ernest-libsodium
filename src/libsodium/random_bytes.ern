@@ -1,68 +1,68 @@
-/// Random data, libsodium's `randombytes`: unpredictable bytes and numbers
-/// from the operating system's generator.
-///
-/// Use it for data that must not be guessed: a key, a nonce, a salt, or
-/// anything else that must be unpredictable. `draw` answers bytes and
-/// `drawInt` a number below a bound.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **The generator.** `draw` and `drawInt` draw from the operating system's
-/// generator, `getrandom` on Linux, which is libsodium's default. A call of
-/// `draw` or `bytesFromSeed` for more than 64 KiB runs on a dirty scheduler of
-/// the host, so the node's other processes keep running while it works.
-///
-/// **Ernest's own.** Ernest's `Crypto.randomBytes` answers random bytes too,
-/// from the host's strong random source, and needs no libsodium. This module
-/// serves where a program wants libsodium's generator, a number below a
-/// bound, or the same bytes again from a seed.
-///
-/// **A restored virtual machine.** libsodium warns that the draws may repeat
-/// in a virtual machine that is restored from a snapshot.
-///
-/// **Bytes from a seed.** `bytesFromSeed` answers the same bytes for the same
-/// seed at every call, for a test or for data that must be made again. They
-/// are only as unpredictable as the seed.
-///
-/// ## Examples
-///
-/// A key's worth of random bytes:
-///
-/// ```ernest
-/// Bytes.size(Libsodium.RandomBytes.draw(32))
-/// // => 32
-/// ```
-///
-/// A throw of a die, the number that `drawInt(6)` draws, plus 1:
-///
-/// ```ernest
-/// {
-///     let throw = Libsodium.RandomBytes.drawInt(6) + 1;
-///     throw >= 1 && throw <= 6
-/// }
-/// // => true
-/// ```
-///
-/// The same bytes made again from one seed, as a test makes its data:
-///
-/// ```ernest
-/// {
-///     let seed = Bytes.repeat(<<7>>, Libsodium.RandomBytes.seedSize);
-///     Libsodium.RandomBytes.bytesFromSeed(seed, 16)
-///         == Libsodium.RandomBytes.bytesFromSeed(seed, 16)
-/// }
-/// // => true
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Box`, `Libsodium.SecretBox` and `Libsodium.PasswordHash`, whose
-/// nonces and salts are drawn by `draw`.
-///
-/// since 0.1.0
+//! Random data, libsodium's `randombytes`: unpredictable bytes and numbers
+//! from the operating system's generator.
+//!
+//! Use it for data that must not be guessed: a key, a nonce, a salt, or
+//! anything else that must be unpredictable. `draw` answers bytes and
+//! `drawInt` a number below a bound.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **The generator.** `draw` and `drawInt` draw from the operating system's
+//! generator, `getrandom` on Linux, which is libsodium's default. A call of
+//! `draw` or `bytesFromSeed` for more than 64 KiB runs on a dirty scheduler of
+//! the host, so the node's other processes keep running while it works.
+//!
+//! **Ernest's own.** Ernest's `Crypto.randomBytes` answers random bytes too,
+//! from the host's strong random source, and needs no libsodium. This module
+//! serves where a program wants libsodium's generator, a number below a
+//! bound, or the same bytes again from a seed.
+//!
+//! **A restored virtual machine.** libsodium warns that the draws may repeat
+//! in a virtual machine that is restored from a snapshot.
+//!
+//! **Bytes from a seed.** `bytesFromSeed` answers the same bytes for the same
+//! seed at every call, for a test or for data that must be made again. They
+//! are only as unpredictable as the seed.
+//!
+//! ## Examples
+//!
+//! A key's worth of random bytes:
+//!
+//! ```ernest
+//! Bytes.size(Libsodium.RandomBytes.draw(32))
+//! // => 32
+//! ```
+//!
+//! A throw of a die, the number that `drawInt(6)` draws, plus 1:
+//!
+//! ```ernest
+//! {
+//!     let throw = Libsodium.RandomBytes.drawInt(6) + 1;
+//!     throw >= 1 && throw <= 6
+//! }
+//! // => true
+//! ```
+//!
+//! The same bytes made again from one seed, as a test makes its data:
+//!
+//! ```ernest
+//! {
+//!     let seed = Bytes.repeat(<<7>>, Libsodium.RandomBytes.seedSize);
+//!     Libsodium.RandomBytes.bytesFromSeed(seed, 16)
+//!         == Libsodium.RandomBytes.bytesFromSeed(seed, 16)
+//! }
+//! // => true
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Box`, `Libsodium.SecretBox` and `Libsodium.PasswordHash`, whose
+//! nonces and salts are drawn by `draw`.
+//!
+//! since 0.1.0
 
 /// The size of a seed in bytes, 32.
 export let seedSize : Int = 32

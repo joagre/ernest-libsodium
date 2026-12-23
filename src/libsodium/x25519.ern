@@ -1,61 +1,61 @@
-/// Point multiplication over Curve25519, libsodium's `crypto_scalarmult`: the
-/// X25519 function, over the keys of `Libsodium.Box`.
-///
-/// `multiply` answers the X25519 product of a party's secret key and its
-/// peer's public key. The peer computes the same product from its own secret
-/// key and the party's public key.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Only where a protocol names X25519.** Use this module to implement a
-/// protocol that specifies X25519 itself. Two parties who only need to agree
-/// on keys use `Libsodium.KeyExchange`. A party who sends a key to a public
-/// key uses `Libsodium.KeyEncapsulation`.
-///
-/// **The product is no key.** The product is not uniform, and more than one
-/// public key gives the same product. Hash it with both public keys before it
-/// serves as a key, as `Libsodium.KeyExchange` does.
-///
-/// **Keys.** The keys are those of `Libsodium.Box`. `Libsodium.Box.keyPair`
-/// draws a key pair, and `Libsodium.Box.publicKey` answers the public key of
-/// a secret key, the base point multiplied by it. `multiply` never fails,
-/// since `Libsodium.Box.publicKeyFromBytes` refuses a public key of low order.
-///
-/// **No key is wiped.** A key's bytes, and a product's, stay in the node's
-/// memory until the host collects them, and nothing in the library erases
-/// them sooner.
-///
-/// ## Examples
-///
-/// A client and a server each hash their product with both public keys, the
-/// client's first, and hold the same key:
-///
-/// ```ernest
-/// {
-///     let #(clientPublic, clientSecret) = Libsodium.Box.keyPair();
-///     let #(serverPublic, serverSecret) = Libsodium.Box.keyPair();
-///     let clientBytes = Libsodium.Box.publicKeyToBytes(clientPublic);
-///     let serverBytes = Libsodium.Box.publicKeyToBytes(serverPublic);
-///     let keyOf =
-///         fn(product) =
-///             Libsodium.GenericHash.hash(<<product:bytes, clientBytes:bytes, serverBytes:bytes>>,
-///                                        32);
-///     keyOf(Libsodium.X25519.multiply(clientSecret, serverPublic))
-///         == keyOf(Libsodium.X25519.multiply(serverSecret, clientPublic))
-/// }
-/// // => true
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Box`, whose keys the module multiplies, `Libsodium.KeyExchange`
-/// and `Libsodium.KeyEncapsulation` to agree on keys, and
-/// `Libsodium.Ristretto255` to build a protocol over a prime-order group.
-///
-/// since 0.1.0
+//! Point multiplication over Curve25519, libsodium's `crypto_scalarmult`: the
+//! X25519 function, over the keys of `Libsodium.Box`.
+//!
+//! `multiply` answers the X25519 product of a party's secret key and its
+//! peer's public key. The peer computes the same product from its own secret
+//! key and the party's public key.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Only where a protocol names X25519.** Use this module to implement a
+//! protocol that specifies X25519 itself. Two parties who only need to agree
+//! on keys use `Libsodium.KeyExchange`. A party who sends a key to a public
+//! key uses `Libsodium.KeyEncapsulation`.
+//!
+//! **The product is no key.** The product is not uniform, and more than one
+//! public key gives the same product. Hash it with both public keys before it
+//! serves as a key, as `Libsodium.KeyExchange` does.
+//!
+//! **Keys.** The keys are those of `Libsodium.Box`. `Libsodium.Box.keyPair`
+//! draws a key pair, and `Libsodium.Box.publicKey` answers the public key of
+//! a secret key, the base point multiplied by it. `multiply` never fails,
+//! since `Libsodium.Box.publicKeyFromBytes` refuses a public key of low order.
+//!
+//! **No key is wiped.** A key's bytes, and a product's, stay in the node's
+//! memory until the host collects them, and nothing in the library erases
+//! them sooner.
+//!
+//! ## Examples
+//!
+//! A client and a server each hash their product with both public keys, the
+//! client's first, and hold the same key:
+//!
+//! ```ernest
+//! {
+//!     let #(clientPublic, clientSecret) = Libsodium.Box.keyPair();
+//!     let #(serverPublic, serverSecret) = Libsodium.Box.keyPair();
+//!     let clientBytes = Libsodium.Box.publicKeyToBytes(clientPublic);
+//!     let serverBytes = Libsodium.Box.publicKeyToBytes(serverPublic);
+//!     let keyOf =
+//!         fn(product) =
+//!             Libsodium.GenericHash.hash(<<product:bytes, clientBytes:bytes, serverBytes:bytes>>,
+//!                                        32);
+//!     keyOf(Libsodium.X25519.multiply(clientSecret, serverPublic))
+//!         == keyOf(Libsodium.X25519.multiply(serverSecret, clientPublic))
+//! }
+//! // => true
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Box`, whose keys the module multiplies, `Libsodium.KeyExchange`
+//! and `Libsodium.KeyEncapsulation` to agree on keys, and
+//! `Libsodium.Ristretto255` to build a protocol over a prime-order group.
+//!
+//! since 0.1.0
 
 /// The size of a product in bytes, 32.
 ///

@@ -1,73 +1,73 @@
-/// Key derivation, libsodium's `crypto_kdf`, over BLAKE2b.
-///
-/// Use it for many subkeys from one master key, one for each purpose of a
-/// program: a key to seal messages, a key to authenticate tokens, a key for
-/// each user's files. The program keeps one secret, the master key, and
-/// derives each subkey again whenever it needs it.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **An id and a context.** A subkey is named by an id and a context. The id
-/// is a number from 0 to 18446744073709551615, 2^64 − 1, such as a counter or
-/// a user's number. The context names what the subkeys are for, in
-/// `contextSize`, 8, bytes of UTF-8, such as `"Messages"` or `"UserFile"`. One
-/// master key, one id and one context always give the same subkey, and
-/// another id or another context gives another.
-///
-/// **What a subkey tells.** A subkey tells nothing of the master key, nor of
-/// any other subkey derived from it.
-///
-/// **A subkey is bytes.** `deriveKey` answers from 16 to 64 bytes, as many as
-/// the program asks. Another module's `keyFromBytes` makes them its key, such
-/// as `Libsodium.SecretBox.keyFromBytes` for a subkey of 32 bytes.
-///
-/// **No password.** A master key is drawn at random or taken whole from
-/// outside. A key from a password comes from `Libsodium.PasswordHash`, whose
-/// `deriveKey` makes a guess slow.
-///
-/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from outside
-/// bytes by `keyFromBytes`, which checks the length alone. It has no equality,
-/// and `Io.show` writes it as `<abstract>`.
-///
-/// **No key is wiped.** The bytes of a master key and of a subkey stay in the
-/// node's memory until the host collects them, and nothing in the library
-/// erases them sooner.
-///
-/// ## Examples
-///
-/// A subkey for sealing messages, made a secret box's key, and derived again
-/// to open what it sealed:
-///
-/// ```ernest
-/// {
-///     let master = Libsodium.KeyDerivation.randomKey();
-///     let nonce = Libsodium.SecretBox.randomNonce();
-///     let messagesKey =
-///         fn() =
-///             Option.andThen(Libsodium.KeyDerivation.deriveKey(master, 1, "Messages", 32),
-///                            Libsodium.SecretBox.keyFromBytes);
-///     let opened = {
-///         let sealingKey <- messagesKey();
-///         let ciphertext = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, sealingKey);
-///         let openingKey <- messagesKey();
-///         Libsodium.SecretBox.open(ciphertext, nonce, openingKey)
-///     };
-///     Option.andThen(opened, String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512` for HKDF, where a protocol
-/// names it or the material is not a uniform key, `Libsodium.PasswordHash` for
-/// a key from a password, and `Libsodium.SecretBox`, whose `keyFromBytes`
-/// takes a subkey of 32 bytes.
-///
-/// since 0.1.0
+//! Key derivation, libsodium's `crypto_kdf`, over BLAKE2b.
+//!
+//! Use it for many subkeys from one master key, one for each purpose of a
+//! program: a key to seal messages, a key to authenticate tokens, a key for
+//! each user's files. The program keeps one secret, the master key, and
+//! derives each subkey again whenever it needs it.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **An id and a context.** A subkey is named by an id and a context. The id
+//! is a number from 0 to 18446744073709551615, 2^64 − 1, such as a counter or
+//! a user's number. The context names what the subkeys are for, in
+//! `contextSize`, 8, bytes of UTF-8, such as `"Messages"` or `"UserFile"`. One
+//! master key, one id and one context always give the same subkey, and
+//! another id or another context gives another.
+//!
+//! **What a subkey tells.** A subkey tells nothing of the master key, nor of
+//! any other subkey derived from it.
+//!
+//! **A subkey is bytes.** `deriveKey` answers from 16 to 64 bytes, as many as
+//! the program asks. Another module's `keyFromBytes` makes them its key, such
+//! as `Libsodium.SecretBox.keyFromBytes` for a subkey of 32 bytes.
+//!
+//! **No password.** A master key is drawn at random or taken whole from
+//! outside. A key from a password comes from `Libsodium.PasswordHash`, whose
+//! `deriveKey` makes a guess slow.
+//!
+//! **Keys.** A `Key` is an abstract type, made by `randomKey`, and from outside
+//! bytes by `keyFromBytes`, which checks the length alone. It has no equality,
+//! and `Io.show` writes it as `<abstract>`.
+//!
+//! **No key is wiped.** The bytes of a master key and of a subkey stay in the
+//! node's memory until the host collects them, and nothing in the library
+//! erases them sooner.
+//!
+//! ## Examples
+//!
+//! A subkey for sealing messages, made a secret box's key, and derived again
+//! to open what it sealed:
+//!
+//! ```ernest
+//! {
+//!     let master = Libsodium.KeyDerivation.randomKey();
+//!     let nonce = Libsodium.SecretBox.randomNonce();
+//!     let messagesKey =
+//!         fn() =
+//!             Option.andThen(Libsodium.KeyDerivation.deriveKey(master, 1, "Messages", 32),
+//!                            Libsodium.SecretBox.keyFromBytes);
+//!     let opened = {
+//!         let sealingKey <- messagesKey();
+//!         let ciphertext = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, sealingKey);
+//!         let openingKey <- messagesKey();
+//!         Libsodium.SecretBox.open(ciphertext, nonce, openingKey)
+//!     };
+//!     Option.andThen(opened, String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512` for HKDF, where a protocol
+//! names it or the material is not a uniform key, `Libsodium.PasswordHash` for
+//! a key from a password, and `Libsodium.SecretBox`, whose `keyFromBytes`
+//! takes a subkey of 32 bytes.
+//!
+//! since 0.1.0
 
 /// A master key, from which subkeys are derived. It has no equality.
 ///

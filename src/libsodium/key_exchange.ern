@@ -1,69 +1,69 @@
-/// Key exchange, libsodium's `crypto_kx`, over X25519 and BLAKE2b.
-///
-/// A client and a server each hold a key pair and give each other their
-/// public keys. From its own secret key and the other's public key, each
-/// party computes the same two session keys, and no secret crosses between
-/// them. Each party must already trust that the public key it holds is its
-/// peer's, since the exchange shows only that the peer holds the matching
-/// secret key.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Two keys, one for each direction.** The session keys are a
-/// `SessionKeys`, whose field `incoming` opens what the peer sends and whose
-/// field `outgoing` seals what the party sends. The client's `incoming` is the
-/// server's `outgoing`, and its `outgoing` the server's `incoming`. Each is a
-/// `Libsodium.SecretBox.Key`, which seals and opens with `Libsodium.SecretBox`
-/// as it is, under that module's rule for nonces. A program that wants the
-/// keys for another construction takes their bytes through
-/// `Libsodium.SecretBox.keyToBytes`.
-///
-/// **Not post-quantum.** libsodium notes that its key exchange is not secure
-/// against a quantum computer, and that a new protocol should use key
-/// encapsulation instead.
-///
-/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
-/// module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
-/// outside bytes. `publicKeyFromBytes` refuses the bytes that
-/// `Libsodium.Box.publicKeyFromBytes` refuses. A public key therefore has one
-/// encoding and is never of low order. libsodium's exchange fails only for a
-/// key of low order, so `clientSessionKeys` and `serverSessionKeys` never
-/// fail. A `PublicKey` has equality, and a `SecretKey` and a `SessionKeys`
-/// have none. `Io.show` writes each key as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes, a session key's among them, stay in the
-/// node's memory until the host collects them, and nothing in the library
-/// erases them sooner.
-///
-/// ## Examples
-///
-/// A client and a server compute their session keys, and the client sends the
-/// server a message sealed under its outgoing key:
-///
-/// ```ernest
-/// {
-///     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
-///     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
-///     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
-///     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
-///     let nonce = Libsodium.SecretBox.randomNonce();
-///     let ciphertext =
-///         Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, clientKeys.outgoing);
-///     Option.andThen(Libsodium.SecretBox.open(ciphertext, nonce, serverKeys.incoming),
-///                    String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.SecretBox`, whose keys the session keys are, and
-/// `Libsodium.Box` to seal between key pairs with no session.
-///
-/// since 0.1.0
+//! Key exchange, libsodium's `crypto_kx`, over X25519 and BLAKE2b.
+//!
+//! A client and a server each hold a key pair and give each other their
+//! public keys. From its own secret key and the other's public key, each
+//! party computes the same two session keys, and no secret crosses between
+//! them. Each party must already trust that the public key it holds is its
+//! peer's, since the exchange shows only that the peer holds the matching
+//! secret key.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Two keys, one for each direction.** The session keys are a
+//! `SessionKeys`, whose field `incoming` opens what the peer sends and whose
+//! field `outgoing` seals what the party sends. The client's `incoming` is the
+//! server's `outgoing`, and its `outgoing` the server's `incoming`. Each is a
+//! `Libsodium.SecretBox.Key`, which seals and opens with `Libsodium.SecretBox`
+//! as it is, under that module's rule for nonces. A program that wants the
+//! keys for another construction takes their bytes through
+//! `Libsodium.SecretBox.keyToBytes`.
+//!
+//! **Not post-quantum.** libsodium notes that its key exchange is not secure
+//! against a quantum computer, and that a new protocol should use key
+//! encapsulation instead.
+//!
+//! **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
+//! module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
+//! outside bytes. `publicKeyFromBytes` refuses the bytes that
+//! `Libsodium.Box.publicKeyFromBytes` refuses. A public key therefore has one
+//! encoding and is never of low order. libsodium's exchange fails only for a
+//! key of low order, so `clientSessionKeys` and `serverSessionKeys` never
+//! fail. A `PublicKey` has equality, and a `SecretKey` and a `SessionKeys`
+//! have none. `Io.show` writes each key as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes, a session key's among them, stay in the
+//! node's memory until the host collects them, and nothing in the library
+//! erases them sooner.
+//!
+//! ## Examples
+//!
+//! A client and a server compute their session keys, and the client sends the
+//! server a message sealed under its outgoing key:
+//!
+//! ```ernest
+//! {
+//!     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
+//!     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
+//!     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
+//!     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
+//!     let nonce = Libsodium.SecretBox.randomNonce();
+//!     let ciphertext =
+//!         Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, clientKeys.outgoing);
+//!     Option.andThen(Libsodium.SecretBox.open(ciphertext, nonce, serverKeys.incoming),
+//!                    String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.SecretBox`, whose keys the session keys are, and
+//! `Libsodium.Box` to seal between key pairs with no session.
+//!
+//! since 0.1.0
 
 /// A public key, the half of a key pair that a party gives to its peer. Two
 /// public keys are equal where their bytes are.

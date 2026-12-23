@@ -1,64 +1,64 @@
-/// Secret-key authentication, libsodium's `crypto_auth`, over
-/// HMAC-SHA-512-256.
-///
-/// A program draws a key and keeps it. It computes a MAC of each message under
-/// the key, and later verifies that a message and its MAC came from a holder
-/// of the key, unchanged. Use it for a program's own MACs, such as a token it
-/// hands out and checks when it comes back. For a MAC that another service
-/// defines, use `Libsodium.HmacSha256` and its kin.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **A MAC hides nothing.** A MAC shows that a holder of the key made the
-/// message, and the message stays readable by anyone who sees it. To keep it
-/// secret as well, seal it with `Libsodium.SecretBox`. A MAC cannot show which
-/// holder of the key made the message: where a verifier must not be able to
-/// make one itself, sign with `Libsodium.Signature`.
-///
-/// **Deterministic.** One message and one key always give the same MAC, and
-/// `authenticate` draws nothing at random.
-///
-/// **Verified in constant time.** `verifies` compares the MAC in a time that
-/// depends on its length alone, so a forger learns nothing from how long it
-/// takes. It answers `false` for a MAC that was changed, made under another
-/// key or for another message, and a MAC that is not `macSize` bytes.
-///
-/// **One purpose to a key.** libsodium asks that a key be used for one purpose
-/// only, so a key that authenticates is used for nothing else.
-///
-/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
-/// outside bytes by `keyFromBytes`, which checks the length alone. It has no
-/// equality, and `Io.show` writes it as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// A message authenticated under a key, and verified with it:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.Authentication.randomKey();
-///     let message = String.toUtf8("user 42, until noon");
-///     let mac = Libsodium.Authentication.authenticate(message, key);
-///     #(Libsodium.Authentication.verifies(mac, message, key),
-///       Libsodium.Authentication.verifies(mac, String.toUtf8("user 43, until noon"), key))
-/// }
-/// // => #(true, false)
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`
-/// for a MAC another service defines, `Libsodium.Signature` for a signature
-/// that anyone verifies under a public key, and `Libsodium.SecretBox` to seal
-/// a message as well.
-///
-/// since 0.1.0
+//! Secret-key authentication, libsodium's `crypto_auth`, over
+//! HMAC-SHA-512-256.
+//!
+//! A program draws a key and keeps it. It computes a MAC of each message under
+//! the key, and later verifies that a message and its MAC came from a holder
+//! of the key, unchanged. Use it for a program's own MACs, such as a token it
+//! hands out and checks when it comes back. For a MAC that another service
+//! defines, use `Libsodium.HmacSha256` and its kin.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **A MAC hides nothing.** A MAC shows that a holder of the key made the
+//! message, and the message stays readable by anyone who sees it. To keep it
+//! secret as well, seal it with `Libsodium.SecretBox`. A MAC cannot show which
+//! holder of the key made the message: where a verifier must not be able to
+//! make one itself, sign with `Libsodium.Signature`.
+//!
+//! **Deterministic.** One message and one key always give the same MAC, and
+//! `authenticate` draws nothing at random.
+//!
+//! **Verified in constant time.** `verifies` compares the MAC in a time that
+//! depends on its length alone, so a forger learns nothing from how long it
+//! takes. It answers `false` for a MAC that was changed, made under another
+//! key or for another message, and a MAC that is not `macSize` bytes.
+//!
+//! **One purpose to a key.** libsodium asks that a key be used for one purpose
+//! only, so a key that authenticates is used for nothing else.
+//!
+//! **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
+//! outside bytes by `keyFromBytes`, which checks the length alone. It has no
+//! equality, and `Io.show` writes it as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! A message authenticated under a key, and verified with it:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.Authentication.randomKey();
+//!     let message = String.toUtf8("user 42, until noon");
+//!     let mac = Libsodium.Authentication.authenticate(message, key);
+//!     #(Libsodium.Authentication.verifies(mac, message, key),
+//!       Libsodium.Authentication.verifies(mac, String.toUtf8("user 43, until noon"), key))
+//! }
+//! // => #(true, false)
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`
+//! for a MAC another service defines, `Libsodium.Signature` for a signature
+//! that anyone verifies under a public key, and `Libsodium.SecretBox` to seal
+//! a message as well.
+//!
+//! since 0.1.0
 
 /// A secret key, which a program keeps and which authenticates and verifies
 /// its messages. It has no equality.

@@ -1,83 +1,83 @@
-/// Key encapsulation by ML-KEM768 alone, FIPS 203's post-quantum mechanism,
-/// libsodium's `crypto_kem_mlkem768`.
-///
-/// Use it where a protocol names ML-KEM768. Any other program uses
-/// `Libsodium.KeyEncapsulation`, as libsodium's page advises: its X-Wing
-/// combines ML-KEM768 with X25519, and stays secure while either of them does.
-///
-/// A sender who holds a recipient's public key encapsulates: it gets a fresh
-/// key for a secret box and a ciphertext that carries the key. The sender
-/// seals a message under the key with `Libsodium.SecretBox` and sends the
-/// ciphertext beside the sealed message. The recipient decapsulates the
-/// ciphertext with its secret key, gets the same key, and opens the message.
-/// The sender must already trust that the public key it holds is the
-/// recipient's.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **No sender.** ML-KEM768 authenticates no sender. Anyone who holds the
-/// public key can encapsulate to it, so the recipient learns nothing of who
-/// sent a ciphertext. A program that must know the sender signs as well, with
-/// `Libsodium.Signature`.
-///
-/// **A secret box's key, fresh for each message.** `encapsulate` answers a
-/// `Libsodium.SecretBox.Key`, another at each call, which seals and opens with
-/// `Libsodium.SecretBox` as it is, under that module's rule for nonces.
-/// Encapsulate again for each message. A program that wants the key for
-/// another construction takes its bytes through
-/// `Libsodium.SecretBox.keyToBytes`.
-///
-/// **Only an opened box proves the ciphertext.** `decapsulate` answers a key
-/// for every ciphertext of `ciphertextSize` bytes. A ciphertext that was
-/// changed, or encapsulated to another public key, gives a key that opens
-/// nothing. So a key from `decapsulate` proves nothing until a secret box
-/// opens under it, and the message is used only then.
-///
-/// **A secret key is its seed.** A secret key's bytes are the seed of
-/// `secretKeySize` bytes that its key pair is made from, FIPS 203's `d`
-/// followed by its `z`. libsodium advises storing the seed rather than the
-/// expanded key of 2400 bytes that it makes of the seed. The expanded key
-/// never leaves this module, which makes it once, when it makes the secret
-/// key.
-///
-/// **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
-/// module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
-/// outside bytes. `publicKeyFromBytes` refuses a public key that libsodium
-/// refuses to encapsulate to, so `encapsulate` never fails. A `PublicKey` has
-/// equality, and a `SecretKey` has none. `Io.show` writes each as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes, an encapsulated key's among them, stay
-/// in the node's memory until the host collects them, and nothing in the
-/// library erases them sooner.
-///
-/// ## Examples
-///
-/// A sender encapsulates a key to the recipient's public key and seals a
-/// message under it. The recipient decapsulates the ciphertext and opens the
-/// message:
-///
-/// ```ernest
-/// {
-///     let #(recipientPublic, recipientSecret) = Libsodium.MlKem768.keyPair();
-///     let #(ciphertext, senderKey) = Libsodium.MlKem768.encapsulate(recipientPublic);
-///     let nonce = Libsodium.SecretBox.randomNonce();
-///     let sealed = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, senderKey);
-///     Libsodium.MlKem768.decapsulate(ciphertext, recipientSecret)
-///         |> Option.andThen(fn(key) = Libsodium.SecretBox.open(sealed, nonce, key))
-///         |> Option.andThen(String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.KeyEncapsulation`, which a program uses unless a protocol names
-/// ML-KEM768, and `Libsodium.SecretBox`, whose keys `encapsulate` answers.
-///
-/// since 0.1.0
+//! Key encapsulation by ML-KEM768 alone, FIPS 203's post-quantum mechanism,
+//! libsodium's `crypto_kem_mlkem768`.
+//!
+//! Use it where a protocol names ML-KEM768. Any other program uses
+//! `Libsodium.KeyEncapsulation`, as libsodium's page advises: its X-Wing
+//! combines ML-KEM768 with X25519, and stays secure while either of them does.
+//!
+//! A sender who holds a recipient's public key encapsulates: it gets a fresh
+//! key for a secret box and a ciphertext that carries the key. The sender
+//! seals a message under the key with `Libsodium.SecretBox` and sends the
+//! ciphertext beside the sealed message. The recipient decapsulates the
+//! ciphertext with its secret key, gets the same key, and opens the message.
+//! The sender must already trust that the public key it holds is the
+//! recipient's.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **No sender.** ML-KEM768 authenticates no sender. Anyone who holds the
+//! public key can encapsulate to it, so the recipient learns nothing of who
+//! sent a ciphertext. A program that must know the sender signs as well, with
+//! `Libsodium.Signature`.
+//!
+//! **A secret box's key, fresh for each message.** `encapsulate` answers a
+//! `Libsodium.SecretBox.Key`, another at each call, which seals and opens with
+//! `Libsodium.SecretBox` as it is, under that module's rule for nonces.
+//! Encapsulate again for each message. A program that wants the key for
+//! another construction takes its bytes through
+//! `Libsodium.SecretBox.keyToBytes`.
+//!
+//! **Only an opened box proves the ciphertext.** `decapsulate` answers a key
+//! for every ciphertext of `ciphertextSize` bytes. A ciphertext that was
+//! changed, or encapsulated to another public key, gives a key that opens
+//! nothing. So a key from `decapsulate` proves nothing until a secret box
+//! opens under it, and the message is used only then.
+//!
+//! **A secret key is its seed.** A secret key's bytes are the seed of
+//! `secretKeySize` bytes that its key pair is made from, FIPS 203's `d`
+//! followed by its `z`. libsodium advises storing the seed rather than the
+//! expanded key of 2400 bytes that it makes of the seed. The expanded key
+//! never leaves this module, which makes it once, when it makes the secret
+//! key.
+//!
+//! **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
+//! module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
+//! outside bytes. `publicKeyFromBytes` refuses a public key that libsodium
+//! refuses to encapsulate to, so `encapsulate` never fails. A `PublicKey` has
+//! equality, and a `SecretKey` has none. `Io.show` writes each as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes, an encapsulated key's among them, stay
+//! in the node's memory until the host collects them, and nothing in the
+//! library erases them sooner.
+//!
+//! ## Examples
+//!
+//! A sender encapsulates a key to the recipient's public key and seals a
+//! message under it. The recipient decapsulates the ciphertext and opens the
+//! message:
+//!
+//! ```ernest
+//! {
+//!     let #(recipientPublic, recipientSecret) = Libsodium.MlKem768.keyPair();
+//!     let #(ciphertext, senderKey) = Libsodium.MlKem768.encapsulate(recipientPublic);
+//!     let nonce = Libsodium.SecretBox.randomNonce();
+//!     let sealed = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, senderKey);
+//!     Libsodium.MlKem768.decapsulate(ciphertext, recipientSecret)
+//!         |> Option.andThen(fn(key) = Libsodium.SecretBox.open(sealed, nonce, key))
+//!         |> Option.andThen(String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.KeyEncapsulation`, which a program uses unless a protocol names
+//! ML-KEM768, and `Libsodium.SecretBox`, whose keys `encapsulate` answers.
+//!
+//! since 0.1.0
 
 /// A public key, the half of a key pair that a recipient gives to senders.
 /// Two public keys are equal where their bytes are.

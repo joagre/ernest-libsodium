@@ -1,53 +1,53 @@
-/// SHA3-256, FIPS 202, from libsodium's SHA-3 hashes, `crypto_hash_sha3256`.
-///
-/// A digest is a fingerprint of a message: the same message always has the
-/// same digest, and a message changed in any byte has another. libsodium
-/// binds SHA3-256 for interoperability, where a protocol, a file format or
-/// another program names it. For a program's own fingerprints, use
-/// `Libsodium.GenericHash`, as libsodium asks.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **No password hash.** A digest is fast to compute, so a guesser tries many
-/// passwords against it. Hash a password with `Libsodium.PasswordHash`.
-///
-/// **No MAC.** A digest takes no key, so anyone computes it, and the module
-/// verifies none. Make a MAC, verified in constant time, with
-/// `Libsodium.HmacSha256`, or with `Libsodium.Authentication` for a program's
-/// own.
-///
-/// **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
-/// message given a part at a time, such as a file read in chunks. Where the
-/// message is split does not change its digest, which is the one `hash` gives
-/// the whole.
-///
-/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
-/// the binding's NIF, so it is bound to its node, as every foreign value is
-/// (report §3.11). The compiler refuses each operation that would carry one
-/// to another node. A `Parts` has no equality, and `Io.show` writes it as
-/// `<abstract>`.
-///
-/// ## Examples
-///
-/// The digest of the message `abc`, in hexadecimal, as FIPS 202's examples
-/// give it:
-///
-/// ```ernest
-/// Bytes.toHex(Libsodium.Sha3256.hash(String.toUtf8("abc")))
-/// // => "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Sha256`, `Libsodium.Sha512` and `Libsodium.Sha3512`, the other
-/// SHA-2 and SHA-3 hashes, `Libsodium.GenericHash` for a program's own
-/// fingerprints, and `Libsodium.HmacSha256` and `Libsodium.Authentication`
-/// for a MAC.
-///
-/// since 0.1.0
+//! SHA3-256, FIPS 202, from libsodium's SHA-3 hashes, `crypto_hash_sha3256`.
+//!
+//! A digest is a fingerprint of a message: the same message always has the
+//! same digest, and a message changed in any byte has another. libsodium
+//! binds SHA3-256 for interoperability, where a protocol, a file format or
+//! another program names it. For a program's own fingerprints, use
+//! `Libsodium.GenericHash`, as libsodium asks.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **No password hash.** A digest is fast to compute, so a guesser tries many
+//! passwords against it. Hash a password with `Libsodium.PasswordHash`.
+//!
+//! **No MAC.** A digest takes no key, so anyone computes it, and the module
+//! verifies none. Make a MAC, verified in constant time, with
+//! `Libsodium.HmacSha256`, or with `Libsodium.Authentication` for a program's
+//! own.
+//!
+//! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
+//! message given a part at a time, such as a file read in chunks. Where the
+//! message is split does not change its digest, which is the one `hash` gives
+//! the whole.
+//!
+//! **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+//! the binding's NIF, so it is bound to its node, as every foreign value is
+//! (report §3.11). The compiler refuses each operation that would carry one
+//! to another node. A `Parts` has no equality, and `Io.show` writes it as
+//! `<abstract>`.
+//!
+//! ## Examples
+//!
+//! The digest of the message `abc`, in hexadecimal, as FIPS 202's examples
+//! give it:
+//!
+//! ```ernest
+//! Bytes.toHex(Libsodium.Sha3256.hash(String.toUtf8("abc")))
+//! // => "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Sha256`, `Libsodium.Sha512` and `Libsodium.Sha3512`, the other
+//! SHA-2 and SHA-3 hashes, `Libsodium.GenericHash` for a program's own
+//! fingerprints, and `Libsodium.HmacSha256` and `Libsodium.Authentication`
+//! for a MAC.
+//!
+//! since 0.1.0
 
 /// A message given a part at a time, which `hashParts` hashes whole. It is
 /// bound to its node, and has no equality.

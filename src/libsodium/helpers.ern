@@ -1,75 +1,75 @@
-/// libsodium's helpers: bytes compared in constant time, hexadecimal and
-/// Base64, and bytes read as numbers, such as a nonce kept as a counter.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Comparing a secret.** `areEqual` compares two byte strings in a time that
-/// depends on their length alone. Compare a secret, a MAC or a key through it
-/// rather than with `==`, whose time tells an attacker how many of the first
-/// bytes match.
-///
-/// **Hexadecimal.** `toHex` and `fromHex` write and read bytes in hexadecimal
-/// in a time that depends on the size alone, so that writing a key out tells
-/// nothing of it by the time it takes. For any other bytes, Ernest's
-/// `Bytes.toHex` and `Bytes.fromHex` serve as well.
-///
-/// **Base64.** `toBase64` and `fromBase64` write and read bytes in one of the
-/// four variants of `Base64`. Base64 hides nothing: anyone who sees the text
-/// reads the bytes. To keep them secret, seal them first, with
-/// `Libsodium.SecretBox` or an AEAD module.
-///
-/// **Skipped characters.** `fromHex` and `fromBase64` skip each character of
-/// `ignore`, such as the colons of `69:fc` or the line ends of Base64 broken
-/// over lines. `fromHex` skips one anywhere but between the two digits of a
-/// pair, and reads a hexadecimal digit of `ignore` as a digit. `ignore` holds
-/// ASCII characters other than NUL, and any other `ignore` answers `None`. So
-/// does a text that holds a NUL.
-///
-/// **Numbers.** `increment`, `add`, `subtract`, `compareNumbers` and `isZero`
-/// read bytes as an unsigned number of their length, little-endian, the first
-/// byte the lowest. Each runs in a time that depends on the length alone. A
-/// number wraps around past its largest value, to zero.
-///
-/// **A nonce kept as a counter.** A party that numbers its messages keeps its
-/// nonce as such a number: `increment` gives each message the next nonce. The
-/// receiver refuses a message whose nonce `compareNumbers` does not find above
-/// the last one it opened, so a message replayed is refused.
-///
-/// ## Examples
-///
-/// A key written in hexadecimal, and read back:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.SecretBox.keyToBytes(Libsodium.SecretBox.randomKey());
-///     Libsodium.Helpers.fromHex(Libsodium.Helpers.toHex(key), "") == Some(key)
-/// }
-/// // => true
-/// ```
-///
-/// A secret box's nonce kept as a counter, and the order in which a receiver
-/// checks that each nonce is above the last one it opened:
-///
-/// ```ernest
-/// {
-///     let first = Bytes.repeat(<<0>>, Libsodium.SecretBox.nonceSize);
-///     let second = Libsodium.Helpers.increment(first);
-///     #(Libsodium.Helpers.compareNumbers(second, first),
-///       Libsodium.Helpers.compareNumbers(first, second))
-/// }
-/// // => #(Some(Greater), Some(Less))
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Padding` to hide a message's length, `Libsodium.SecretBox` and
-/// the AEAD modules, such as `Libsodium.XChaCha20Poly1305`, to seal bytes
-/// under a nonce.
-///
-/// since 0.1.0
+//! libsodium's helpers: bytes compared in constant time, hexadecimal and
+//! Base64, and bytes read as numbers, such as a nonce kept as a counter.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Comparing a secret.** `areEqual` compares two byte strings in a time that
+//! depends on their length alone. Compare a secret, a MAC or a key through it
+//! rather than with `==`, whose time tells an attacker how many of the first
+//! bytes match.
+//!
+//! **Hexadecimal.** `toHex` and `fromHex` write and read bytes in hexadecimal
+//! in a time that depends on the size alone, so that writing a key out tells
+//! nothing of it by the time it takes. For any other bytes, Ernest's
+//! `Bytes.toHex` and `Bytes.fromHex` serve as well.
+//!
+//! **Base64.** `toBase64` and `fromBase64` write and read bytes in one of the
+//! four variants of `Base64`. Base64 hides nothing: anyone who sees the text
+//! reads the bytes. To keep them secret, seal them first, with
+//! `Libsodium.SecretBox` or an AEAD module.
+//!
+//! **Skipped characters.** `fromHex` and `fromBase64` skip each character of
+//! `ignore`, such as the colons of `69:fc` or the line ends of Base64 broken
+//! over lines. `fromHex` skips one anywhere but between the two digits of a
+//! pair, and reads a hexadecimal digit of `ignore` as a digit. `ignore` holds
+//! ASCII characters other than NUL, and any other `ignore` answers `None`. So
+//! does a text that holds a NUL.
+//!
+//! **Numbers.** `increment`, `add`, `subtract`, `compareNumbers` and `isZero`
+//! read bytes as an unsigned number of their length, little-endian, the first
+//! byte the lowest. Each runs in a time that depends on the length alone. A
+//! number wraps around past its largest value, to zero.
+//!
+//! **A nonce kept as a counter.** A party that numbers its messages keeps its
+//! nonce as such a number: `increment` gives each message the next nonce. The
+//! receiver refuses a message whose nonce `compareNumbers` does not find above
+//! the last one it opened, so a message replayed is refused.
+//!
+//! ## Examples
+//!
+//! A key written in hexadecimal, and read back:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.SecretBox.keyToBytes(Libsodium.SecretBox.randomKey());
+//!     Libsodium.Helpers.fromHex(Libsodium.Helpers.toHex(key), "") == Some(key)
+//! }
+//! // => true
+//! ```
+//!
+//! A secret box's nonce kept as a counter, and the order in which a receiver
+//! checks that each nonce is above the last one it opened:
+//!
+//! ```ernest
+//! {
+//!     let first = Bytes.repeat(<<0>>, Libsodium.SecretBox.nonceSize);
+//!     let second = Libsodium.Helpers.increment(first);
+//!     #(Libsodium.Helpers.compareNumbers(second, first),
+//!       Libsodium.Helpers.compareNumbers(first, second))
+//! }
+//! // => #(Some(Greater), Some(Less))
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Padding` to hide a message's length, `Libsodium.SecretBox` and
+//! the AEAD modules, such as `Libsodium.XChaCha20Poly1305`, to seal bytes
+//! under a nonce.
+//!
+//! since 0.1.0
 
 /// A variant of Base64, libsodium's four:
 ///

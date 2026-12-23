@@ -1,108 +1,108 @@
-/// Public-key signatures, libsodium's `crypto_sign`, over Ed25519.
-///
-/// A signer signs a message with its secret key. Anyone who holds the
-/// signer's public key verifies that the message is the one the signer
-/// signed, unchanged. A verifier must already trust that the public key is
-/// the signer's, since a signature shows only that the holder of the matching
-/// secret key signed.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Two forms.** `sign` answers the signature followed by the message, and
-/// `open` answers the message back where the signature verifies.
-/// `signDetached` answers the signature alone, and `verifies` checks it
-/// beside the message.
-///
-/// **A signature hides nothing.** A signed message is readable by anyone who
-/// sees it. To keep it secret as well, seal it with `Libsodium.Box` or
-/// `Libsodium.SecretBox`.
-///
-/// **Signing is deterministic.** One message and one secret key always give
-/// the same signature, and signing draws nothing at random.
-///
-/// **Messages in parts.** `startParts`, `addPart` and `signParts` sign a
-/// message given a part at a time. Use them for a message too large to hold
-/// in memory, and only then: a message the program holds whole is signed
-/// whole. They sign under Ed25519ph, so a signature made in parts verifies
-/// only in parts, by `verifiesParts`, and never by `verifies` or `open`.
-///
-/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
-/// the binding's NIF, so it is bound to its node, as every foreign value is
-/// (report §3.11). The compiler refuses each operation that would carry one
-/// to another node.
-///
-/// **What does not verify.** `open` answers `None` for a signed message that
-/// was changed, signed under another key or cut short, whatever its length.
-/// `verifies` and `verifiesParts` answer `false` for a message that was
-/// changed, a signature made under another key, and a signature that is not
-/// `signatureSize` bytes.
-///
-/// **Keys.** Each is an abstract type that only this module's functions make,
-/// `publicKeyFromBytes` and `secretKeyFromBytes` from outside bytes.
-/// `publicKeyFromBytes` refuses bytes that are no Ed25519 point of the main
-/// subgroup, or a point of small order, which no key pair has.
-/// `secretKeyFromBytes` refuses a key whose public half does not belong to its
-/// seed. A `PublicKey` has equality, and a `SecretKey` and a `Parts` have none.
-/// `Io.show` writes each as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// **One key pair to a purpose.** `Libsodium.Box` converts a signing key pair
-/// into a box's key pair, for a protocol that must sign and seal under one
-/// key pair. libsodium recommends distinct key pairs for signing and for
-/// boxes where a program can afford them.
-///
-/// ## Examples
-///
-/// A message signed, and opened under the signer's public key:
-///
-/// ```ernest
-/// {
-///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
-///     let signedMessage = Libsodium.Signature.sign(String.toUtf8("hello"), secretKey);
-///     Option.andThen(Libsodium.Signature.open(signedMessage, publicKey), String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// A detached signature, verified beside its message:
-///
-/// ```ernest
-/// {
-///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
-///     let message = String.toUtf8("hello");
-///     let signature = Libsodium.Signature.signDetached(message, secretKey);
-///     Libsodium.Signature.verifies(signature, message, publicKey)
-/// }
-/// // => true
-/// ```
-///
-/// A message given in parts, as a program reads a large file a chunk at a
-/// time. Its signature verifies in parts, and not as one part:
-///
-/// ```ernest
-/// {
-///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
-///     let chunks = [<<1, 2>>, <<3>>];
-///     let parts =
-///         List.foldLeft(chunks, Libsodium.Signature.startParts(), Libsodium.Signature.addPart);
-///     let signature = Libsodium.Signature.signParts(parts, secretKey);
-///     #(Libsodium.Signature.verifiesParts(signature, parts, publicKey),
-///       Libsodium.Signature.verifies(signature, <<1, 2, 3>>, publicKey))
-/// }
-/// // => #(true, false)
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Box`, whose `publicKeyFromSignature` and
-/// `secretKeyFromSignature` convert a signing key pair into a box's.
-///
-/// since 0.1.0
+//! Public-key signatures, libsodium's `crypto_sign`, over Ed25519.
+//!
+//! A signer signs a message with its secret key. Anyone who holds the
+//! signer's public key verifies that the message is the one the signer
+//! signed, unchanged. A verifier must already trust that the public key is
+//! the signer's, since a signature shows only that the holder of the matching
+//! secret key signed.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Two forms.** `sign` answers the signature followed by the message, and
+//! `open` answers the message back where the signature verifies.
+//! `signDetached` answers the signature alone, and `verifies` checks it
+//! beside the message.
+//!
+//! **A signature hides nothing.** A signed message is readable by anyone who
+//! sees it. To keep it secret as well, seal it with `Libsodium.Box` or
+//! `Libsodium.SecretBox`.
+//!
+//! **Signing is deterministic.** One message and one secret key always give
+//! the same signature, and signing draws nothing at random.
+//!
+//! **Messages in parts.** `startParts`, `addPart` and `signParts` sign a
+//! message given a part at a time. Use them for a message too large to hold
+//! in memory, and only then: a message the program holds whole is signed
+//! whole. They sign under Ed25519ph, so a signature made in parts verifies
+//! only in parts, by `verifiesParts`, and never by `verifies` or `open`.
+//!
+//! **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+//! the binding's NIF, so it is bound to its node, as every foreign value is
+//! (report §3.11). The compiler refuses each operation that would carry one
+//! to another node.
+//!
+//! **What does not verify.** `open` answers `None` for a signed message that
+//! was changed, signed under another key or cut short, whatever its length.
+//! `verifies` and `verifiesParts` answer `false` for a message that was
+//! changed, a signature made under another key, and a signature that is not
+//! `signatureSize` bytes.
+//!
+//! **Keys.** Each is an abstract type that only this module's functions make,
+//! `publicKeyFromBytes` and `secretKeyFromBytes` from outside bytes.
+//! `publicKeyFromBytes` refuses bytes that are no Ed25519 point of the main
+//! subgroup, or a point of small order, which no key pair has.
+//! `secretKeyFromBytes` refuses a key whose public half does not belong to its
+//! seed. A `PublicKey` has equality, and a `SecretKey` and a `Parts` have none.
+//! `Io.show` writes each as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! **One key pair to a purpose.** `Libsodium.Box` converts a signing key pair
+//! into a box's key pair, for a protocol that must sign and seal under one
+//! key pair. libsodium recommends distinct key pairs for signing and for
+//! boxes where a program can afford them.
+//!
+//! ## Examples
+//!
+//! A message signed, and opened under the signer's public key:
+//!
+//! ```ernest
+//! {
+//!     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+//!     let signedMessage = Libsodium.Signature.sign(String.toUtf8("hello"), secretKey);
+//!     Option.andThen(Libsodium.Signature.open(signedMessage, publicKey), String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! A detached signature, verified beside its message:
+//!
+//! ```ernest
+//! {
+//!     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+//!     let message = String.toUtf8("hello");
+//!     let signature = Libsodium.Signature.signDetached(message, secretKey);
+//!     Libsodium.Signature.verifies(signature, message, publicKey)
+//! }
+//! // => true
+//! ```
+//!
+//! A message given in parts, as a program reads a large file a chunk at a
+//! time. Its signature verifies in parts, and not as one part:
+//!
+//! ```ernest
+//! {
+//!     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+//!     let chunks = [<<1, 2>>, <<3>>];
+//!     let parts =
+//!         List.foldLeft(chunks, Libsodium.Signature.startParts(), Libsodium.Signature.addPart);
+//!     let signature = Libsodium.Signature.signParts(parts, secretKey);
+//!     #(Libsodium.Signature.verifiesParts(signature, parts, publicKey),
+//!       Libsodium.Signature.verifies(signature, <<1, 2, 3>>, publicKey))
+//! }
+//! // => #(true, false)
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Box`, whose `publicKeyFromSignature` and
+//! `secretKeyFromSignature` convert a signing key pair into a box's.
+//!
+//! since 0.1.0
 
 /// A public key, the half of a key pair that the signer gives to those who
 /// verify. Two public keys are equal where their bytes are.

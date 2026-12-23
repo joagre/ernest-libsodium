@@ -1,71 +1,71 @@
-/// IP address encryption, libsodium's `crypto_ipcrypt`, in its
-/// prefix-preserving variant, ipcrypt-pfx: an IP address encrypted to another
-/// IP address under a secret key, keeping the networks that addresses share.
-///
-/// Use it where analytics, or data shared with others, group addresses by
-/// network, and their readers should not see the addresses. A holder of the
-/// key decrypts an encrypted address back.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **What shows.** Two IPv4 addresses, or two IPv6 addresses, whose first bits
-/// are equal encrypt to addresses whose first bits are equal, as many and no
-/// more. So a reader sees which addresses share a network, such as a /24 or a
-/// /64, and how long the shared prefix is. One address under one key encrypts
-/// to the same address at every call, so a reader sees equal addresses too.
-/// Nothing else of an address shows.
-///
-/// **IPv4 stays IPv4.** An IPv4 address encrypts to an IPv4 address, and an
-/// IPv6 address to an IPv6 address. The prefix that an IPv4 address shares
-/// with an IPv6 address is not kept: the two are encrypted apart.
-///
-/// **Addresses read.** `encrypt` and `decrypt` read an address as
-/// `Tcp.ipAddress` reads one: an IPv4 address written as four decimal numbers,
-/// and an IPv6 address in any of its forms. An IPv4 address stands for its
-/// IPv4-mapped IPv6 address, `::ffff:` and its four numbers. A text that
-/// `Tcp.ipAddress` refuses answers `None`, such as a host's name, `192.0.2.07`
-/// with its leading zero, or `fe80::1%eth0` with its zone.
-///
-/// **Addresses written.** `encrypt` and `decrypt` answer an address as
-/// libsodium writes one. An IPv4-mapped address is written as an IPv4
-/// address, `192.0.2.1`. Any other is written as an IPv6 address in lower
-/// case, its longest run of zero groups as `::`, as RFC 5952 asks. An IPv4
-/// address held in another form comes back in hexadecimal, `::1.2.3.4` as
-/// `::102:304`.
-///
-/// **Another key passes unseen.** The encryption authenticates nothing, so
-/// `decrypt` under another key answers another address, and nothing tells it
-/// from the right one.
-///
-/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
-/// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` has
-/// no equality, and `Io.show` writes it as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// The address of a log line encrypted, and decrypted back:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.IpCrypt.PrefixPreserving.randomKey();
-///     Option.andThen(Libsodium.IpCrypt.PrefixPreserving.encrypt("192.0.2.1", key),
-///                    fn(encrypted) = Libsodium.IpCrypt.PrefixPreserving.decrypt(encrypted, key))
-/// }
-/// // => Some("192.0.2.1")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic` and
-/// `Libsodium.IpCrypt.ExtendedNonDeterministic`, the other variants.
-///
-/// since 0.1.0
+//! IP address encryption, libsodium's `crypto_ipcrypt`, in its
+//! prefix-preserving variant, ipcrypt-pfx: an IP address encrypted to another
+//! IP address under a secret key, keeping the networks that addresses share.
+//!
+//! Use it where analytics, or data shared with others, group addresses by
+//! network, and their readers should not see the addresses. A holder of the
+//! key decrypts an encrypted address back.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **What shows.** Two IPv4 addresses, or two IPv6 addresses, whose first bits
+//! are equal encrypt to addresses whose first bits are equal, as many and no
+//! more. So a reader sees which addresses share a network, such as a /24 or a
+//! /64, and how long the shared prefix is. One address under one key encrypts
+//! to the same address at every call, so a reader sees equal addresses too.
+//! Nothing else of an address shows.
+//!
+//! **IPv4 stays IPv4.** An IPv4 address encrypts to an IPv4 address, and an
+//! IPv6 address to an IPv6 address. The prefix that an IPv4 address shares
+//! with an IPv6 address is not kept: the two are encrypted apart.
+//!
+//! **Addresses read.** `encrypt` and `decrypt` read an address as
+//! `Tcp.ipAddress` reads one: an IPv4 address written as four decimal numbers,
+//! and an IPv6 address in any of its forms. An IPv4 address stands for its
+//! IPv4-mapped IPv6 address, `::ffff:` and its four numbers. A text that
+//! `Tcp.ipAddress` refuses answers `None`, such as a host's name, `192.0.2.07`
+//! with its leading zero, or `fe80::1%eth0` with its zone.
+//!
+//! **Addresses written.** `encrypt` and `decrypt` answer an address as
+//! libsodium writes one. An IPv4-mapped address is written as an IPv4
+//! address, `192.0.2.1`. Any other is written as an IPv6 address in lower
+//! case, its longest run of zero groups as `::`, as RFC 5952 asks. An IPv4
+//! address held in another form comes back in hexadecimal, `::1.2.3.4` as
+//! `::102:304`.
+//!
+//! **Another key passes unseen.** The encryption authenticates nothing, so
+//! `decrypt` under another key answers another address, and nothing tells it
+//! from the right one.
+//!
+//! **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
+//! outside bytes by `keyFromBytes`, which checks the length alone. A `Key` has
+//! no equality, and `Io.show` writes it as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! The address of a log line encrypted, and decrypted back:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.IpCrypt.PrefixPreserving.randomKey();
+//!     Option.andThen(Libsodium.IpCrypt.PrefixPreserving.encrypt("192.0.2.1", key),
+//!                    fn(encrypted) = Libsodium.IpCrypt.PrefixPreserving.decrypt(encrypted, key))
+//! }
+//! // => Some("192.0.2.1")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic` and
+//! `Libsodium.IpCrypt.ExtendedNonDeterministic`, the other variants.
+//!
+//! since 0.1.0
 
 /// A secret key, which encrypts and decrypts addresses. It has no equality.
 ///

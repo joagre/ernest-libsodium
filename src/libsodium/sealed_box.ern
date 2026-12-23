@@ -1,45 +1,45 @@
-/// Sealed boxes, libsodium's `crypto_box_seal`: a message sealed to a
-/// recipient's public key alone, which names no sender.
-///
-/// Anyone who holds the recipient's public key can seal a message to it, and
-/// only the recipient's key pair opens it. The recipient learns nothing of who
-/// sealed it. Where the recipient must know the sender, use `Libsodium.Box`,
-/// whose key types a sealed box takes.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// A sealed box takes no nonce. Each seal draws a key pair of its own for the
-/// one message, and the ciphertext carries its public key.
-///
-/// **What does not open.** `open` answers `None` for a ciphertext that was
-/// forged, cut short or sealed to another public key, whatever its length.
-///
-/// **Keys.** The keys are `Libsodium.Box.PublicKey` and
-/// `Libsodium.Box.SecretKey`, whose rules hold here: a `PublicKey` has
-/// equality and a `SecretKey` none, and `Io.show` writes each as `<abstract>`.
-/// No key is wiped.
-///
-/// ## Examples
-///
-/// A message sealed to Bob, which Bob opens:
-///
-/// ```ernest
-/// {
-///     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
-///     let ciphertext = Libsodium.SealedBox.seal(String.toUtf8("hello"), bobPublic);
-///     Option.andThen(Libsodium.SealedBox.open(ciphertext, bobPublic, bobSecret), String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Box` to seal from a sender's key pair.
-///
-/// since 0.1.0
+//! Sealed boxes, libsodium's `crypto_box_seal`: a message sealed to a
+//! recipient's public key alone, which names no sender.
+//!
+//! Anyone who holds the recipient's public key can seal a message to it, and
+//! only the recipient's key pair opens it. The recipient learns nothing of who
+//! sealed it. Where the recipient must know the sender, use `Libsodium.Box`,
+//! whose key types a sealed box takes.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! A sealed box takes no nonce. Each seal draws a key pair of its own for the
+//! one message, and the ciphertext carries its public key.
+//!
+//! **What does not open.** `open` answers `None` for a ciphertext that was
+//! forged, cut short or sealed to another public key, whatever its length.
+//!
+//! **Keys.** The keys are `Libsodium.Box.PublicKey` and
+//! `Libsodium.Box.SecretKey`, whose rules hold here: a `PublicKey` has
+//! equality and a `SecretKey` none, and `Io.show` writes each as `<abstract>`.
+//! No key is wiped.
+//!
+//! ## Examples
+//!
+//! A message sealed to Bob, which Bob opens:
+//!
+//! ```ernest
+//! {
+//!     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
+//!     let ciphertext = Libsodium.SealedBox.seal(String.toUtf8("hello"), bobPublic);
+//!     Option.andThen(Libsodium.SealedBox.open(ciphertext, bobPublic, bobSecret), String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Box` to seal from a sender's key pair.
+//!
+//! since 0.1.0
 
 /// The size in bytes by which a sealed ciphertext is longer than its message,
 /// 48.

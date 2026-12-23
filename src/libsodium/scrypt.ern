@@ -1,152 +1,152 @@
-/// Password hashing by scrypt, libsodium's
-/// `crypto_pwhash_scryptsalsa208sha256`.
-///
-/// Scrypt serves where a program must match scrypt: a stored text another
-/// program wrote, or a key that another implementation derives. Otherwise
-/// `Libsodium.PasswordHash` serves, as libsodium's page advises, whose
-/// Argon2id is libsodium's default. The module has `PasswordHash`'s functions
-/// and names, with types of its own. `hash` answers a text to store in place
-/// of a password, which `matches` checks a password against later.
-/// `deriveKey` answers a key that a password and a salt give.
-/// `deriveKeyWithParameters` answers the key that RFC 7914's scrypt gives
-/// under its own parameters.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Limits.** A hash and a key are made under limits: a count of operations
-/// over an amount of memory. libsodium names two levels. `interactive` makes
-/// 524288 operations over 16 MiB, for a login a person waits on. `sensitive`
-/// makes 33554432 over 1 GiB. `limits` makes any other in libsodium's range.
-/// libsodium turns the limits into scrypt's parameters, N, r and p. Limits
-/// that give the same parameters give the same key, and a text hashed under
-/// one of them needs no rehash under another.
-///
-/// **Choosing the limits.** libsodium's guidelines start from the memory:
-/// what one call takes, times the calls that run at once, at most one a
-/// processor core, fits in the memory the host is sure to have. The memory is
-/// best a power of 2, and never below 16 MiB. A starting count of operations
-/// is the memory in bytes divided by 32. A program then measures how long a
-/// hash takes. Where that is too long, it lowers the memory and the
-/// operations by the same rule; where it is fast, it raises the operations. A
-/// login on a website bears about a second, an application that asks once a
-/// session about five, and a backup restored seldom more.
-///
-/// **Long passwords.** A password of 65 bytes or more is hashed as its SHA-256.
-/// A program that also keeps unsalted SHA-256 hashes of passwords, in another
-/// store or to upgrade them, gives an attacker who reads one a password that
-/// `matches` takes in place of the long one.
-///
-/// **Time and memory.** `hash`, `matches` and the two derivations take the
-/// time and the memory that the limits or the parameters ask, by design. Each
-/// runs on a dirty scheduler of the host, so the node's other processes keep
-/// running while it works.
-///
-/// **Stored text.** The text `hash` answers holds scrypt's parameters and a
-/// salt drawn for it, so `matches` needs nothing beside it. Once `matches` has
-/// accepted a password, `needsRehash` says whether to hash it again under the
-/// limits the program uses now.
-///
-/// **A text chooses what `matches` spends.** `matches` runs scrypt under the
-/// N, r and p that its text records, so a text can ask for hours of work, or
-/// for more memory than the host has. A program matches a text that another
-/// party could write only after `needsRehash(hash, limits)` answers `false`
-/// under limits it accepts, as the examples show. A program that raises its
-/// limits keeps accepting the limits it used before, and also matches a text
-/// where `needsRehash` answers `false` under one of them. Once the password
-/// matches, it hashes the password again under the new limits and stores the
-/// new text. `matches` answers `false` where the host refuses the memory a
-/// text asks.
-///
-/// **Derived keys.** A key is derived again only from the same password, the
-/// same salt and the same limits. A program stores the salt, by
-/// `saltToBytes`, and the two numbers of the limits, by `operations` and
-/// `memory`, beside what the key protects. It makes them again by
-/// `saltFromBytes` and `limits`, once it has bounded the numbers it reads
-/// back. `limits` takes any count in libsodium's range, so numbers that
-/// another party changed could ask `deriveKey` for hours of work, or for more
-/// memory than the host has.
-///
-/// **RFC 7914's parameters.** `deriveKeyWithParameters` takes scrypt's own
-/// parameters, as RFC 7914 names them: `cost` is N, `blockSize` r and
-/// `parallelism` p. It takes a salt of any length, so a program matches a key
-/// that another implementation derives, or RFC 7914's test vectors. It takes
-/// 128 × N × r bytes of memory.
-///
-/// **Salts and limits.** Each is an abstract type that only this module's
-/// functions make, a salt from outside bytes by `saltFromBytes`, which checks
-/// the length alone. A `Salt` and a `Limits` have no equality, and `Io.show`
-/// writes each as `<abstract>`.
-///
-/// **No password or key is wiped.** The bytes of a password and of a key stay
-/// in the node's memory until the host collects them, and nothing in the
-/// library erases them sooner.
-///
-/// ## Examples
-///
-/// A password hashed for storage, and passwords checked against the stored
-/// text:
-///
-/// ```ernest
-/// {
-///     let stored =
-///         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
-///     #(Libsodium.Scrypt.matches(stored, String.toUtf8("correct horse")),
-///       Libsodium.Scrypt.matches(stored, String.toUtf8("wrong horse")))
-/// }
-/// // => #(true, false)
-/// ```
-///
-/// A text that another party could write, matched only where it was hashed
-/// under the program's own limits, so that a text whose p is 2^20 is never
-/// matched:
-///
-/// ```ernest
-/// {
-///     let limits = Libsodium.Scrypt.interactive;
-///     let password = String.toUtf8("correct horse");
-///     let guarded =
-///         fn(text) =
-///             !Libsodium.Scrypt.needsRehash(text, limits)
-///                 && Libsodium.Scrypt.matches(text, password);
-///     let costly =
-///         "$7$C/.......2.uEfxg9zqLWyrKum74UD/HVjGAayEHbKf2s9nJQz5VW/"
-///             <> "$0GaOF8sC9OHSaNjJjtTz1j1MBxo6Uhmef7f0lufvIP8";
-///     #(guarded(Libsodium.Scrypt.hash(password, limits)), guarded(costly))
-/// }
-/// // => #(true, false)
-/// ```
-///
-/// A key derived from a password, and derived again from the salt and the
-/// numbers of the limits, as a program stores them:
-///
-/// ```ernest
-/// {
-///     let password = String.toUtf8("correct horse");
-///     let salt = Libsodium.Scrypt.randomSalt();
-///     let limits = Libsodium.Scrypt.interactive;
-///     let key = Libsodium.Scrypt.deriveKey(password, salt, limits, 32);
-///     let saltBytes = Libsodium.Scrypt.saltToBytes(salt);
-///     let operations = Libsodium.Scrypt.operations(limits);
-///     let memory = Libsodium.Scrypt.memory(limits);
-///     let again = {
-///         let storedSalt <- Libsodium.Scrypt.saltFromBytes(saltBytes);
-///         let storedLimits <- Libsodium.Scrypt.limits(operations, memory);
-///         Libsodium.Scrypt.deriveKey(password, storedSalt, storedLimits, 32)
-///     };
-///     #(Option.map(key, Bytes.size), again == key)
-/// }
-/// // => #(Some(32), true)
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.PasswordHash`, which hashes a password by Argon2id, for a
-/// program that need not match scrypt.
-///
-/// since 0.1.0
+//! Password hashing by scrypt, libsodium's
+//! `crypto_pwhash_scryptsalsa208sha256`.
+//!
+//! Scrypt serves where a program must match scrypt: a stored text another
+//! program wrote, or a key that another implementation derives. Otherwise
+//! `Libsodium.PasswordHash` serves, as libsodium's page advises, whose
+//! Argon2id is libsodium's default. The module has `PasswordHash`'s functions
+//! and names, with types of its own. `hash` answers a text to store in place
+//! of a password, which `matches` checks a password against later.
+//! `deriveKey` answers a key that a password and a salt give.
+//! `deriveKeyWithParameters` answers the key that RFC 7914's scrypt gives
+//! under its own parameters.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Limits.** A hash and a key are made under limits: a count of operations
+//! over an amount of memory. libsodium names two levels. `interactive` makes
+//! 524288 operations over 16 MiB, for a login a person waits on. `sensitive`
+//! makes 33554432 over 1 GiB. `limits` makes any other in libsodium's range.
+//! libsodium turns the limits into scrypt's parameters, N, r and p. Limits
+//! that give the same parameters give the same key, and a text hashed under
+//! one of them needs no rehash under another.
+//!
+//! **Choosing the limits.** libsodium's guidelines start from the memory:
+//! what one call takes, times the calls that run at once, at most one a
+//! processor core, fits in the memory the host is sure to have. The memory is
+//! best a power of 2, and never below 16 MiB. A starting count of operations
+//! is the memory in bytes divided by 32. A program then measures how long a
+//! hash takes. Where that is too long, it lowers the memory and the
+//! operations by the same rule; where it is fast, it raises the operations. A
+//! login on a website bears about a second, an application that asks once a
+//! session about five, and a backup restored seldom more.
+//!
+//! **Long passwords.** A password of 65 bytes or more is hashed as its SHA-256.
+//! A program that also keeps unsalted SHA-256 hashes of passwords, in another
+//! store or to upgrade them, gives an attacker who reads one a password that
+//! `matches` takes in place of the long one.
+//!
+//! **Time and memory.** `hash`, `matches` and the two derivations take the
+//! time and the memory that the limits or the parameters ask, by design. Each
+//! runs on a dirty scheduler of the host, so the node's other processes keep
+//! running while it works.
+//!
+//! **Stored text.** The text `hash` answers holds scrypt's parameters and a
+//! salt drawn for it, so `matches` needs nothing beside it. Once `matches` has
+//! accepted a password, `needsRehash` says whether to hash it again under the
+//! limits the program uses now.
+//!
+//! **A text chooses what `matches` spends.** `matches` runs scrypt under the
+//! N, r and p that its text records, so a text can ask for hours of work, or
+//! for more memory than the host has. A program matches a text that another
+//! party could write only after `needsRehash(hash, limits)` answers `false`
+//! under limits it accepts, as the examples show. A program that raises its
+//! limits keeps accepting the limits it used before, and also matches a text
+//! where `needsRehash` answers `false` under one of them. Once the password
+//! matches, it hashes the password again under the new limits and stores the
+//! new text. `matches` answers `false` where the host refuses the memory a
+//! text asks.
+//!
+//! **Derived keys.** A key is derived again only from the same password, the
+//! same salt and the same limits. A program stores the salt, by
+//! `saltToBytes`, and the two numbers of the limits, by `operations` and
+//! `memory`, beside what the key protects. It makes them again by
+//! `saltFromBytes` and `limits`, once it has bounded the numbers it reads
+//! back. `limits` takes any count in libsodium's range, so numbers that
+//! another party changed could ask `deriveKey` for hours of work, or for more
+//! memory than the host has.
+//!
+//! **RFC 7914's parameters.** `deriveKeyWithParameters` takes scrypt's own
+//! parameters, as RFC 7914 names them: `cost` is N, `blockSize` r and
+//! `parallelism` p. It takes a salt of any length, so a program matches a key
+//! that another implementation derives, or RFC 7914's test vectors. It takes
+//! 128 × N × r bytes of memory.
+//!
+//! **Salts and limits.** Each is an abstract type that only this module's
+//! functions make, a salt from outside bytes by `saltFromBytes`, which checks
+//! the length alone. A `Salt` and a `Limits` have no equality, and `Io.show`
+//! writes each as `<abstract>`.
+//!
+//! **No password or key is wiped.** The bytes of a password and of a key stay
+//! in the node's memory until the host collects them, and nothing in the
+//! library erases them sooner.
+//!
+//! ## Examples
+//!
+//! A password hashed for storage, and passwords checked against the stored
+//! text:
+//!
+//! ```ernest
+//! {
+//!     let stored =
+//!         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
+//!     #(Libsodium.Scrypt.matches(stored, String.toUtf8("correct horse")),
+//!       Libsodium.Scrypt.matches(stored, String.toUtf8("wrong horse")))
+//! }
+//! // => #(true, false)
+//! ```
+//!
+//! A text that another party could write, matched only where it was hashed
+//! under the program's own limits, so that a text whose p is 2^20 is never
+//! matched:
+//!
+//! ```ernest
+//! {
+//!     let limits = Libsodium.Scrypt.interactive;
+//!     let password = String.toUtf8("correct horse");
+//!     let guarded =
+//!         fn(text) =
+//!             !Libsodium.Scrypt.needsRehash(text, limits)
+//!                 && Libsodium.Scrypt.matches(text, password);
+//!     let costly =
+//!         "$7$C/.......2.uEfxg9zqLWyrKum74UD/HVjGAayEHbKf2s9nJQz5VW/"
+//!             <> "$0GaOF8sC9OHSaNjJjtTz1j1MBxo6Uhmef7f0lufvIP8";
+//!     #(guarded(Libsodium.Scrypt.hash(password, limits)), guarded(costly))
+//! }
+//! // => #(true, false)
+//! ```
+//!
+//! A key derived from a password, and derived again from the salt and the
+//! numbers of the limits, as a program stores them:
+//!
+//! ```ernest
+//! {
+//!     let password = String.toUtf8("correct horse");
+//!     let salt = Libsodium.Scrypt.randomSalt();
+//!     let limits = Libsodium.Scrypt.interactive;
+//!     let key = Libsodium.Scrypt.deriveKey(password, salt, limits, 32);
+//!     let saltBytes = Libsodium.Scrypt.saltToBytes(salt);
+//!     let operations = Libsodium.Scrypt.operations(limits);
+//!     let memory = Libsodium.Scrypt.memory(limits);
+//!     let again = {
+//!         let storedSalt <- Libsodium.Scrypt.saltFromBytes(saltBytes);
+//!         let storedLimits <- Libsodium.Scrypt.limits(operations, memory);
+//!         Libsodium.Scrypt.deriveKey(password, storedSalt, storedLimits, 32)
+//!     };
+//!     #(Option.map(key, Bytes.size), again == key)
+//! }
+//! // => #(Some(32), true)
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.PasswordHash`, which hashes a password by Argon2id, for a
+//! program that need not match scrypt.
+//!
+//! since 0.1.0
 
 /// A salt, which makes the key a password gives differ from the key it gives
 /// under any other salt. It has no equality.

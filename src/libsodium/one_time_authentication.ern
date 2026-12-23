@@ -1,74 +1,74 @@
-/// One-time authentication, libsodium's `crypto_onetimeauth`, over Poly1305.
-///
-/// A program computes a MAC of one message under a key used for that message
-/// alone, and later verifies that the message and its MAC came from a holder
-/// of the key, unchanged. Use it to build a construction that names Poly1305,
-/// where a fresh key comes with each message. For a key that authenticates
-/// many messages, use `Libsodium.Authentication`.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **A key authenticates one message.** Two MACs under one key give the key
-/// away, and with it a forger makes a MAC of any message. So a key is drawn
-/// at random for each message, or taken from the first bytes of a stream
-/// cipher's output under a secret key and a nonce used once, as secret boxes
-/// do. Nothing checks which messages a key has met.
-///
-/// **A MAC hides nothing.** A MAC shows that a holder of the key made the
-/// message, and the message stays readable by anyone who sees it. To keep it
-/// secret as well, seal it with `Libsodium.SecretBox`.
-///
-/// **Verified in constant time.** `verifies` and `verifiesParts` compare the
-/// MAC in a time that depends on its length alone, so a forger learns nothing
-/// from how long they take. They answer `false` for a MAC that was changed,
-/// made under another key or for another message, and a MAC that is not
-/// `macSize` bytes.
-///
-/// **Messages in parts.** `startParts`, `addPart` and `authenticateParts`
-/// authenticate a message given a part at a time, such as a body read in
-/// chunks, and `verifiesParts` verifies it. Where the message is split does
-/// not change its MAC, which is the one `authenticate` gives the whole.
-///
-/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
-/// the binding's NIF, so it is bound to its node, as every foreign value is
-/// (report §3.11). The compiler refuses each operation that would carry one
-/// to another node.
-///
-/// **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
-/// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` and
-/// a `Parts` have no equality, and `Io.show` writes each as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// A message authenticated under a key drawn for it alone, and verified:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.OneTimeAuthentication.randomKey();
-///     let message = String.toUtf8("transfer 10 to account 7");
-///     let mac = Libsodium.OneTimeAuthentication.authenticate(message, key);
-///     #(Libsodium.OneTimeAuthentication.verifies(mac, message, key),
-///       Libsodium.OneTimeAuthentication.verifies(mac,
-///                                                String.toUtf8("transfer 99 to account 7"),
-///                                                key))
-/// }
-/// // => #(true, false)
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Authentication` for a key that authenticates many messages,
-/// `Libsodium.HmacSha256` for a MAC another service defines,
-/// `Libsodium.GenericHash` for a keyed hash, and `Libsodium.SecretBox` to seal
-/// a message as well.
-///
-/// since 0.1.0
+//! One-time authentication, libsodium's `crypto_onetimeauth`, over Poly1305.
+//!
+//! A program computes a MAC of one message under a key used for that message
+//! alone, and later verifies that the message and its MAC came from a holder
+//! of the key, unchanged. Use it to build a construction that names Poly1305,
+//! where a fresh key comes with each message. For a key that authenticates
+//! many messages, use `Libsodium.Authentication`.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **A key authenticates one message.** Two MACs under one key give the key
+//! away, and with it a forger makes a MAC of any message. So a key is drawn
+//! at random for each message, or taken from the first bytes of a stream
+//! cipher's output under a secret key and a nonce used once, as secret boxes
+//! do. Nothing checks which messages a key has met.
+//!
+//! **A MAC hides nothing.** A MAC shows that a holder of the key made the
+//! message, and the message stays readable by anyone who sees it. To keep it
+//! secret as well, seal it with `Libsodium.SecretBox`.
+//!
+//! **Verified in constant time.** `verifies` and `verifiesParts` compare the
+//! MAC in a time that depends on its length alone, so a forger learns nothing
+//! from how long they take. They answer `false` for a MAC that was changed,
+//! made under another key or for another message, and a MAC that is not
+//! `macSize` bytes.
+//!
+//! **Messages in parts.** `startParts`, `addPart` and `authenticateParts`
+//! authenticate a message given a part at a time, such as a body read in
+//! chunks, and `verifiesParts` verifies it. Where the message is split does
+//! not change its MAC, which is the one `authenticate` gives the whole.
+//!
+//! **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+//! the binding's NIF, so it is bound to its node, as every foreign value is
+//! (report §3.11). The compiler refuses each operation that would carry one
+//! to another node.
+//!
+//! **Keys.** A `Key` is an abstract type, made by `randomKey`, and from
+//! outside bytes by `keyFromBytes`, which checks the length alone. A `Key` and
+//! a `Parts` have no equality, and `Io.show` writes each as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! A message authenticated under a key drawn for it alone, and verified:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.OneTimeAuthentication.randomKey();
+//!     let message = String.toUtf8("transfer 10 to account 7");
+//!     let mac = Libsodium.OneTimeAuthentication.authenticate(message, key);
+//!     #(Libsodium.OneTimeAuthentication.verifies(mac, message, key),
+//!       Libsodium.OneTimeAuthentication.verifies(mac,
+//!                                                String.toUtf8("transfer 99 to account 7"),
+//!                                                key))
+//! }
+//! // => #(true, false)
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Authentication` for a key that authenticates many messages,
+//! `Libsodium.HmacSha256` for a MAC another service defines,
+//! `Libsodium.GenericHash` for a keyed hash, and `Libsodium.SecretBox` to seal
+//! a message as well.
+//!
+//! since 0.1.0
 
 /// A secret key, which authenticates one message. It has no equality.
 ///

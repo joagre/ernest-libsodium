@@ -1,81 +1,81 @@
-/// Public-key authenticated encryption, libsodium's `crypto_box`, over X25519,
-/// XSalsa20 and Poly1305.
-///
-/// A sender seals a message with its own secret key to the recipient's public
-/// key. The recipient opens it with its own secret key and the sender's public
-/// key. Both use the same nonce, which travels beside the ciphertext and need
-/// not be secret. To seal to a recipient without naming a sender, use
-/// `Libsodium.SealedBox`.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Nonces.** Seal at most one message with a nonce between two key pairs, in
-/// either direction, since both directions share one key. `randomNonce` draws
-/// a nonce at random, as libsodium advises: at 24 bytes, two drawn nonces do
-/// not repeat in practice.
-///
-/// **What does not open.** `open` and its kin answer `None` for a ciphertext
-/// that was forged, cut short or sealed under other keys or another nonce,
-/// whatever its length.
-///
-/// **Keys and nonces.** Each is an abstract type that only this module's
-/// functions make, `publicKeyFromBytes` and its kin from outside bytes.
-/// `publicKeyFromBytes` refuses a public key of low order, to which libsodium
-/// refuses to seal. It also refuses a non-canonical encoding, so a key has
-/// one encoding, and two `PublicKey`s are the same key only where they are
-/// equal. A `PublicKey` has equality, and a `SecretKey`, a `Nonce` and a
-/// `SharedKey` have none. `Io.show` writes each as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// **Keys from a signing key pair.** `publicKeyFromSignature` and
-/// `secretKeyFromSignature` convert a key pair of `Libsodium.Signature` into
-/// a box's key pair. They exist for a protocol that must sign and seal under
-/// one key pair. libsodium recommends distinct key pairs for signing and for
-/// boxes where a program can afford them.
-///
-/// ## Examples
-///
-/// Alice seals a message to Bob, and Bob opens it:
-///
-/// ```ernest
-/// {
-///     let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
-///     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
-///     let nonce = Libsodium.Box.randomNonce();
-///     let ciphertext = Libsodium.Box.seal(String.toUtf8("hello"), nonce, bobPublic, aliceSecret);
-///     Option.andThen(Libsodium.Box.open(ciphertext, nonce, alicePublic, bobSecret),
-///                    String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// Alice and Bob each compute their shared key once, and seal and open over it:
-///
-/// ```ernest
-/// {
-///     let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
-///     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
-///     let aliceShared = Libsodium.Box.sharedKey(bobPublic, aliceSecret);
-///     let bobShared = Libsodium.Box.sharedKey(alicePublic, bobSecret);
-///     let nonce = Libsodium.Box.randomNonce();
-///     let ciphertext = Libsodium.Box.sealShared(String.toUtf8("hello"), nonce, aliceShared);
-///     Option.andThen(Libsodium.Box.openShared(ciphertext, nonce, bobShared), String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.SealedBox` to seal to a public key alone, and
-/// `Libsodium.Signature`, whose key pairs `publicKeyFromSignature` and
-/// `secretKeyFromSignature` convert.
-///
-/// since 0.1.0
+//! Public-key authenticated encryption, libsodium's `crypto_box`, over X25519,
+//! XSalsa20 and Poly1305.
+//!
+//! A sender seals a message with its own secret key to the recipient's public
+//! key. The recipient opens it with its own secret key and the sender's public
+//! key. Both use the same nonce, which travels beside the ciphertext and need
+//! not be secret. To seal to a recipient without naming a sender, use
+//! `Libsodium.SealedBox`.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Nonces.** Seal at most one message with a nonce between two key pairs, in
+//! either direction, since both directions share one key. `randomNonce` draws
+//! a nonce at random, as libsodium advises: at 24 bytes, two drawn nonces do
+//! not repeat in practice.
+//!
+//! **What does not open.** `open` and its kin answer `None` for a ciphertext
+//! that was forged, cut short or sealed under other keys or another nonce,
+//! whatever its length.
+//!
+//! **Keys and nonces.** Each is an abstract type that only this module's
+//! functions make, `publicKeyFromBytes` and its kin from outside bytes.
+//! `publicKeyFromBytes` refuses a public key of low order, to which libsodium
+//! refuses to seal. It also refuses a non-canonical encoding, so a key has
+//! one encoding, and two `PublicKey`s are the same key only where they are
+//! equal. A `PublicKey` has equality, and a `SecretKey`, a `Nonce` and a
+//! `SharedKey` have none. `Io.show` writes each as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! **Keys from a signing key pair.** `publicKeyFromSignature` and
+//! `secretKeyFromSignature` convert a key pair of `Libsodium.Signature` into
+//! a box's key pair. They exist for a protocol that must sign and seal under
+//! one key pair. libsodium recommends distinct key pairs for signing and for
+//! boxes where a program can afford them.
+//!
+//! ## Examples
+//!
+//! Alice seals a message to Bob, and Bob opens it:
+//!
+//! ```ernest
+//! {
+//!     let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
+//!     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
+//!     let nonce = Libsodium.Box.randomNonce();
+//!     let ciphertext = Libsodium.Box.seal(String.toUtf8("hello"), nonce, bobPublic, aliceSecret);
+//!     Option.andThen(Libsodium.Box.open(ciphertext, nonce, alicePublic, bobSecret),
+//!                    String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! Alice and Bob each compute their shared key once, and seal and open over it:
+//!
+//! ```ernest
+//! {
+//!     let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
+//!     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
+//!     let aliceShared = Libsodium.Box.sharedKey(bobPublic, aliceSecret);
+//!     let bobShared = Libsodium.Box.sharedKey(alicePublic, bobSecret);
+//!     let nonce = Libsodium.Box.randomNonce();
+//!     let ciphertext = Libsodium.Box.sealShared(String.toUtf8("hello"), nonce, aliceShared);
+//!     Option.andThen(Libsodium.Box.openShared(ciphertext, nonce, bobShared), String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.SealedBox` to seal to a public key alone, and
+//! `Libsodium.Signature`, whose key pairs `publicKeyFromSignature` and
+//! `secretKeyFromSignature` convert.
+//!
+//! since 0.1.0
 
 /// A public key, the half of a key pair that a party gives to others. Two
 /// public keys are equal where their bytes are.

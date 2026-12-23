@@ -1,97 +1,97 @@
-/// Authenticated encryption with additional data, libsodium's
-/// `crypto_aead_chacha20poly1305_ietf`, over ChaCha20 and Poly1305 as RFC 8439
-/// specifies them.
-///
-/// Parties who share a secret key seal messages under it and open them with
-/// it. Each message is sealed under a nonce, which travels beside the
-/// ciphertext and need not be secret, and is authenticated with additional
-/// data, which travels in the clear.
-///
-/// libsodium recommends AEGIS-256, `Libsodium.Aegis256`, where the processor
-/// has AES instructions, and `Libsodium.XChaCha20Poly1305` where it has none.
-/// ChaCha20-Poly1305-IETF is there for a protocol or a program that asks for
-/// it.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Nonces.** Seal at most one message with a nonce under a key. At 12 bytes,
-/// nonces drawn at random may repeat, so the module draws none. A program
-/// makes each nonce by `nonceFromBytes`, from a counter or from what its
-/// protocol gives. libsodium advises drawing the first nonce at random and
-/// incrementing it for each later message under the key.
-/// `Libsodium.RandomBytes.draw(nonceSize)` draws the first nonce's bytes, and
-/// `Libsodium.Helpers.increment` answers each later nonce's bytes from the
-/// previous nonce's bytes.
-///
-/// **Two directions.** Two parties who seal under one key keep their nonces
-/// apart. libsodium advises a key for each direction, or else one bit of the
-/// nonce set in one direction and clear in the other, with a counter in the
-/// rest.
-///
-/// **Messages under one key.** libsodium sets no practical limit on how many
-/// messages one key seals.
-///
-/// **One purpose to a key.** libsodium asks that a key be used for one purpose
-/// only, so a key that seals ChaCha20-Poly1305-IETF messages is used for
-/// nothing else, another construction among them.
-///
-/// **Additional data.** `seal` and `open` take additional data, bytes the
-/// message is authenticated with and not encrypted with, such as a header that
-/// travels in the clear. It is the same at both ends, and `<<>>` where there
-/// is none.
-///
-/// **The largest message.** `seal` and `sealDetached` fault for a message
-/// longer than 274877906880 bytes, past which libsodium ends the node.
-/// libsodium asks an application to bound the size of a ciphertext it opens. A
-/// program refuses a ciphertext larger than its bound before it reads it whole,
-/// and seals a large message in chunks, as `Libsodium.SecretStream` does.
-///
-/// **What does not open.** `open` and `openDetached` answer `None` for a
-/// ciphertext that was forged, cut short, or sealed under another key, another
-/// nonce or other additional data, whatever its length.
-///
-/// **Not key-committing.** A ciphertext does not commit to its key: keys other
-/// than the one that sealed it, under which it opens to another message, can be
-/// computed, as libsodium's *Robustness* says of ChaCha20-Poly1305. Where an
-/// attacker can make a recipient open under another key, a program seals with
-/// `Libsodium.Aegis256`, which libsodium assumes safe against this.
-///
-/// **Keys and nonces.** Each is an abstract type that only this module's
-/// functions make, `keyFromBytes` and `nonceFromBytes` from outside bytes,
-/// which check the length alone. A `Key` and a `Nonce` have no equality, and
-/// `Io.show` writes each as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// A message sealed with additional data under a key and the first nonce of a
-/// counter, and opened with them:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
-///     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
-///     let header = String.toUtf8("record 1");
-///     let ciphertext =
-///         Libsodium.ChaCha20Poly1305Ietf.seal(String.toUtf8("hello"), header, nonce, key);
-///     Option.andThen(Libsodium.ChaCha20Poly1305Ietf.open(ciphertext, header, nonce, key),
-///                    String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
-/// `Libsodium.Aes256Gcm` and `Libsodium.ChaCha20Poly1305`, the other
-/// constructions, and `Libsodium.SecretBox` to seal without additional data.
-///
-/// since 0.1.0
+//! Authenticated encryption with additional data, libsodium's
+//! `crypto_aead_chacha20poly1305_ietf`, over ChaCha20 and Poly1305 as RFC 8439
+//! specifies them.
+//!
+//! Parties who share a secret key seal messages under it and open them with
+//! it. Each message is sealed under a nonce, which travels beside the
+//! ciphertext and need not be secret, and is authenticated with additional
+//! data, which travels in the clear.
+//!
+//! libsodium recommends AEGIS-256, `Libsodium.Aegis256`, where the processor
+//! has AES instructions, and `Libsodium.XChaCha20Poly1305` where it has none.
+//! ChaCha20-Poly1305-IETF is there for a protocol or a program that asks for
+//! it.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Nonces.** Seal at most one message with a nonce under a key. At 12 bytes,
+//! nonces drawn at random may repeat, so the module draws none. A program
+//! makes each nonce by `nonceFromBytes`, from a counter or from what its
+//! protocol gives. libsodium advises drawing the first nonce at random and
+//! incrementing it for each later message under the key.
+//! `Libsodium.RandomBytes.draw(nonceSize)` draws the first nonce's bytes, and
+//! `Libsodium.Helpers.increment` answers each later nonce's bytes from the
+//! previous nonce's bytes.
+//!
+//! **Two directions.** Two parties who seal under one key keep their nonces
+//! apart. libsodium advises a key for each direction, or else one bit of the
+//! nonce set in one direction and clear in the other, with a counter in the
+//! rest.
+//!
+//! **Messages under one key.** libsodium sets no practical limit on how many
+//! messages one key seals.
+//!
+//! **One purpose to a key.** libsodium asks that a key be used for one purpose
+//! only, so a key that seals ChaCha20-Poly1305-IETF messages is used for
+//! nothing else, another construction among them.
+//!
+//! **Additional data.** `seal` and `open` take additional data, bytes the
+//! message is authenticated with and not encrypted with, such as a header that
+//! travels in the clear. It is the same at both ends, and `<<>>` where there
+//! is none.
+//!
+//! **The largest message.** `seal` and `sealDetached` fault for a message
+//! longer than 274877906880 bytes, past which libsodium ends the node.
+//! libsodium asks an application to bound the size of a ciphertext it opens. A
+//! program refuses a ciphertext larger than its bound before it reads it whole,
+//! and seals a large message in chunks, as `Libsodium.SecretStream` does.
+//!
+//! **What does not open.** `open` and `openDetached` answer `None` for a
+//! ciphertext that was forged, cut short, or sealed under another key, another
+//! nonce or other additional data, whatever its length.
+//!
+//! **Not key-committing.** A ciphertext does not commit to its key: keys other
+//! than the one that sealed it, under which it opens to another message, can be
+//! computed, as libsodium's *Robustness* says of ChaCha20-Poly1305. Where an
+//! attacker can make a recipient open under another key, a program seals with
+//! `Libsodium.Aegis256`, which libsodium assumes safe against this.
+//!
+//! **Keys and nonces.** Each is an abstract type that only this module's
+//! functions make, `keyFromBytes` and `nonceFromBytes` from outside bytes,
+//! which check the length alone. A `Key` and a `Nonce` have no equality, and
+//! `Io.show` writes each as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! A message sealed with additional data under a key and the first nonce of a
+//! counter, and opened with them:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
+//!     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+//!     let header = String.toUtf8("record 1");
+//!     let ciphertext =
+//!         Libsodium.ChaCha20Poly1305Ietf.seal(String.toUtf8("hello"), header, nonce, key);
+//!     Option.andThen(Libsodium.ChaCha20Poly1305Ietf.open(ciphertext, header, nonce, key),
+//!                    String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`,
+//! `Libsodium.Aes256Gcm` and `Libsodium.ChaCha20Poly1305`, the other
+//! constructions, and `Libsodium.SecretBox` to seal without additional data.
+//!
+//! since 0.1.0
 
 /// A secret key, which the parties keep and which seals and opens their
 /// messages. It has no equality.

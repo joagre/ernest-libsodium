@@ -1,72 +1,72 @@
-/// HChaCha20, from libsodium's key derivation, `crypto_core_hchacha20`: a
-/// subkey that extends a nonce.
-///
-/// HChaCha20 takes a key of 32 bytes and an input of 16, and answers 32 bytes
-/// that look random to whoever does not hold the key. Use it to build a
-/// cipher of a long nonce over a cipher of a short nonce, as XChaCha20 is
-/// built over ChaCha20. The first 16 bytes of a nonce of 24 derive a subkey
-/// under the key. The short cipher then runs under the subkey, with the
-/// nonce's last 8 bytes as its nonce.
-///
-/// A program that only needs a long nonce uses `Libsodium.XChaCha20`, or
-/// `Libsodium.XChaCha20Poly1305` to encrypt with authentication, which do
-/// this themselves. This module serves a construction of the program's own,
-/// or a protocol that names HChaCha20.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **A secret, uniform key.** The key must be secret and drawn at random, as
-/// `randomKey` draws one. HChaCha20 is no general key derivation function: to
-/// derive many subkeys from one master key, use `Libsodium.KeyDerivation`.
-///
-/// **Deterministic.** One input and one key always give the same output.
-///
-/// **The constant.** `derive` runs the function under libsodium's default
-/// constant, the 16 bytes of `expand 32-byte k`, which XChaCha20 uses.
-/// `deriveWithConstant` takes a constant of the program's own, of
-/// `constantSize` bytes, to set the function apart for one application.
-///
-/// **Keys.** A `Key` is an abstract type, made by `randomKey` and from
-/// outside bytes by `keyFromBytes`, which checks the length alone. A `Key` has
-/// no equality, and `Io.show` writes it as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// XChaCha20 built over IETF ChaCha20: a subkey from the nonce's first 16
-/// bytes, and the cipher under the subkey with a nonce of 4 zero bytes and the
-/// nonce's last 8. It encrypts as `Libsodium.XChaCha20` does:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.HChaCha20.randomKey();
-///     let nonceBytes = Libsodium.RandomBytes.draw(24);
-///     let message = String.toUtf8("hello");
-///     let subkey <- Libsodium.HChaCha20.derive(Bytes.slice(nonceBytes, 0, 16), key);
-///     let shortKey <- Libsodium.ChaCha20Ietf.keyFromBytes(subkey);
-///     let shortNonce <-
-///         Libsodium.ChaCha20Ietf.nonceFromBytes(<<0:size(32), Bytes.drop(nonceBytes, 16):bytes>>);
-///     let longKey <- Libsodium.XChaCha20.keyFromBytes(Libsodium.HChaCha20.keyToBytes(key));
-///     let longNonce <- Libsodium.XChaCha20.nonceFromBytes(nonceBytes);
-///     Some(Libsodium.ChaCha20Ietf.xor(message, shortNonce, shortKey)
-///              == Libsodium.XChaCha20.xor(message, longNonce, longKey))
-/// }
-/// // => Some(true)
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.ChaCha20Ietf` and `Libsodium.XChaCha20`, the ciphers the
-/// example joins, `Libsodium.XChaCha20Poly1305` to encrypt with a long nonce
-/// and authentication, and `Libsodium.KeyDerivation` for subkeys of a master
-/// key.
-///
-/// since 0.1.0
+//! HChaCha20, from libsodium's key derivation, `crypto_core_hchacha20`: a
+//! subkey that extends a nonce.
+//!
+//! HChaCha20 takes a key of 32 bytes and an input of 16, and answers 32 bytes
+//! that look random to whoever does not hold the key. Use it to build a
+//! cipher of a long nonce over a cipher of a short nonce, as XChaCha20 is
+//! built over ChaCha20. The first 16 bytes of a nonce of 24 derive a subkey
+//! under the key. The short cipher then runs under the subkey, with the
+//! nonce's last 8 bytes as its nonce.
+//!
+//! A program that only needs a long nonce uses `Libsodium.XChaCha20`, or
+//! `Libsodium.XChaCha20Poly1305` to encrypt with authentication, which do
+//! this themselves. This module serves a construction of the program's own,
+//! or a protocol that names HChaCha20.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **A secret, uniform key.** The key must be secret and drawn at random, as
+//! `randomKey` draws one. HChaCha20 is no general key derivation function: to
+//! derive many subkeys from one master key, use `Libsodium.KeyDerivation`.
+//!
+//! **Deterministic.** One input and one key always give the same output.
+//!
+//! **The constant.** `derive` runs the function under libsodium's default
+//! constant, the 16 bytes of `expand 32-byte k`, which XChaCha20 uses.
+//! `deriveWithConstant` takes a constant of the program's own, of
+//! `constantSize` bytes, to set the function apart for one application.
+//!
+//! **Keys.** A `Key` is an abstract type, made by `randomKey` and from
+//! outside bytes by `keyFromBytes`, which checks the length alone. A `Key` has
+//! no equality, and `Io.show` writes it as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! XChaCha20 built over IETF ChaCha20: a subkey from the nonce's first 16
+//! bytes, and the cipher under the subkey with a nonce of 4 zero bytes and the
+//! nonce's last 8. It encrypts as `Libsodium.XChaCha20` does:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.HChaCha20.randomKey();
+//!     let nonceBytes = Libsodium.RandomBytes.draw(24);
+//!     let message = String.toUtf8("hello");
+//!     let subkey <- Libsodium.HChaCha20.derive(Bytes.slice(nonceBytes, 0, 16), key);
+//!     let shortKey <- Libsodium.ChaCha20Ietf.keyFromBytes(subkey);
+//!     let shortNonce <-
+//!         Libsodium.ChaCha20Ietf.nonceFromBytes(<<0:size(32), Bytes.drop(nonceBytes, 16):bytes>>);
+//!     let longKey <- Libsodium.XChaCha20.keyFromBytes(Libsodium.HChaCha20.keyToBytes(key));
+//!     let longNonce <- Libsodium.XChaCha20.nonceFromBytes(nonceBytes);
+//!     Some(Libsodium.ChaCha20Ietf.xor(message, shortNonce, shortKey)
+//!              == Libsodium.XChaCha20.xor(message, longNonce, longKey))
+//! }
+//! // => Some(true)
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.ChaCha20Ietf` and `Libsodium.XChaCha20`, the ciphers the
+//! example joins, `Libsodium.XChaCha20Poly1305` to encrypt with a long nonce
+//! and authentication, and `Libsodium.KeyDerivation` for subkeys of a master
+//! key.
+//!
+//! since 0.1.0
 
 /// A secret key, from which the function derives a subkey for each input. It
 /// has no equality.

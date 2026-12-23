@@ -1,65 +1,65 @@
-/// TurboSHAKE128, RFC 9861, from libsodium's extendable output functions,
-/// `crypto_xof_turboshake128`.
-///
-/// An extendable output function answers as many bytes of a message's output
-/// as the program asks. Use it for a hash of any length, such as one a
-/// protocol fixes, for a key from a message, or for a stream of bytes that one
-/// message makes again at every call.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Which of the four.** libsodium binds TurboSHAKE128 and TurboSHAKE256, of
-/// RFC 9861, and SHAKE128 and SHAKE256, of FIPS 202. TurboSHAKE runs about
-/// twice as fast as SHAKE, and libsodium recommends TurboSHAKE128 for most
-/// programs. Use SHAKE where a protocol or a standard names it. The number is
-/// the security level in bits: 128 serves nearly every program, and 256 a
-/// program that asks for more.
-///
-/// **A shorter output begins a longer one.** One message's output of 32 bytes
-/// is the first 32 bytes of its output of 64. So two uses of one message are
-/// related whatever sizes they ask, and a program that needs them unrelated
-/// gives each use its own domain.
-///
-/// **Domains.** A domain separator is a number from 1 to 127 that keeps one
-/// use of the function apart from another. One message gives unrelated
-/// outputs under two domains. `startPartsInDomain` starts a message under a
-/// domain, and `hash` and `startParts` use the standard domain, 31.
-///
-/// **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
-/// message given a part at a time, such as a file read in chunks. Where the
-/// message is split does not change its output, which is the one `hash` gives
-/// the whole. `hashParts` leaves the parts as they were, so asking again for
-/// a larger size answers more of the same output.
-///
-/// **No password hash.** The function is fast, so a guesser tries many
-/// passwords against its output. Hash a password with
-/// `Libsodium.PasswordHash`.
-///
-/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
-/// the binding's NIF, so it is bound to its node, as every foreign value is
-/// (report §3.11). The compiler refuses each operation that would carry one
-/// to another node. A `Parts` has no equality, and `Io.show` writes it as
-/// `<abstract>`.
-///
-/// ## Examples
-///
-/// The output of 32 bytes of the message `abc`, in hexadecimal:
-///
-/// ```ernest
-/// Bytes.toHex(Libsodium.TurboShake128.hash(String.toUtf8("abc"), 32))
-/// // => "dcf1646dfe993a8eb6b782d1faaca6d82416a5dcf1de98ee3c6dbc5e1dc63018"
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.TurboShake256`, `Libsodium.Shake128` and `Libsodium.Shake256`,
-/// the other extendable output functions, and `Libsodium.GenericHash` for a
-/// hash of 16 to 64 bytes, with or without a key.
-///
-/// since 0.1.0
+//! TurboSHAKE128, RFC 9861, from libsodium's extendable output functions,
+//! `crypto_xof_turboshake128`.
+//!
+//! An extendable output function answers as many bytes of a message's output
+//! as the program asks. Use it for a hash of any length, such as one a
+//! protocol fixes, for a key from a message, or for a stream of bytes that one
+//! message makes again at every call.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Which of the four.** libsodium binds TurboSHAKE128 and TurboSHAKE256, of
+//! RFC 9861, and SHAKE128 and SHAKE256, of FIPS 202. TurboSHAKE runs about
+//! twice as fast as SHAKE, and libsodium recommends TurboSHAKE128 for most
+//! programs. Use SHAKE where a protocol or a standard names it. The number is
+//! the security level in bits: 128 serves nearly every program, and 256 a
+//! program that asks for more.
+//!
+//! **A shorter output begins a longer one.** One message's output of 32 bytes
+//! is the first 32 bytes of its output of 64. So two uses of one message are
+//! related whatever sizes they ask, and a program that needs them unrelated
+//! gives each use its own domain.
+//!
+//! **Domains.** A domain separator is a number from 1 to 127 that keeps one
+//! use of the function apart from another. One message gives unrelated
+//! outputs under two domains. `startPartsInDomain` starts a message under a
+//! domain, and `hash` and `startParts` use the standard domain, 31.
+//!
+//! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
+//! message given a part at a time, such as a file read in chunks. Where the
+//! message is split does not change its output, which is the one `hash` gives
+//! the whole. `hashParts` leaves the parts as they were, so asking again for
+//! a larger size answers more of the same output.
+//!
+//! **No password hash.** The function is fast, so a guesser tries many
+//! passwords against its output. Hash a password with
+//! `Libsodium.PasswordHash`.
+//!
+//! **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+//! the binding's NIF, so it is bound to its node, as every foreign value is
+//! (report §3.11). The compiler refuses each operation that would carry one
+//! to another node. A `Parts` has no equality, and `Io.show` writes it as
+//! `<abstract>`.
+//!
+//! ## Examples
+//!
+//! The output of 32 bytes of the message `abc`, in hexadecimal:
+//!
+//! ```ernest
+//! Bytes.toHex(Libsodium.TurboShake128.hash(String.toUtf8("abc"), 32))
+//! // => "dcf1646dfe993a8eb6b782d1faaca6d82416a5dcf1de98ee3c6dbc5e1dc63018"
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.TurboShake256`, `Libsodium.Shake128` and `Libsodium.Shake256`,
+//! the other extendable output functions, and `Libsodium.GenericHash` for a
+//! hash of 16 to 64 bytes, with or without a key.
+//!
+//! since 0.1.0
 
 /// A message given a part at a time, under a domain, whose output
 /// `hashParts` answers. It is bound to its node, and has no equality.

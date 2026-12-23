@@ -1,66 +1,66 @@
-/// Generic hashing, libsodium's `crypto_generichash`, over BLAKE2b.
-///
-/// A hash is a fingerprint of a message: the same message always has the
-/// same hash, and a message changed in any byte has another. Use it to
-/// identify a message, or a file read in parts, by a short value. Under a key,
-/// the hash is one that only the key's holders compute, a MAC or a PRF.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **No password hash.** A hash is fast to compute, so a guesser tries many
-/// passwords against it. Hash a password with `Libsodium.PasswordHash`.
-///
-/// **No verification.** The module answers hashes and compares none. Two hashes
-/// compared with `==` take a time that tells a forger how many of the first
-/// bytes match. Compare a hash under a key with `Libsodium.Helpers.areEqual`,
-/// which compares in constant time, or make a MAC with
-/// `Libsodium.Authentication`, whose `verifies` compares in constant time too.
-///
-/// **The size.** Each hash takes the size of the hash it answers, in bytes,
-/// from `minimumHashSize`, 16, to `maximumHashSize`, 64, and answers `None`
-/// for any other. `hashSize`, 32, is libsodium's recommended least. A hash of
-/// one size is no prefix of a hash of another, so a program keeps one size
-/// for one purpose.
-///
-/// **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
-/// message given a part at a time, such as a file read in chunks. Where the
-/// message is split does not change its hash, which is the one `hash` or
-/// `hashWithKey` gives the whole.
-///
-/// **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
-/// the binding's NIF, so it is bound to its node, as every foreign value is
-/// (report §3.11). The compiler refuses each operation that would carry one
-/// to another node.
-///
-/// **Keys.** A `Key` is an abstract type, made by `randomKey`, which draws
-/// `keySize` bytes, and from bytes by `keyFromBytes`, which takes
-/// `minimumKeySize` to `maximumKeySize` bytes. A `Key` and a `Parts` have no
-/// equality, and `Io.show` writes each as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// The fingerprint of a message, 32 bytes in hexadecimal:
-///
-/// ```ernest
-/// Option.map(Libsodium.GenericHash.hash(String.toUtf8("hello"), 32), Bytes.toHex)
-/// // => Some("324dcf027dd4a30a932c441f365a25e86b173defa4b8e58948253471b81b72cf")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.Authentication` for a MAC verified in constant time,
-/// `Libsodium.PasswordHash` to hash a password, and `Libsodium.ShortHash` for
-/// a short fingerprint that picks a list in a hash table.
-/// `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128`
-/// and `Libsodium.Shake256` answer an output of any size.
-///
-/// since 0.1.0
+//! Generic hashing, libsodium's `crypto_generichash`, over BLAKE2b.
+//!
+//! A hash is a fingerprint of a message: the same message always has the
+//! same hash, and a message changed in any byte has another. Use it to
+//! identify a message, or a file read in parts, by a short value. Under a key,
+//! the hash is one that only the key's holders compute, a MAC or a PRF.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **No password hash.** A hash is fast to compute, so a guesser tries many
+//! passwords against it. Hash a password with `Libsodium.PasswordHash`.
+//!
+//! **No verification.** The module answers hashes and compares none. Two hashes
+//! compared with `==` take a time that tells a forger how many of the first
+//! bytes match. Compare a hash under a key with `Libsodium.Helpers.areEqual`,
+//! which compares in constant time, or make a MAC with
+//! `Libsodium.Authentication`, whose `verifies` compares in constant time too.
+//!
+//! **The size.** Each hash takes the size of the hash it answers, in bytes,
+//! from `minimumHashSize`, 16, to `maximumHashSize`, 64, and answers `None`
+//! for any other. `hashSize`, 32, is libsodium's recommended least. A hash of
+//! one size is no prefix of a hash of another, so a program keeps one size
+//! for one purpose.
+//!
+//! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
+//! message given a part at a time, such as a file read in chunks. Where the
+//! message is split does not change its hash, which is the one `hash` or
+//! `hashWithKey` gives the whole.
+//!
+//! **A `Parts` stays on its node.** A `Parts` holds a state in the memory of
+//! the binding's NIF, so it is bound to its node, as every foreign value is
+//! (report §3.11). The compiler refuses each operation that would carry one
+//! to another node.
+//!
+//! **Keys.** A `Key` is an abstract type, made by `randomKey`, which draws
+//! `keySize` bytes, and from bytes by `keyFromBytes`, which takes
+//! `minimumKeySize` to `maximumKeySize` bytes. A `Key` and a `Parts` have no
+//! equality, and `Io.show` writes each as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! The fingerprint of a message, 32 bytes in hexadecimal:
+//!
+//! ```ernest
+//! Option.map(Libsodium.GenericHash.hash(String.toUtf8("hello"), 32), Bytes.toHex)
+//! // => Some("324dcf027dd4a30a932c441f365a25e86b173defa4b8e58948253471b81b72cf")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.Authentication` for a MAC verified in constant time,
+//! `Libsodium.PasswordHash` to hash a password, and `Libsodium.ShortHash` for
+//! a short fingerprint that picks a list in a hash table.
+//! `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128`
+//! and `Libsodium.Shake256` answer an output of any size.
+//!
+//! since 0.1.0
 
 /// A secret key, under which only its holders compute a message's hash. It
 /// has no equality.

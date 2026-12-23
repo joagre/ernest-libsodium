@@ -62,14 +62,16 @@
 // standard error for its writer to cut at its joint, and the program ends
 // with status 1. A first reader's pages are README.md, the tracked documents
 // under examples/ and deploy/, and, in a library, the doc blocks of the
-// modules under src/, which `make doc` makes its pages from. A library is a
-// repository where git tracks no file under bin/, since an application's
-// launcher stands there. A sentence ends at a `.`, `?` or `!` outside a code
-// span, after any closing quote, parenthesis or bracket, where whitespace or
-// the paragraph's end follows. A colon, a semicolon and a dash end none, and
-// nor does a stop inside a word, a version's or a file name's. Its words are
-// counted as its paragraph's, and a doc block's last line is left out where
-// it is `since` and a version.
+// modules under src/, which `make doc` makes its pages from. A module's own
+// doc block, of `//!` lines, is read as one of `///` lines is. A doc block
+// runs across blank lines and comments until a line of code or a doc line of
+// the other kind. A library is a repository where git tracks no file under
+// bin/, since an application's launcher stands there. A sentence ends at a
+// `.`, `?` or `!` outside a code span, after any closing quote, parenthesis
+// or bracket, where whitespace or the paragraph's end follows. A colon, a
+// semicolon and a dash end none, and nor does a stop inside a word, a
+// version's or a file name's. Its words are counted as its paragraph's, and a
+// doc block's last line is left out where it is `since` and a version.
 //
 // A command in a code block, an Ernest block aside, gives its description
 // after `#`, so that the block pastes as shell: a line that begins with make,
@@ -102,9 +104,9 @@
 // section, and every section is cited by a test's comment, the `//` lines
 // directly above a top-level `let` of a `Test.Case`, exported or not, the
 // `Test.Case` on the let's line or, where the let ends in `=`, on the next, a
-// doc block not among them; a line on standard error names each that does
-// not, and the program ends with status 1. Where no design is tracked,
-// nothing is held.
+// doc line, `///` or `//!`, not among them; a line on standard error names
+// each that does not, and the program ends with status 1. Where no design is
+// tracked, nothing is held.
 //
 // The project's history stays out of the code and of what a user reads, read
 // by the project's own forms, a bare word let through, each word read as
@@ -148,6 +150,11 @@ type Held = Held(tops : List(String), paths : Set(String))
 
 // A tracked file as read: its name and its lines.
 type alias FileLines = #(String, List(String))
+
+// A line of a module as a doc block reads it: a doc line, its marker, "///"
+// or "//!", and its text; an ordinary comment or a blank line, which ends no
+// doc block; or a line of code, which ends one.
+type SourceLine = DocLine(marker : String, text : String) | Comment | Blank | Code
 
 // A word of a comment and the number of the line it stands on.
 type Word = Word(lineNumber : Int, text : String)
@@ -681,28 +688,62 @@ fn charOf(letter : Letter) : Char =
       | Plain(char) -> char
     }
 
-// The blocks of the module's doc blocks, each with the number of its first
-// line in the module. A doc block is a run of doc lines, its text theirs
-// after "///" and a space, its last line left out where it is `since` and a
-// version.
+// The blocks of the module's doc blocks, each with the number of its line in
+// the module. A doc block is a run of doc lines of one marker, "///" or
+// "//!", that blank lines and ordinary comments do not end and a line of
+// code or a doc line of the other marker does (report §2.2), so a module's
+// "//!" block is read as a "///" block is.
 fn docBlocksOf(lines : List(String)) : List(#(Int, Markdown.Block)) =
-    List.flatMap(docTextsOf(numberedFrom(1, List.map(lines, docLineOf))),
-                 fn(#(lineNumber, text)) =
-                     List.map(Markdown.located(text),
-                              fn(#(line, block)) = #(lineNumber + line - 1, block)))
+    List.flatMap(docRunsOf(numberedFrom(1, List.map(lines, sourceLineOf))), blocksOfRun)
 
-// The text of each run of doc lines, with the number of its first line.
-fn docTextsOf(lines : List(#(Int, Option(String)))) : List(#(Int, String)) = {
-    let #(_, rest) = List.splitWhile(lines, fn(#(_, text)) = Option.isNone(text));
-    let #(block, beyond) = List.splitWhile(rest, fn(#(_, text)) = Option.isSome(text));
-    match block {
-        #(lineNumber, _) :: _ ->
-            #(lineNumber, docText(List.filterMap(block, fn(#(_, text)) = text)))
-                :: docTextsOf(beyond)
+// The blocks of a run of doc lines, each with the number of the module's
+// line its text's line came from, its text the doc lines' joined by line
+// feeds, the last left out where it is `since` and a version.
+fn blocksOfRun(run : List(#(Int, String))) : List(#(Int, Markdown.Block)) = {
+    let numbers = List.map(run, fn(#(lineNumber, _)) = lineNumber);
+    let text = docText(List.map(run, fn(#(_, text)) = text));
+    List.map(Markdown.located(text), fn(#(line, block)) = #(moduleLine(numbers, line), block))
+}
+
+// The number of the module's line that a line of a run's text, from 1, came
+// from.
+fn moduleLine(numbers : List(Int), line : Int) : Int =
+    match List.get(numbers, line - 1) {
+        Some(lineNumber) -> lineNumber
+      | None -> fault("a doc block's text has a line for each of its doc lines")
+    }
+
+// The runs of doc lines of the numbered lines, each doc line with its
+// number: a run begins at a doc line and takes each doc line of its marker
+// after it, past blank lines and ordinary comments, up to a line of code or
+// a doc line of the other marker.
+fn docRunsOf(lines : List(#(Int, SourceLine))) : List(List(#(Int, String))) =
+    match lines {
+        #(lineNumber, DocLine(=marker, =text)) :: rest -> {
+            let #(run, beyond) = runOf(marker, rest);
+            (#(lineNumber, text) :: run) :: docRunsOf(beyond)
+        }
+      | _ :: rest ->
+            docRunsOf(rest)
       | [] ->
             []
     }
-}
+
+// The doc lines of the marker that go on a run, and the lines after them.
+fn runOf(marker : String,
+         lines : List(#(Int, SourceLine))) : #(List(#(Int, String)), List(#(Int, SourceLine))) =
+    match lines {
+        #(lineNumber, DocLine(marker = other, =text)) :: rest when other == marker -> {
+            let #(run, beyond) = runOf(marker, rest);
+            #(#(lineNumber, text) :: run, beyond)
+        }
+      | #(_, Comment) :: rest ->
+            runOf(marker, rest)
+      | #(_, Blank) :: rest ->
+            runOf(marker, rest)
+      | _ ->
+            #([], lines)
+    }
 
 // A doc block's text, its last line left out where it is `since` and a
 // version, as `since 0.2.0`.
@@ -720,16 +761,30 @@ fn isSince(text : String) : Bool =
       | _ -> false
     }
 
-// The text of a doc line, "///" that no fourth "/" follows on a line of its
-// own, after the "///" and a space, or `None` where the line is no doc line.
-fn docLineOf(line : String) : Option(String) = {
+// The line as a doc block reads it, its indentation aside: a doc line where
+// it begins with "///" that no fourth "/" follows or with "//!", an ordinary
+// comment where it begins with any other "//", a blank line, or a line of
+// code.
+fn sourceLineOf(line : String) : SourceLine = {
     let trimmed = String.trimStart(line);
-    if String.startsWith(trimmed, "////") then
-        None
-    else
-        Option.map(String.stripPrefix(trimmed, "///"),
-                   fn(text) = Option.withDefault(String.stripPrefix(text, " "), text))
+    if String.isEmpty(trimmed) then
+        Blank
+    else if !String.startsWith(trimmed, "//") then
+        Code
+    else if String.startsWith(trimmed, "////") then
+        Comment
+    else match List.filterMap(["///", "//!"], fn(marker) = docLineAfter(trimmed, marker)) {
+        docLine :: _ -> docLine
+      | [] -> Comment
+    }
 }
+
+// The doc line of the marker where the line begins with it, its text the
+// line's after the marker without a space directly after it.
+fn docLineAfter(trimmed : String, marker : String) : Option(SourceLine) =
+    Option.map(String.stripPrefix(trimmed, marker),
+               fn(rest) =
+                   DocLine(=marker, text = Option.withDefault(String.stripPrefix(rest, " "), rest)))
 
 //
 // The commands
@@ -924,8 +979,8 @@ fn untested(section : Int, tested : List(Int)) : Option(String) =
         Some("\{design}: §\{section} has no test naming it")
 
 // The sections the module's tests cite: the citations of each test's
-// comment, the lines of "//" directly above it, a doc block's "///" not
-// among them, since a doc block puts the test on the module's page.
+// comment, the lines of "//" directly above it, a doc line's "///" or "//!"
+// not among them, since a doc block puts its text on the module's page.
 fn testedIn(lines : List(String)) : List(Int) = {
     let withNext = List.indexed(List.zip(lines, List.drop(lines, 1) <> [""]));
     let #(_, tested) = List.foldLeft(withNext, #([], []), testedStep);
@@ -944,13 +999,13 @@ fn testedStep(#(above, tested) : #(List(Word), List(Int)),
     else
         #([], tested)
 
-// A line of a test's comment: "//", or "////", which begins an ordinary
-// comment (report §2.2), and not a doc block's "///".
-fn isTestComment(line : String) : Bool = {
-    let trimmed = String.trimStart(line);
-    String.startsWith(trimmed, "//")
-        && (!String.startsWith(trimmed, "///") || String.startsWith(trimmed, "////"))
-}
+// A line of a test's comment: an ordinary comment, "//" or "////" (report
+// §2.2), and not a doc line's "///" or "//!".
+fn isTestComment(line : String) : Bool =
+    match sourceLineOf(line) {
+        Comment -> true
+      | _ -> false
+    }
 
 // A top-level let of a Test.Case, exported or not, the Test.Case on its line
 // or, where the formatter split the let after its "=", on the next.
@@ -1699,6 +1754,10 @@ let readsMarkedSentences = Test.Case(name = "reads a sentence through its marks"
 
 let words35 : String = String.trim(String.repeat("word ", 35))
 
+let words20 : String = String.trim(String.repeat("word ", 20))
+
+let words16 : String = String.trim(String.repeat("word ", 16))
+
 // A sentence of 36 words is listed at its paragraph's line, and one of 35 is
 // not, though its paragraph holds 71.
 let listsLongSentences = Test.Case(name = "lists a sentence past its measure", run = fn() = {
@@ -1723,10 +1782,51 @@ let readsDocBlocks = Test.Case(name = "reads the sentences of a module's doc blo
             <> "///\n"
             <> "///  \{words35} more.\n"
             <> "fn c() = 1\n";
-    Test.equal(List.map(longSentencesOf("src/m.ern", docBlocksOf(String.lines(module))),
-                        fn(passage) = #(passage.lineNumber, passage.count)),
-               [#(11, 36)])
+    Test.equal(longSentenceLines(module), [#(11, 36)])
 })
+
+// A module's "//!" block is read as a "///" block is, its last line left out
+// where it is `since` and a version.
+let readsModuleDocBlock =
+    Test.Case(name = "reads the sentences of a module's doc block", run = fn() = {
+        let module =
+            "//! \{words35} more.\n"
+                <> "//!\n"
+                <> "//! \{words35}\n"
+                <> "//! since 0.2.0\n\n"
+                <> "fn a() = 1\n";
+        Test.equal(longSentenceLines(module), [#(1, 36)])
+    })
+
+// A doc block runs across blank lines and ordinary comments, so a sentence
+// that spans them is counted whole, at its paragraph's first line in the
+// module.
+let readsDocBlockAcrossComments =
+    Test.Case(name = "reads a doc block across blank lines and comments", run = fn() = {
+        let module =
+            "fn a() = 1\n\n"
+                <> "/// One.\n\n"
+                <> "// A comment.\n"
+                <> "///\n"
+                <> "/// \{words20}\n\n"
+                <> "//// Another comment.\n"
+                <> "/// \{words16}.\n"
+                <> "fn b() = 1\n";
+        Test.equal(longSentenceLines(module), [#(7, 36)])
+    })
+
+// A "//!" run directly followed by "///" lines is two doc blocks, and no
+// sentence runs from one into the other.
+let readsTwoMarkersApart = Test.Case(name = "reads a doc block of each marker apart", run = fn() = {
+    let module = "//! \{words20}\n" <> "/// \{words16}.\n" <> "fn a() = 1\n";
+    Test.equal(longSentenceLines(module), [])
+})
+
+// The line and the count of each sentence past its measure in the module's
+// doc blocks.
+fn longSentenceLines(module : String) : List(#(Int, Int)) =
+    List.map(longSentencesOf("src/m.ern", docBlocksOf(String.lines(module))),
+             fn(passage) = #(passage.lineNumber, passage.count))
 
 // A first reader's pages are README.md and the documents under examples/
 // and deploy/; a library is a repository where git tracks nothing under
@@ -1969,9 +2069,9 @@ let readsNoQuotedSection = Test.Case(name = "reads no section in a block quote",
 
 // A test cites what its comment cites, the lines of "//" directly above its
 // let, whether the formatter split the let or not and whether the let is
-// exported or not; a doc block cites nothing a test names, nor does the
-// comment of a let that is no test, nor a comment a blank line parts from
-// its test.
+// exported or not; a doc line, "///" or "//!", cites nothing a test names,
+// nor does the comment of a let that is no test, nor a comment a blank line
+// parts from its test.
 let findsTested = Test.Case(name = "finds the sections the tests cite", run = fn() = {
     let text =
         "// design §1, §2: one test.\n"
@@ -1987,7 +2087,9 @@ let findsTested = Test.Case(name = "finds the sections the tests cite", run = fn
             <> "// design §6: exported.\n"
             <> "export let fourth = Test.Case(name = \"d\", =run)\n\n"
             <> "// design §7: a blank line below.\n\n"
-            <> "let fifth = Test.Case(name = \"e\", =run)\n";
+            <> "let fifth = Test.Case(name = \"e\", =run)\n\n"
+            <> "//! design §8: a module's doc block.\n"
+            <> "let sixth = Test.Case(name = \"f\", =run)\n";
     Test.equal(testedIn(String.lines(text)), [1, 2, 3, 6])
 })
 

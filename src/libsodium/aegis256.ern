@@ -1,84 +1,84 @@
-/// Authenticated encryption with additional data, libsodium's
-/// `crypto_aead_aegis256`, over AEGIS-256.
-///
-/// Parties who share a secret key seal messages under it and open them with
-/// it. Each message is sealed under a nonce, which travels beside the
-/// ciphertext and need not be secret, and is authenticated with additional
-/// data, which travels in the clear.
-///
-/// libsodium recommends AEGIS-256 where the processor has AES instructions, as
-/// modern Intel and ARM processors do. Where it has none, AEGIS-256 is slow and
-/// not guaranteed to resist side channels, and libsodium recommends
-/// `Libsodium.XChaCha20Poly1305`.
-///
-/// A program that calls the module needs the binding's `ebin` on its load
-/// path, as the page of `Libsodium` says. The library's installation and its
-/// package give the `ebin`, and a run against a checkout of the library names
-/// the checkout's `erl` by `--libs-dir`.
-///
-/// **Nonces.** Seal at most one message with a nonce under a key.
-/// `randomNonce` draws a nonce at random, which libsodium calls safe: at 32
-/// bytes, two drawn nonces do not repeat in practice. A counter serves too,
-/// since a nonce must be unique under its key and need not be unpredictable.
-///
-/// **Messages under one key.** libsodium sets no practical limit on how many
-/// messages one key seals, under random nonces too.
-///
-/// **One purpose to a key.** libsodium asks that a key be used for one purpose
-/// only, so a key that seals AEGIS-256 messages is used for nothing else,
-/// another construction among them.
-///
-/// **Additional data.** `seal` and `open` take additional data, bytes the
-/// message is authenticated with and not encrypted with, such as a header that
-/// travels in the clear. It is the same at both ends, and `<<>>` where there
-/// is none.
-///
-/// **The largest message.** `seal` and `sealDetached` fault for a message
-/// longer than 2305843009213693951 bytes, past which libsodium ends the node.
-/// libsodium asks an application to bound the size of a ciphertext it opens. A
-/// program refuses a ciphertext larger than its bound before it reads it whole,
-/// and seals a large message in chunks, as `Libsodium.SecretStream` does.
-///
-/// **What does not open.** `open` and `openDetached` answer `None` for a
-/// ciphertext that was forged, cut short, or sealed under another key, another
-/// nonce or other additional data, whatever its length.
-///
-/// **Committing to its key.** libsodium assumes AEGIS-256 key-committing: other
-/// keys or nonces under which a ciphertext opens with its additional data are
-/// hard to find. That no longer holds where an attacker can choose the
-/// additional data freely, and libsodium then advises a hash of the additional
-/// data in its place.
-///
-/// **Keys and nonces.** Each is an abstract type that only this module's
-/// functions make, `keyFromBytes` and `nonceFromBytes` from outside bytes,
-/// which check the length alone. A `Key` and a `Nonce` have no equality, and
-/// `Io.show` writes each as `<abstract>`.
-///
-/// **No key is wiped.** A key's bytes stay in the node's memory until the host
-/// collects them, and nothing in the library erases them sooner.
-///
-/// ## Examples
-///
-/// A message sealed with additional data under a key, and opened with it:
-///
-/// ```ernest
-/// {
-///     let key = Libsodium.Aegis256.randomKey();
-///     let nonce = Libsodium.Aegis256.randomNonce();
-///     let header = String.toUtf8("record 1");
-///     let ciphertext = Libsodium.Aegis256.seal(String.toUtf8("hello"), header, nonce, key);
-///     Option.andThen(Libsodium.Aegis256.open(ciphertext, header, nonce, key), String.fromUtf8)
-/// }
-/// // => Some("hello")
-/// ```
-///
-/// ## See also
-///
-/// `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis128L`, `Libsodium.Aes256Gcm`,
-/// `Libsodium.ChaCha20Poly1305Ietf` and `Libsodium.ChaCha20Poly1305`, the other
-/// constructions, and `Libsodium.SecretBox` to seal without additional data.
-///
-/// since 0.1.0
+//! Authenticated encryption with additional data, libsodium's
+//! `crypto_aead_aegis256`, over AEGIS-256.
+//!
+//! Parties who share a secret key seal messages under it and open them with
+//! it. Each message is sealed under a nonce, which travels beside the
+//! ciphertext and need not be secret, and is authenticated with additional
+//! data, which travels in the clear.
+//!
+//! libsodium recommends AEGIS-256 where the processor has AES instructions, as
+//! modern Intel and ARM processors do. Where it has none, AEGIS-256 is slow and
+//! not guaranteed to resist side channels, and libsodium recommends
+//! `Libsodium.XChaCha20Poly1305`.
+//!
+//! A program that calls the module needs the binding's `ebin` on its load
+//! path, as the page of `Libsodium` says. The library's installation and its
+//! package give the `ebin`, and a run against a checkout of the library names
+//! the checkout's `erl` by `--libs-dir`.
+//!
+//! **Nonces.** Seal at most one message with a nonce under a key.
+//! `randomNonce` draws a nonce at random, which libsodium calls safe: at 32
+//! bytes, two drawn nonces do not repeat in practice. A counter serves too,
+//! since a nonce must be unique under its key and need not be unpredictable.
+//!
+//! **Messages under one key.** libsodium sets no practical limit on how many
+//! messages one key seals, under random nonces too.
+//!
+//! **One purpose to a key.** libsodium asks that a key be used for one purpose
+//! only, so a key that seals AEGIS-256 messages is used for nothing else,
+//! another construction among them.
+//!
+//! **Additional data.** `seal` and `open` take additional data, bytes the
+//! message is authenticated with and not encrypted with, such as a header that
+//! travels in the clear. It is the same at both ends, and `<<>>` where there
+//! is none.
+//!
+//! **The largest message.** `seal` and `sealDetached` fault for a message
+//! longer than 2305843009213693951 bytes, past which libsodium ends the node.
+//! libsodium asks an application to bound the size of a ciphertext it opens. A
+//! program refuses a ciphertext larger than its bound before it reads it whole,
+//! and seals a large message in chunks, as `Libsodium.SecretStream` does.
+//!
+//! **What does not open.** `open` and `openDetached` answer `None` for a
+//! ciphertext that was forged, cut short, or sealed under another key, another
+//! nonce or other additional data, whatever its length.
+//!
+//! **Committing to its key.** libsodium assumes AEGIS-256 key-committing: other
+//! keys or nonces under which a ciphertext opens with its additional data are
+//! hard to find. That no longer holds where an attacker can choose the
+//! additional data freely, and libsodium then advises a hash of the additional
+//! data in its place.
+//!
+//! **Keys and nonces.** Each is an abstract type that only this module's
+//! functions make, `keyFromBytes` and `nonceFromBytes` from outside bytes,
+//! which check the length alone. A `Key` and a `Nonce` have no equality, and
+//! `Io.show` writes each as `<abstract>`.
+//!
+//! **No key is wiped.** A key's bytes stay in the node's memory until the host
+//! collects them, and nothing in the library erases them sooner.
+//!
+//! ## Examples
+//!
+//! A message sealed with additional data under a key, and opened with it:
+//!
+//! ```ernest
+//! {
+//!     let key = Libsodium.Aegis256.randomKey();
+//!     let nonce = Libsodium.Aegis256.randomNonce();
+//!     let header = String.toUtf8("record 1");
+//!     let ciphertext = Libsodium.Aegis256.seal(String.toUtf8("hello"), header, nonce, key);
+//!     Option.andThen(Libsodium.Aegis256.open(ciphertext, header, nonce, key), String.fromUtf8)
+//! }
+//! // => Some("hello")
+//! ```
+//!
+//! ## See also
+//!
+//! `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis128L`, `Libsodium.Aes256Gcm`,
+//! `Libsodium.ChaCha20Poly1305Ietf` and `Libsodium.ChaCha20Poly1305`, the other
+//! constructions, and `Libsodium.SecretBox` to seal without additional data.
+//!
+//! since 0.1.0
 
 /// A secret key, which the parties keep and which seals and opens their
 /// messages. It has no equality.

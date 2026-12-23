@@ -2,6 +2,13 @@
 
 Each release's note, newest first, from the first release on. Between releases the next release's section stands first, headed `## x.y.z, unreleased`, and each change writes its lines there in its commit; the release step dates the heading before its tag and copies the section to the release on GitHub, so that the note is written once (`docs/release.md`). In the repository, `docs/release.md` says what a section holds.
 
+## 0.2.0, unreleased
+
+- The library needs `ern 0.16.0` or later, where 0.1.0 needed 0.15.0. A program that names it changes as the 0.16.0 section of `share/doc/ernest/CHANGES.md` in Ernest's installation says, and an older `ern` stops `make` with a line that names both releases: README, *Building*.
+- `make lib` in a directory with no `.git` whose `erl/libsodium` is empty, as in GitHub's download of a tag, says to clone the repository with `git clone --recursive`, where it named `git submodule update --init`, which needs a checkout: README, *Building*.
+- `sudo env PATH="$PATH" make install` after `make` in a checkout leaves the checkout's files yours, where it could leave the top `ebin/` and `priv/` to root. A checkout an earlier one left so is mended once by `sudo rm -r ebin priv` at its top, after which `make` lays them out again: README, *Building*.
+- `make format` lays the modules out in the unpacked archive too, where it stopped at the `tools/` the archive does not carry: README, *Building*.
+
 ## 0.1.0, 2026-12-20
 
 The first release: a typed library for Ernest over libsodium, the cryptography library, with a module for each page of libsodium's documentation that its Erlang binding covers.
