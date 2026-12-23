@@ -2,7 +2,9 @@
 
 Each release's note, newest first, from the first release on. Between releases the next release's section stands first, headed `## x.y.z, unreleased`, and each change writes its lines there in its commit; the release step dates the heading before its tag and copies the section to the release on GitHub, so that the note is written once (`docs/release.md`). In the repository, `docs/release.md` says what a section holds.
 
-## 0.2.0, unreleased
+## 0.2.0, 2026-12-23
+
+The library brought to Ernest 0.16.0, its code unchanged from 0.1.0. Its module pages and its examples are written as 0.16.0 has them, and the pages and the README say more plainly how the library is built, installed and taken into a program.
 
 - The library needs `ern 0.16.0` or later, where 0.1.0 needed 0.15.0. A program that names it changes as the 0.16.0 section of `share/doc/ernest/CHANGES.md` in Ernest's installation says, and an older `ern` stops `make` with a line that names both releases: README, *Building*.
 - `make lib` in a directory with no `.git` whose `erl/libsodium` is empty, as in GitHub's download of a tag, says to clone the repository with `git clone --recursive`, where it named `git submodule update --init`, which needs a checkout: README, *Building*.

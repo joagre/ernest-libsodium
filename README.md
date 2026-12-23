@@ -109,7 +109,7 @@ Beside it, `examples/box.ern` seals a message from one key pair to another, and 
 
 The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from. A page's *Since* line gives this library's version, not the C library's.
 
-`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out. Without a checkout, `ern install libsodium-0.1.0.tar.gz` enters the release's archive, below, into the installation as `make install` does, and `ern uninstall libsodium` takes it out.
+`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out. Without a checkout, `ern install libsodium-0.2.0.tar.gz` enters the release's archive, below, into the installation as `make install` does, and `ern uninstall libsodium` takes it out.
 
 A program that names the library in its `package.conf` takes it from the release's archive, which stands with its checksum on the repository's [releases page](https://github.com/joagre/ernest-libsodium/releases), its `sha256` in the `.sha256` file beside it. The program's whole `package.conf`:
 
@@ -119,9 +119,9 @@ A program that names the library in its `package.conf` takes it from the release
   "packages": [
     {
       "name": "libsodium",
-      "version": "0.1.0",
-      "url": "https://github.com/joagre/ernest-libsodium/releases/download/v0.1.0/libsodium-0.1.0.tar.gz",
-      "sha256": "<the 64 hexadecimal digits of libsodium-0.1.0.tar.gz.sha256>"
+      "version": "0.2.0",
+      "url": "https://github.com/joagre/ernest-libsodium/releases/download/v0.2.0/libsodium-0.2.0.tar.gz",
+      "sha256": "<the 64 hexadecimal digits of libsodium-0.2.0.tar.gz.sha256>"
     }
   ]
 }
