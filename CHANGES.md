@@ -11,7 +11,7 @@ The library brought to Ernest 0.16.0, its code unchanged from 0.1.0. Its module 
 - `sudo env PATH="$PATH" make install` after `make` in a checkout leaves the checkout's files yours, where it could leave the top `ebin/` and `priv/` to root. A checkout an earlier one left so is mended once by `sudo rm -r ebin priv` at its top, after which `make` lays them out again: README, *Building*.
 - `make format` lays the modules out in the unpacked archive too, where it stopped at the `tools/` the archive does not carry: README, *Building*.
 - `Libsodium.Helpers.fromBase64` reads a character of the variant's alphabet that `ignore` holds as Base64, as 0.1.0 did, and skips each other character of `ignore`. The page and the design now say so, where they said that it skips every character of `ignore`: design §21.
-- A module of the library that an example names more than once, on the module pages and under `examples/`, is reached through a `use`, `use Libsodium.SecretBox` and then `SecretBox.seal`, as Ernest 0.16.0's style guide has it, and one an example names once is written whole: design §1, and the README, *Using it*.
+- On the module pages and under `examples/`, an example reaches a module of the library it names more than once through a `use`, `use Libsodium.SecretBox` and then `SecretBox.seal`, as Ernest 0.16.0's style guide has it, and writes one it names once whole: design §1, and the README, *Using it*.
 
 ## 0.1.0, 2026-12-20
 

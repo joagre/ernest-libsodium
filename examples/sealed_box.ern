@@ -17,8 +17,8 @@
 //     ern build --source-root examples --build-root examples/build --load-path build examples
 //     ern run --load-path build --libs-dir erl examples/build/sealed_box.erc
 //
-// In an unpacked archive, `make` there builds the library first, and the
-// run leaves out `--libs-dir erl`, since the archive has no `erl`.
+// In an unpacked archive, run `make` there first, which builds the library,
+// and leave `--libs-dir erl` out of the run, since the archive has no `erl`.
 //
 
 use Libsodium.Box

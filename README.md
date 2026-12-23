@@ -81,7 +81,7 @@ ern test --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ern shell --load-path <repo>/build --libs-dir <repo>/erl
 ```
 
-A program that uses the library has no module `Crypto` of its own. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide. Where the library is installed or named in `package.conf`, `ern build` refuses the program and says so. Against a checkout, by `--load-path`, a program that names one of the eight is refused as a `module cycle` or as `compiled against another Crypto`. Either way, the program's `Crypto` takes another name.
+A program that uses the library has no module `Crypto` of its own. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide. A program that names one of the eight is then refused, by its build or only by its run, in words that differ with how it reaches the library. The remedy is to give the program's `Crypto` another name.
 
 `examples/secret_box.ern` is a whole program over the library. Its heart seals a message under a secret key, opens it, and shows that a changed ciphertext does not open; the file holds the rest, which prints the lines and checks each:
 

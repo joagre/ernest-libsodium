@@ -24,12 +24,12 @@
 //! `Libsodium.SecretBox` or an AEAD module.
 //!
 //! **Skipped characters.** `fromHex` and `fromBase64` skip the characters of
-//! `ignore` that are not digits of their own, such as the colons of `69:fc`
-//! or the line ends of Base64 broken over lines. `fromHex` skips one anywhere but between the two digits of a
-//! pair, and reads a hexadecimal digit of `ignore` as a digit. `fromBase64`
-//! reads a character of its variant's alphabet in `ignore` as Base64. `ignore`
-//! holds ASCII characters other than NUL, and any other `ignore` answers
-//! `None`. So does a text that holds a NUL.
+//! `ignore` that they do not read, such as the colons of `69:fc` or the line
+//! ends of Base64 broken over lines. `fromHex` skips one anywhere but between
+//! the two digits of a pair, and reads a hexadecimal digit of `ignore` as a
+//! digit. `fromBase64` reads a character of its variant's alphabet in `ignore`
+//! as Base64. `ignore` holds ASCII characters other than NUL, and any other
+//! `ignore` answers `None`. So does a text that holds a NUL.
 //!
 //! **Numbers.** `increment`, `add`, `subtract`, `compareNumbers` and `isZero`
 //! read bytes as an unsigned number of their length, little-endian, the first
@@ -190,7 +190,9 @@ foreign fn rawBin2base64(bytes : Bytes, variant : Foreign.Term) : String =
 /// The bytes that a text of a variant of Base64 writes. It skips each
 /// character of `ignore` outside the variant's alphabet, and reads one inside
 /// it as Base64; `""` skips none. `=` is in no alphabet, so an `ignore` that
-/// holds it skips the padding.
+/// holds it skips the padding. A padded text then reads under a variant
+/// without padding, and answers `None` under a padded one, which finds its
+/// padding missing.
 ///
 /// A text that is no Base64 of the variant answers `None`: one of another
 /// variant's alphabet, one whose padding is missing, extra or not wanted, and

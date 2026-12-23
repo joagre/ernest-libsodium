@@ -62,8 +62,9 @@
 //! beside that `ebin`. A program that names the package in its `package.conf`
 //! has both from the package. So does a program once the library is installed
 //! into the installation of the `ern` it runs with, by `make install` or by
-//! `ern install` of the release's archive (report §11.9). A run against a checkout of the library takes them from the
-//! checkout's `erl`, by `--libs-dir`.
+//! `ern install` of the release's archive (report §11.9). A run against a
+//! checkout of the library takes them from the checkout's `erl`, by
+//! `--libs-dir`.
 //!
 //! Run without the binding's `ebin`, a call faults with a cause that names the
 //! binding's module it calls, such as `foreign function
