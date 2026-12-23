@@ -6,12 +6,12 @@ Each release's note, newest first, from the first release on. Between releases t
 
 The library brought to Ernest 0.16.0, its code unchanged from 0.1.0. Its module pages and its examples are written as 0.16.0 has them, and the pages and the README say more plainly how the library is built, installed and taken into a program.
 
-- The library needs `ern 0.16.0` or later, where 0.1.0 needed 0.15.0. A program that names it changes as the 0.16.0 section of `share/doc/ernest/CHANGES.md` in Ernest's installation says, and an older `ern` stops `make` with a line that names both releases: README, *Building*.
+- The library needs `ern 0.16.0` or later, where 0.1.0 needed 0.15.0. A program that names it is brought to Ernest 0.16.0 as the 0.16.0 section of `share/doc/ernest/CHANGES.md` in Ernest's installation says, and an older `ern` stops `make` with a line that names both releases: README, *Building*.
 - `make lib` in a directory with no `.git` whose `erl/libsodium` is empty, as in GitHub's download of a tag, says to clone the repository with `git clone --recursive`, where it named `git submodule update --init`, which needs a checkout: README, *Building*.
 - `sudo env PATH="$PATH" make install` after `make` in a checkout leaves the checkout's files yours, where it could leave the top `ebin/` and `priv/` to root. A checkout an earlier one left so is mended once by `sudo rm -r ebin priv` at its top, after which `make` lays them out again: README, *Building*.
 - `make format` lays the modules out in the unpacked archive too, where it stopped at the `tools/` the archive does not carry: README, *Building*.
-- `Libsodium.Helpers.fromBase64` reads a character of the variant's alphabet that `ignore` holds as Base64, as 0.1.0 did, and skips each other character of `ignore`. The page and the design now say so, where they said that it skips every character of `ignore`: §21.
-- The examples, on the module pages and under `examples/`, name a module of the library they name more than once through a `use`, `use Libsodium.SecretBox` and then `SecretBox.seal`, as Ernest 0.16.0's style guide has it, and write one they name once whole: §1, and the README, *Using it*.
+- `Libsodium.Helpers.fromBase64` reads a character of the variant's alphabet that `ignore` holds as Base64, as 0.1.0 did, and skips each other character of `ignore`. The page and the design now say so, where they said that it skips every character of `ignore`: design §21.
+- A module of the library that an example names more than once, on the module pages and under `examples/`, is reached through a `use`, `use Libsodium.SecretBox` and then `SecretBox.seal`, as Ernest 0.16.0's style guide has it, and one an example names once is written whole: design §1, and the README, *Using it*.
 
 ## 0.1.0, 2026-12-20
 

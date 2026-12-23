@@ -43,7 +43,7 @@ The module pages stand at [ernest-lang.org/packages/ernest-libsodium/](https://e
 
 It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one. Before Ernest's 1.0 a later release may refuse the library, and the library is then brought to that release. In a checkout, `make test`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
 
-Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and lays its `ebin` and `priv` out at the top, `ebin/` and `priv/`, as the archive holds them. The tests take the binding's own `ebin` and `priv` under `erl/` by `--libs-dir erl`. `lib/` holds the packages `package.conf` names, and it names none.
+Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and lays its `ebin` and `priv` out at the top, `ebin/` and `priv/`, as the archive holds them. The tests take the binding's own `ebin` and `priv` under `erl/` by `--libs-dir erl`, in place of the top ones. `lib/` holds the packages `package.conf` names, and it names none.
 
 The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names a C compiler, make and Erlang/OTP 27, and not the autotools. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
 
@@ -81,7 +81,7 @@ ern test --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ern shell --load-path <repo>/build --libs-dir <repo>/erl
 ```
 
-A program that uses the library names no module of its own `Crypto`. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide, so `ern build` refuses the program.
+A program that uses the library has no module `Crypto` of its own. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide. Where the library is installed or named in `package.conf`, `ern build` refuses the program and says so. Against a checkout, by `--load-path`, a program that names one of the eight is refused as a `module cycle` or as `compiled against another Crypto`. Either way, the program's `Crypto` takes another name.
 
 `examples/secret_box.ern` is a whole program over the library. Its heart seals a message under a secret key, opens it, and shows that a changed ciphertext does not open; the file holds the rest, which prints the lines and checks each:
 
