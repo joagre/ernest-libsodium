@@ -41,10 +41,12 @@
 //! a number, the same list at every call:
 //!
 //! ```ernest
+//! use Libsodium.ShortHash
+//!
 //! {
-//!     let key = Libsodium.ShortHash.randomKey();
+//!     let key = ShortHash.randomKey();
 //!     let indexOf = fn(name) = {
-//!         let fingerprint = Libsodium.ShortHash.hash(String.toUtf8(name), key);
+//!         let fingerprint = ShortHash.hash(String.toUtf8(name), key);
 //!         List.foldLeft(Bytes.toList(fingerprint), 0, fn(acc, octet) = acc * 256 + octet) % 16
 //!     };
 //!     indexOf("a client's name") == indexOf("a client's name")
@@ -73,7 +75,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.ShortHash.randomKey() == Libsodium.ShortHash.randomKey()
+/// use Libsodium.ShortHash
+///
+/// ShortHash.randomKey() == ShortHash.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -111,9 +115,11 @@ foreign fn rawKeygen() : Bytes =
 /// published vector:
 ///
 /// ```ernest
+/// use Libsodium.ShortHash
+///
 /// Option.map(Option.andThen(Bytes.fromHex("000102030405060708090a0b0c0d0e0f"),
-///                           Libsodium.ShortHash.keyFromBytes),
-///            fn(key) = Bytes.toHex(Libsodium.ShortHash.hash(<<>>, key)))
+///                           ShortHash.keyFromBytes),
+///            fn(key) = Bytes.toHex(ShortHash.hash(<<>>, key)))
 /// // => Some("310e0edd47db6f72")
 /// ```
 export fn hash(message : Bytes, Key(keyBytes) as key : Key) : Bytes =
@@ -130,11 +136,13 @@ foreign fn rawShorthash(message : Bytes, keyBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ShortHash
+///
 /// {
-///     let key = Libsodium.ShortHash.randomKey();
+///     let key = ShortHash.randomKey();
 ///     let message = String.toUtf8("a client's name");
-///     #(Bytes.size(Libsodium.ShortHash.wideHash(message, key)),
-///       Libsodium.ShortHash.wideHash(message, key) == Libsodium.ShortHash.wideHash(message, key))
+///     #(Bytes.size(ShortHash.wideHash(message, key)),
+///       ShortHash.wideHash(message, key) == ShortHash.wideHash(message, key))
 /// }
 /// // => #(16, true)
 /// ```
@@ -152,11 +160,12 @@ foreign fn rawSiphashx24(message : Bytes, keyBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ShortHash
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 16);
-///     #(Option.map(Libsodium.ShortHash.keyFromBytes(bytes), Libsodium.ShortHash.keyToBytes)
-///           == Some(bytes),
-///       Libsodium.ShortHash.keyFromBytes(<<9>>))
+///     #(Option.map(ShortHash.keyFromBytes(bytes), ShortHash.keyToBytes) == Some(bytes),
+///       ShortHash.keyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

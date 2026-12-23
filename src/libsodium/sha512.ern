@@ -66,7 +66,9 @@
 /// in the node, not whether they hold one message:
 ///
 /// ```ernest
-/// Libsodium.Sha512.startParts() == Libsodium.Sha512.startParts()
+/// use Libsodium.Sha512
+///
+/// Sha512.startParts() == Sha512.startParts()
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -83,8 +85,9 @@ export let hashSize : Int = 64
 /// ### Examples
 ///
 /// ```ernest
-/// #(Bytes.size(Libsodium.Sha512.hash(<<>>)),
-///   Libsodium.Sha512.hash(<<1>>) == Libsodium.Sha512.hash(<<2>>))
+/// use Libsodium.Sha512
+///
+/// #(Bytes.size(Sha512.hash(<<>>)), Sha512.hash(<<1>>) == Sha512.hash(<<2>>))
 /// // => #(64, false)
 /// ```
 export fn hash(message : Bytes) : Bytes =
@@ -101,10 +104,12 @@ foreign fn rawCryptoHash(message : Bytes) : Bytes =
 /// A file's contents read in two chunks, hashed as the whole is:
 ///
 /// ```ernest
+/// use Libsodium.Sha512
+///
 /// {
 ///     let chunks = [String.toUtf8("hel"), String.toUtf8("lo")];
-///     let parts = List.foldLeft(chunks, Libsodium.Sha512.startParts(), Libsodium.Sha512.addPart);
-///     Libsodium.Sha512.hashParts(parts) == Libsodium.Sha512.hash(String.toUtf8("hello"))
+///     let parts = List.foldLeft(chunks, Sha512.startParts(), Sha512.addPart);
+///     Sha512.hashParts(parts) == Sha512.hash(String.toUtf8("hello"))
 /// }
 /// // => true
 /// ```
@@ -120,11 +125,13 @@ foreign fn rawInit() : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Sha512
+///
 /// {
-///     let first = Libsodium.Sha512.addPart(Libsodium.Sha512.startParts(), <<1, 2>>);
-///     let longer = Libsodium.Sha512.addPart(first, <<3>>);
-///     #(Libsodium.Sha512.hashParts(first) == Libsodium.Sha512.hash(<<1, 2>>),
-///       Libsodium.Sha512.hashParts(longer) == Libsodium.Sha512.hash(<<1, 2, 3>>))
+///     let first = Sha512.addPart(Sha512.startParts(), <<1, 2>>);
+///     let longer = Sha512.addPart(first, <<3>>);
+///     #(Sha512.hashParts(first) == Sha512.hash(<<1, 2>>),
+///       Sha512.hashParts(longer) == Sha512.hash(<<1, 2, 3>>))
 /// }
 /// // => #(true, true)
 /// ```
@@ -143,7 +150,9 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// No parts make the empty message:
 ///
 /// ```ernest
-/// Libsodium.Sha512.hashParts(Libsodium.Sha512.startParts()) == Libsodium.Sha512.hash(<<>>)
+/// use Libsodium.Sha512
+///
+/// Sha512.hashParts(Sha512.startParts()) == Sha512.hash(<<>>)
 /// // => true
 /// ```
 export fn hashParts(Parts(state) as parts : Parts) : Bytes =

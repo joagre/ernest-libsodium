@@ -10,12 +10,12 @@ Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` bu
 
 Milestone 2 is built: box, sealed box, secret box, password hashing and random data, as `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`, `Libsodium.PasswordHash` and `Libsodium.RandomBytes`. Milestone 3 is built: signatures, key exchange and key encapsulation, as `Libsodium.Signature`, `Libsodium.KeyExchange` and `Libsodium.KeyEncapsulation`. Milestone 4 is built: encrypted streams, AEAD, authentication and IP address encryption. Milestone 5 is built: generic hashing, key derivation, short-input hashing and extendable output. Milestone 6 is built: the helpers and padding. Milestone 7 is built: X25519, Ed25519, Ristretto255, scrypt, SHA-2 and SHA-3, one-time authentication, ML-KEM768, the stream ciphers, HChaCha20 and Keccak-f[1600]. Every section of libsodium's documentation that the binding covers is bound. Milestone 8 is built: the first release, 0.1.0, on Ernest 0.15.0, published on 2026-12-20 with its archive and its checksum.
 
-Milestone 9 is begun: the library is written for Ernest 0.16.0, published on 2026-12-23, over ernest-template v0.16.2.
+Milestone 9 is begun: the library is written for Ernest 0.16.0, published on 2026-12-23, over ernest-template v0.16.2, and its examples name a module through a `use`. Release 0.2.0 waits on the user's word.
 
 ## Milestone 9: release 0.2.0 on Ernest 0.16.0
 
 1. **Ernest 0.16.0**, built on 2026-12-23: `package.conf` names it, every module's doc block is written `//!`, and `make test` passes on it.
-2. **`use`**: each program of `examples/` and each doc example writes a `use` for a module of the library it names at more than one site, and names it then by its last segment, as Ernest's style guide has it. The README's quote of `examples/secret_box.ern` follows the module.
+2. **`use`**, built on 2026-12-23: each program of `examples/` and each doc example writes a `use` for a module of the library it names at more than one site, and names it then by its last segment, as Ernest's style guide has it. The README's quote of `examples/secret_box.ern` follows the module.
 3. **Release 0.2.0**, as [`release.md`](release.md) says, once the user says so.
 
 ## Milestones

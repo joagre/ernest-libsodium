@@ -47,10 +47,12 @@
 //! The address of a log line encrypted, and decrypted back:
 //!
 //! ```ernest
+//! use Libsodium.IpCrypt.Deterministic
+//!
 //! {
-//!     let key = Libsodium.IpCrypt.Deterministic.randomKey();
-//!     Option.andThen(Libsodium.IpCrypt.Deterministic.encrypt("192.0.2.1", key),
-//!                    fn(encrypted) = Libsodium.IpCrypt.Deterministic.decrypt(encrypted, key))
+//!     let key = Deterministic.randomKey();
+//!     Option.andThen(Deterministic.encrypt("192.0.2.1", key),
+//!                    fn(encrypted) = Deterministic.decrypt(encrypted, key))
 //! }
 //! // => Some("192.0.2.1")
 //! ```
@@ -76,7 +78,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.IpCrypt.Deterministic.randomKey() == Libsodium.IpCrypt.Deterministic.randomKey()
+/// use Libsodium.IpCrypt.Deterministic
+///
+/// Deterministic.randomKey() == Deterministic.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -107,11 +111,12 @@ foreign fn rawKeygen() : Bytes =
 /// One address encrypted twice, and a host's name:
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.Deterministic
+///
 /// {
-///     let key = Libsodium.IpCrypt.Deterministic.randomKey();
-///     #(Libsodium.IpCrypt.Deterministic.encrypt("192.0.2.1", key)
-///           == Libsodium.IpCrypt.Deterministic.encrypt("192.0.2.1", key),
-///       Libsodium.IpCrypt.Deterministic.encrypt("localhost", key))
+///     let key = Deterministic.randomKey();
+///     #(Deterministic.encrypt("192.0.2.1", key) == Deterministic.encrypt("192.0.2.1", key),
+///       Deterministic.encrypt("localhost", key))
 /// }
 /// // => #(true, None)
 /// ```
@@ -143,14 +148,14 @@ foreign fn rawBin2ip(addressBytes : Bytes) : String =
 /// An address decrypted back as libsodium writes it, and under another key:
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.Deterministic
+///
 /// {
-///     let key = Libsodium.IpCrypt.Deterministic.randomKey();
-///     let encrypted = Libsodium.IpCrypt.Deterministic.encrypt("2001:DB8:0:0:0:0:0:1", key);
-///     let other = Libsodium.IpCrypt.Deterministic.randomKey();
-///     #(Option.andThen(encrypted,
-///                      fn(address) = Libsodium.IpCrypt.Deterministic.decrypt(address, key)),
-///       Option.andThen(encrypted,
-///                      fn(address) = Libsodium.IpCrypt.Deterministic.decrypt(address, other))
+///     let key = Deterministic.randomKey();
+///     let encrypted = Deterministic.encrypt("2001:DB8:0:0:0:0:0:1", key);
+///     let other = Deterministic.randomKey();
+///     #(Option.andThen(encrypted, fn(address) = Deterministic.decrypt(address, key)),
+///       Option.andThen(encrypted, fn(address) = Deterministic.decrypt(address, other))
 ///           == Some("2001:db8::1"))
 /// }
 /// // => #(Some("2001:db8::1"), false)
@@ -167,11 +172,13 @@ foreign fn rawDecrypt(addressBytes : Bytes, keyBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.Deterministic
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 16);
-///     let key = Libsodium.IpCrypt.Deterministic.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.IpCrypt.Deterministic.keyToBytes) == Some(bytes),
-///       Libsodium.IpCrypt.Deterministic.keyFromBytes(<<9>>))
+///     let key = Deterministic.keyFromBytes(bytes);
+///     #(Option.map(key, Deterministic.keyToBytes) == Some(bytes),
+///       Deterministic.keyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

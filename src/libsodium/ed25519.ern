@@ -49,31 +49,31 @@
 //! party holds the secret k, and never sees x:
 //!
 //! ```ernest
+//! use Libsodium.Ed25519
+//!
 //! {
-//!     let input = Libsodium.RandomBytes.draw(Libsodium.Ed25519.uniformSize);
-//!     let blind = Libsodium.Ed25519.randomScalar();
-//!     let secret = Libsodium.Ed25519.randomScalar();
+//!     let input = Libsodium.RandomBytes.draw(Ed25519.uniformSize);
+//!     let blind = Ed25519.randomScalar();
+//!     let secret = Ed25519.randomScalar();
 //!     // The first party sends a, its input's point p(x) plus the base point
 //!     // multiplied by its blind r.
-//!     let inputPoint = Libsodium.Ed25519.pointFromUniform(input);
-//!     let blinded = match #(inputPoint, Libsodium.Ed25519.multiplyBase(blind)) {
-//!         #(Some(point), Some(blinding)) -> Libsodium.Ed25519.add(point, blinding)
+//!     let inputPoint = Ed25519.pointFromUniform(input);
+//!     let blinded = match #(inputPoint, Ed25519.multiplyBase(blind)) {
+//!         #(Some(point), Some(blinding)) -> Ed25519.add(point, blinding)
 //!       | _ -> None
 //!     };
 //!     // The second party sends v, its public key, the base point multiplied by
 //!     // its secret k, and b, a multiplied by k.
-//!     let publicKey = Libsodium.Ed25519.multiplyBase(secret);
-//!     let evaluated =
-//!         Option.andThen(blinded, fn(point) = Libsodium.Ed25519.multiply(secret, point));
+//!     let publicKey = Ed25519.multiplyBase(secret);
+//!     let evaluated = Option.andThen(blinded, fn(point) = Ed25519.multiply(secret, point));
 //!     // The first party adds v multiplied by -r to b, which leaves f(x).
-//!     let minusBlind = Libsodium.Ed25519.negate(blind);
-//!     let unblinding =
-//!         Option.andThen(publicKey, fn(point) = Libsodium.Ed25519.multiply(minusBlind, point));
+//!     let minusBlind = Ed25519.negate(blind);
+//!     let unblinding = Option.andThen(publicKey, fn(point) = Ed25519.multiply(minusBlind, point));
 //!     let output = match #(evaluated, unblinding) {
-//!         #(Some(point), Some(other)) -> Libsodium.Ed25519.add(point, other)
+//!         #(Some(point), Some(other)) -> Ed25519.add(point, other)
 //!       | _ -> None
 //!     };
-//!     output == Option.andThen(inputPoint, fn(point) = Libsodium.Ed25519.multiply(secret, point))
+//!     output == Option.andThen(inputPoint, fn(point) = Ed25519.multiply(secret, point))
 //! }
 //! // => true
 //! ```
@@ -92,9 +92,11 @@
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let point = Libsodium.Ed25519.randomPoint();
-///     Libsodium.Ed25519.pointFromBytes(Libsodium.Ed25519.pointToBytes(point)) == Some(point)
+///     let point = Ed25519.randomPoint();
+///     Ed25519.pointFromBytes(Ed25519.pointToBytes(point)) == Some(point)
 /// }
 /// // => true
 /// ```
@@ -113,7 +115,9 @@ export abstract type Point = Point(Bytes) derives equality
 /// scalar's bytes:
 ///
 /// ```ernest
-/// Libsodium.Ed25519.randomScalar() == Libsodium.Ed25519.randomScalar()
+/// use Libsodium.Ed25519
+///
+/// Ed25519.randomScalar() == Ed25519.randomScalar()
 /// // refused: no-equality
 /// ```
 export abstract type Scalar = Scalar(Bytes)
@@ -135,7 +139,9 @@ export let wideScalarSize : Int = 64
 /// ### Examples
 ///
 /// ```ernest
-/// Libsodium.Ed25519.randomPoint() == Libsodium.Ed25519.randomPoint()
+/// use Libsodium.Ed25519
+///
+/// Ed25519.randomPoint() == Ed25519.randomPoint()
 /// // => false
 /// ```
 export fn randomPoint() : Point =
@@ -164,11 +170,13 @@ foreign fn rawIsValidPoint(bytes : Bytes) : Int =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let bytes = Libsodium.RandomBytes.draw(Libsodium.Ed25519.uniformSize);
-///     #(Libsodium.Ed25519.pointFromUniform(bytes) == Libsodium.Ed25519.pointFromUniform(bytes),
-///       Libsodium.Ed25519.pointFromUniform(Bytes.repeat(<<0>>, 32)),
-///       Libsodium.Ed25519.pointFromUniform(<<1, 2, 3>>))
+///     let bytes = Libsodium.RandomBytes.draw(Ed25519.uniformSize);
+///     #(Ed25519.pointFromUniform(bytes) == Ed25519.pointFromUniform(bytes),
+///       Ed25519.pointFromUniform(Bytes.repeat(<<0>>, 32)),
+///       Ed25519.pointFromUniform(<<1, 2, 3>>))
 /// }
 /// // => #(true, None, None)
 /// ```
@@ -188,14 +196,15 @@ foreign fn rawFromUniform(bytes : Bytes) : Bytes =
 /// point multiplied by the scalar's negation:
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let scalar = Libsodium.Ed25519.randomScalar();
-///     let point = Libsodium.Ed25519.multiplyBase(scalar);
-///     let negation = Libsodium.Ed25519.multiplyBase(Libsodium.Ed25519.negate(scalar));
+///     let scalar = Ed25519.randomScalar();
+///     let point = Ed25519.multiplyBase(scalar);
+///     let negation = Ed25519.multiplyBase(Ed25519.negate(scalar));
 ///     match #(point, negation) {
 ///         #(Some(first), Some(second)) ->
-///             #(Libsodium.Ed25519.add(first, first) |> Option.isSome,
-///               Libsodium.Ed25519.add(first, second))
+///             #(Ed25519.add(first, first) |> Option.isSome, Ed25519.add(first, second))
 ///       | _ ->
 ///             #(false, None)
 ///     }
@@ -216,12 +225,13 @@ foreign fn rawAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let point = Libsodium.Ed25519.randomPoint();
-///     #(Option.andThen(Libsodium.Ed25519.add(point, point),
-///                      fn(sum) = Libsodium.Ed25519.subtract(sum, point))
+///     let point = Ed25519.randomPoint();
+///     #(Option.andThen(Ed25519.add(point, point), fn(sum) = Ed25519.subtract(sum, point))
 ///           == Some(point),
-///       Libsodium.Ed25519.subtract(point, point))
+///       Ed25519.subtract(point, point))
 /// }
 /// // => #(true, None)
 /// ```
@@ -250,14 +260,15 @@ let identityBytes : Bytes = <<1, 0:size(248)>>
 /// Multiplying by a scalar and then by its inverse answers the point:
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let point = Libsodium.Ed25519.randomPoint();
-///     let scalar = Libsodium.Ed25519.randomScalar();
-///     let restored =
-///         match #(Libsodium.Ed25519.invert(scalar), Libsodium.Ed25519.multiply(scalar, point)) {
-///             #(Some(inverse), Some(product)) -> Libsodium.Ed25519.multiply(inverse, product)
-///           | _ -> None
-///         };
+///     let point = Ed25519.randomPoint();
+///     let scalar = Ed25519.randomScalar();
+///     let restored = match #(Ed25519.invert(scalar), Ed25519.multiply(scalar, point)) {
+///         #(Some(inverse), Some(product)) -> Ed25519.multiply(inverse, product)
+///       | _ -> None
+///     };
 ///     restored == Some(point)
 /// }
 /// // => true
@@ -275,8 +286,9 @@ foreign fn rawNoclamp(scalarBytes : Bytes, pointBytes : Bytes) : Foreign.Term =
 /// ### Examples
 ///
 /// ```ernest
-/// Option.andThen(Libsodium.Ed25519.scalarFromBytes(Bytes.repeat(<<0>>, 32)),
-///                Libsodium.Ed25519.multiplyBase)
+/// use Libsodium.Ed25519
+///
+/// Option.andThen(Ed25519.scalarFromBytes(Bytes.repeat(<<0>>, 32)), Ed25519.multiplyBase)
 /// // => None
 /// ```
 export fn multiplyBase(Scalar(scalarBytes) as scalar : Scalar) : Option(Point) =
@@ -292,11 +304,13 @@ foreign fn rawBaseNoclamp(scalarBytes : Bytes) : Foreign.Term =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let point = Libsodium.Ed25519.randomPoint();
-///     #(Libsodium.Ed25519.multiplyClamped(Libsodium.RandomBytes.draw(32), point) |> Option.isSome,
-///       Libsodium.Ed25519.multiplyClamped(Bytes.repeat(<<0>>, 32), point),
-///       Libsodium.Ed25519.multiplyClamped(<<1, 2, 3>>, point))
+///     let point = Ed25519.randomPoint();
+///     #(Ed25519.multiplyClamped(Libsodium.RandomBytes.draw(32), point) |> Option.isSome,
+///       Ed25519.multiplyClamped(Bytes.repeat(<<0>>, 32), point),
+///       Ed25519.multiplyClamped(<<1, 2, 3>>, point))
 /// }
 /// // => #(true, None, None)
 /// ```
@@ -319,8 +333,10 @@ foreign fn rawScalarmult(scalar : Bytes, pointBytes : Bytes) : Foreign.Term =
 /// point:
 ///
 /// ```ernest
-/// Libsodium.Ed25519.multiplyBaseClamped(<<1, Bytes.repeat(<<0>>, 31):bytes>>)
-///     == Libsodium.Ed25519.multiplyBaseClamped(<<0, Bytes.repeat(<<0>>, 30):bytes, 64>>)
+/// use Libsodium.Ed25519
+///
+/// Ed25519.multiplyBaseClamped(<<1, Bytes.repeat(<<0>>, 31):bytes>>)
+///     == Ed25519.multiplyBaseClamped(<<0, Bytes.repeat(<<0>>, 30):bytes, 64>>)
 /// // => true
 /// ```
 export fn multiplyBaseClamped(scalar : Bytes) : Option(Point) =
@@ -337,7 +353,9 @@ foreign fn rawBase(scalar : Bytes) : Foreign.Term =
 /// ### Examples
 ///
 /// ```ernest
-/// Option.isSome(Libsodium.Ed25519.multiplyBase(Libsodium.Ed25519.randomScalar()))
+/// use Libsodium.Ed25519
+///
+/// Option.isSome(Ed25519.multiplyBase(Ed25519.randomScalar()))
 /// // => true
 /// ```
 export fn randomScalar() : Scalar =
@@ -354,10 +372,12 @@ foreign fn rawScalarRandom() : Bytes =
 /// A hash of 64 bytes reduced to a scalar, and 32 bytes refused:
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
 ///     let hash = Libsodium.GenericHash.hash(String.toUtf8("a message"), 64);
-///     #(Option.andThen(hash, Libsodium.Ed25519.reduce) |> Option.isSome,
-///       Libsodium.Ed25519.reduce(Bytes.repeat(<<0>>, 32)))
+///     #(Option.andThen(hash, Ed25519.reduce) |> Option.isSome,
+///       Ed25519.reduce(Bytes.repeat(<<0>>, 32)))
 /// }
 /// // => #(true, None)
 /// ```
@@ -374,15 +394,15 @@ foreign fn rawScalarReduce(bytes : Bytes) : Bytes =
 /// A scalar times its inverse is one, and zero has no inverse:
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let scalar = Libsodium.Ed25519.randomScalar();
+///     let scalar = Ed25519.randomScalar();
 ///     let product =
-///         Option.map(Libsodium.Ed25519.invert(scalar),
-///                    fn(inverse) = Libsodium.Ed25519.multiplyScalars(scalar, inverse));
-///     #(Option.map(product, Libsodium.Ed25519.scalarToBytes)
-///           == Some(<<1, Bytes.repeat(<<0>>, 31):bytes>>),
-///       Option.andThen(Libsodium.Ed25519.scalarFromBytes(Bytes.repeat(<<0>>, 32)),
-///                      Libsodium.Ed25519.invert))
+///         Option.map(Ed25519.invert(scalar),
+///                    fn(inverse) = Ed25519.multiplyScalars(scalar, inverse));
+///     #(Option.map(product, Ed25519.scalarToBytes) == Some(<<1, Bytes.repeat(<<0>>, 31):bytes>>),
+///       Option.andThen(Ed25519.scalarFromBytes(Bytes.repeat(<<0>>, 32)), Ed25519.invert))
 /// }
 /// // => #(true, None)
 /// ```
@@ -399,10 +419,12 @@ foreign fn rawScalarInvert(scalarBytes : Bytes) : Foreign.Term =
 /// A scalar plus its negation is zero:
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let scalar = Libsodium.Ed25519.randomScalar();
-///     let sum = Libsodium.Ed25519.addScalars(scalar, Libsodium.Ed25519.negate(scalar));
-///     Libsodium.Ed25519.scalarToBytes(sum) == Bytes.repeat(<<0>>, 32)
+///     let scalar = Ed25519.randomScalar();
+///     let sum = Ed25519.addScalars(scalar, Ed25519.negate(scalar));
+///     Ed25519.scalarToBytes(sum) == Bytes.repeat(<<0>>, 32)
 /// }
 /// // => true
 /// ```
@@ -419,10 +441,12 @@ foreign fn rawScalarNegate(scalarBytes : Bytes) : Bytes =
 /// A scalar plus its complement is one:
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let scalar = Libsodium.Ed25519.randomScalar();
-///     let sum = Libsodium.Ed25519.addScalars(scalar, Libsodium.Ed25519.complement(scalar));
-///     Libsodium.Ed25519.scalarToBytes(sum) == <<1, Bytes.repeat(<<0>>, 31):bytes>>
+///     let scalar = Ed25519.randomScalar();
+///     let sum = Ed25519.addScalars(scalar, Ed25519.complement(scalar));
+///     Ed25519.scalarToBytes(sum) == <<1, Bytes.repeat(<<0>>, 31):bytes>>
 /// }
 /// // => true
 /// ```
@@ -445,10 +469,11 @@ foreign fn rawScalarAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let scalar = Libsodium.Ed25519.randomScalar();
-///     Libsodium.Ed25519.scalarToBytes(Libsodium.Ed25519.subtractScalars(scalar, scalar))
-///         == Bytes.repeat(<<0>>, 32)
+///     let scalar = Ed25519.randomScalar();
+///     Ed25519.scalarToBytes(Ed25519.subtractScalars(scalar, scalar)) == Bytes.repeat(<<0>>, 32)
 /// }
 /// // => true
 /// ```
@@ -467,12 +492,13 @@ foreign fn rawScalarSub(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// product:
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let first = Libsodium.Ed25519.randomScalar();
-///     let second = Libsodium.Ed25519.randomScalar();
-///     Option.andThen(Libsodium.Ed25519.multiplyBase(first),
-///                    fn(point) = Libsodium.Ed25519.multiply(second, point))
-///         == Libsodium.Ed25519.multiplyBase(Libsodium.Ed25519.multiplyScalars(first, second))
+///     let first = Ed25519.randomScalar();
+///     let second = Ed25519.randomScalar();
+///     Option.andThen(Ed25519.multiplyBase(first), fn(point) = Ed25519.multiply(second, point))
+///         == Ed25519.multiplyBase(Ed25519.multiplyScalars(first, second))
 /// }
 /// // => true
 /// ```
@@ -509,12 +535,12 @@ export fn pointToBytes(Point(bytes) as point : Point) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ed25519
+///
 /// {
-///     let bytes = Libsodium.Ed25519.scalarToBytes(Libsodium.Ed25519.randomScalar());
-///     #(Option.map(Libsodium.Ed25519.scalarFromBytes(bytes), Libsodium.Ed25519.scalarToBytes)
-///           == Some(bytes),
-///       Option.map(Libsodium.Ed25519.scalarFromBytes(Bytes.repeat(<<255>>, 32)),
-///                  Libsodium.Ed25519.scalarToBytes))
+///     let bytes = Ed25519.scalarToBytes(Ed25519.randomScalar());
+///     #(Option.map(Ed25519.scalarFromBytes(bytes), Ed25519.scalarToBytes) == Some(bytes),
+///       Option.map(Ed25519.scalarFromBytes(Bytes.repeat(<<255>>, 32)), Ed25519.scalarToBytes))
 /// }
 /// // => #(true, None)
 /// ```

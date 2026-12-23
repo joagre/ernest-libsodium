@@ -18,6 +18,9 @@
 //     ern run --load-path build --libs-dir erl examples/build/sealed_box.erc
 //
 
+use Libsodium.Box
+use Libsodium.SealedBox
+
 export fn main() : Unit = {
     let output = outputPath(Os.arguments);
     let lines = sealToBob();
@@ -26,18 +29,18 @@ export fn main() : Unit = {
 }
 
 fn sealToBob() : List(String) = {
-    let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
-    let #(evePublic, eveSecret) = Libsodium.Box.keyPair();
+    let #(bobPublic, bobSecret) = Box.keyPair();
+    let #(evePublic, eveSecret) = Box.keyPair();
     let text = "meet me at noon";
     let message = String.toUtf8(text);
-    let ciphertext = Libsodium.SealedBox.seal(message, bobPublic);
-    let opened = Libsodium.SealedBox.open(ciphertext, bobPublic, bobSecret);
+    let ciphertext = SealedBox.seal(message, bobPublic);
+    let opened = SealedBox.open(ciphertext, bobPublic, bobSecret);
     let messageSize = Bytes.size(message);
     let ciphertextSize = Bytes.size(ciphertext);
     ["a sender sealed a message of \{messageSize} bytes to Bob, a ciphertext of \{ciphertextSize}",
      checked("Bob opened it with his key pair: \{text}", opened == Some(message)),
      checked("Eve's key pair does not open it",
-             Libsodium.SealedBox.open(ciphertext, evePublic, eveSecret) == None)]
+             SealedBox.open(ciphertext, evePublic, eveSecret) == None)]
 }
 
 // The line, where what it says holds, and a fault where it does not.

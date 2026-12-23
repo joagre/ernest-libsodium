@@ -49,11 +49,13 @@
 //! decrypted with them:
 //!
 //! ```ernest
+//! use Libsodium.Salsa2012
+//!
 //! {
-//!     let key = Libsodium.Salsa2012.randomKey();
-//!     let nonce <- Libsodium.Salsa2012.nonceFromBytes(<<1:size(64)>>);
-//!     let ciphertext = Libsodium.Salsa2012.xor(String.toUtf8("hello"), nonce, key);
-//!     String.fromUtf8(Libsodium.Salsa2012.xor(ciphertext, nonce, key))
+//!     let key = Salsa2012.randomKey();
+//!     let nonce <- Salsa2012.nonceFromBytes(<<1:size(64)>>);
+//!     let ciphertext = Salsa2012.xor(String.toUtf8("hello"), nonce, key);
+//!     String.fromUtf8(Salsa2012.xor(ciphertext, nonce, key))
 //! }
 //! // => Some("hello")
 //! ```
@@ -80,7 +82,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.Salsa2012.randomKey() == Libsodium.Salsa2012.randomKey()
+/// use Libsodium.Salsa2012
+///
+/// Salsa2012.randomKey() == Salsa2012.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -144,13 +148,15 @@ foreign fn rawKeygen() : Bytes =
 /// The keystream is what `xor` combines with a message of zeros:
 ///
 /// ```ernest
+/// use Libsodium.Salsa2012
+///
 /// {
-///     let key = Libsodium.Salsa2012.randomKey();
-///     let nonce <- Libsodium.Salsa2012.nonceFromBytes(<<1:size(64)>>);
-///     let bytes = Libsodium.Salsa2012.keystream(64, nonce, key);
+///     let key = Salsa2012.randomKey();
+///     let nonce <- Salsa2012.nonceFromBytes(<<1:size(64)>>);
+///     let bytes = Salsa2012.keystream(64, nonce, key);
 ///     Some(#(Bytes.size(bytes),
-///            Libsodium.Salsa2012.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
-///            Libsodium.Salsa2012.keystream(-1, nonce, key)))
+///            Salsa2012.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
+///            Salsa2012.keystream(-1, nonce, key)))
 /// }
 /// // => Some(#(64, true, <<>>))
 /// ```
@@ -183,11 +189,13 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Salsa2012
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.Salsa2012.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.Salsa2012.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Salsa2012.keyFromBytes(<<9>>)))
+///     let key = Salsa2012.keyFromBytes(bytes);
+///     #(Option.map(key, Salsa2012.keyToBytes) == Some(bytes),
+///       Option.isSome(Salsa2012.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -204,11 +212,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Salsa2012
+///
 /// {
 ///     let bytes = <<1:size(64)>>;
-///     let nonce = Libsodium.Salsa2012.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.Salsa2012.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Salsa2012.nonceFromBytes(<<1>>)))
+///     let nonce = Salsa2012.nonceFromBytes(bytes);
+///     #(Option.map(nonce, Salsa2012.nonceToBytes) == Some(bytes),
+///       Option.isSome(Salsa2012.nonceFromBytes(<<1>>)))
 /// }
 /// // => #(true, false)
 /// ```

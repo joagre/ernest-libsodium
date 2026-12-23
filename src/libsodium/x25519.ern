@@ -34,17 +34,20 @@
 //! client's first, and hold the same key:
 //!
 //! ```ernest
+//! use Libsodium.Box
+//! use Libsodium.X25519
+//!
 //! {
-//!     let #(clientPublic, clientSecret) = Libsodium.Box.keyPair();
-//!     let #(serverPublic, serverSecret) = Libsodium.Box.keyPair();
-//!     let clientBytes = Libsodium.Box.publicKeyToBytes(clientPublic);
-//!     let serverBytes = Libsodium.Box.publicKeyToBytes(serverPublic);
+//!     let #(clientPublic, clientSecret) = Box.keyPair();
+//!     let #(serverPublic, serverSecret) = Box.keyPair();
+//!     let clientBytes = Box.publicKeyToBytes(clientPublic);
+//!     let serverBytes = Box.publicKeyToBytes(serverPublic);
 //!     let keyOf =
 //!         fn(product) =
 //!             Libsodium.GenericHash.hash(<<product:bytes, clientBytes:bytes, serverBytes:bytes>>,
 //!                                        32);
-//!     keyOf(Libsodium.X25519.multiply(clientSecret, serverPublic))
-//!         == keyOf(Libsodium.X25519.multiply(serverSecret, clientPublic))
+//!     keyOf(X25519.multiply(clientSecret, serverPublic))
+//!         == keyOf(X25519.multiply(serverSecret, clientPublic))
 //! }
 //! // => true
 //! ```
@@ -62,10 +65,13 @@
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Box
+/// use Libsodium.X25519
+///
 /// {
-///     let #(publicKey, _) = Libsodium.Box.keyPair();
-///     let #(_, secretKey) = Libsodium.Box.keyPair();
-///     Bytes.size(Libsodium.X25519.multiply(secretKey, publicKey)) == Libsodium.X25519.sharedSize
+///     let #(publicKey, _) = Box.keyPair();
+///     let #(_, secretKey) = Box.keyPair();
+///     Bytes.size(X25519.multiply(secretKey, publicKey)) == X25519.sharedSize
 /// }
 /// // => true
 /// ```
@@ -78,11 +84,13 @@ export let sharedSize : Int = 32
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Box
+/// use Libsodium.X25519
+///
 /// {
-///     let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
-///     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
-///     Libsodium.X25519.multiply(aliceSecret, bobPublic)
-///         == Libsodium.X25519.multiply(bobSecret, alicePublic)
+///     let #(alicePublic, aliceSecret) = Box.keyPair();
+///     let #(bobPublic, bobSecret) = Box.keyPair();
+///     X25519.multiply(aliceSecret, bobPublic) == X25519.multiply(bobSecret, alicePublic)
 /// }
 /// // => true
 /// ```

@@ -50,12 +50,14 @@
 //! in hexadecimal, under the secret the two share:
 //!
 //! ```ernest
+//! use Libsodium.HmacSha256
+//!
 //! {
 //!     let body = String.toUtf8("what do ya want for nothing?");
 //!     let signature = "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843";
-//!     let key <- Libsodium.HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
+//!     let key <- HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
 //!     let mac <- Bytes.fromHex(signature);
-//!     Some(Libsodium.HmacSha256.verifies(mac, body, key))
+//!     Some(HmacSha256.verifies(mac, body, key))
 //! }
 //! // => Some(true)
 //! ```
@@ -82,7 +84,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.HmacSha256.randomKey() == Libsodium.HmacSha256.randomKey()
+/// use Libsodium.HmacSha256
+///
+/// HmacSha256.randomKey() == HmacSha256.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -102,16 +106,20 @@ export abstract type Key = Key(Bytes)
 /// ### Examples
 ///
 /// ```ernest
-/// Io.show(Libsodium.HmacSha256.startParts(Libsodium.HmacSha256.randomKey()))
+/// use Libsodium.HmacSha256
+///
+/// Io.show(HmacSha256.startParts(HmacSha256.randomKey()))
 /// // => "<abstract>"
 /// ```
 ///
 /// Two parts are not compared either:
 ///
 /// ```ernest
+/// use Libsodium.HmacSha256
+///
 /// {
-///     let key = Libsodium.HmacSha256.randomKey();
-///     Libsodium.HmacSha256.startParts(key) == Libsodium.HmacSha256.startParts(key)
+///     let key = HmacSha256.randomKey();
+///     HmacSha256.startParts(key) == HmacSha256.startParts(key)
 /// }
 /// // refused: no-equality
 /// ```
@@ -139,10 +147,12 @@ foreign fn rawKeygen() : Bytes =
 /// RFC 4231's second test case:
 ///
 /// ```ernest
+/// use Libsodium.HmacSha256
+///
 /// {
-///     let key <- Libsodium.HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
+///     let key <- HmacSha256.keyFromBytes(String.toUtf8("Jefe"));
 ///     let message = String.toUtf8("what do ya want for nothing?");
-///     Some(Bytes.toHex(Libsodium.HmacSha256.authenticate(message, key)))
+///     Some(Bytes.toHex(HmacSha256.authenticate(message, key)))
 /// }
 /// // => Some("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
 /// ```
@@ -157,11 +167,13 @@ export fn authenticate(message : Bytes, key : Key) : Bytes =
 /// A MAC under another key, and a MAC cut short:
 ///
 /// ```ernest
+/// use Libsodium.HmacSha256
+///
 /// {
-///     let key = Libsodium.HmacSha256.randomKey();
-///     let mac = Libsodium.HmacSha256.authenticate(<<1, 2, 3>>, key);
-///     #(Libsodium.HmacSha256.verifies(mac, <<1, 2, 3>>, Libsodium.HmacSha256.randomKey()),
-///       Libsodium.HmacSha256.verifies(Bytes.slice(mac, 0, 16), <<1, 2, 3>>, key))
+///     let key = HmacSha256.randomKey();
+///     let mac = HmacSha256.authenticate(<<1, 2, 3>>, key);
+///     #(HmacSha256.verifies(mac, <<1, 2, 3>>, HmacSha256.randomKey()),
+///       HmacSha256.verifies(Bytes.slice(mac, 0, 16), <<1, 2, 3>>, key))
 /// }
 /// // => #(false, false)
 /// ```
@@ -181,14 +193,15 @@ foreign fn rawInit(keyBytes : Bytes) : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.HmacSha256
+///
 /// {
-///     let key = Libsodium.HmacSha256.randomKey();
-///     let first = Libsodium.HmacSha256.addPart(Libsodium.HmacSha256.startParts(key), <<1, 2>>);
-///     let before = Libsodium.HmacSha256.authenticateParts(first);
-///     let longer = Libsodium.HmacSha256.addPart(first, <<3>>);
-///     #(Libsodium.HmacSha256.authenticateParts(first) == before,
-///       Libsodium.HmacSha256.authenticateParts(longer)
-///           == Libsodium.HmacSha256.authenticate(<<1, 2, 3>>, key))
+///     let key = HmacSha256.randomKey();
+///     let first = HmacSha256.addPart(HmacSha256.startParts(key), <<1, 2>>);
+///     let before = HmacSha256.authenticateParts(first);
+///     let longer = HmacSha256.addPart(first, <<3>>);
+///     #(HmacSha256.authenticateParts(first) == before,
+///       HmacSha256.authenticateParts(longer) == HmacSha256.authenticate(<<1, 2, 3>>, key))
 /// }
 /// // => #(true, true)
 /// ```
@@ -217,14 +230,14 @@ foreign fn rawFinal(state : State) : Bytes =
 /// A body read in two chunks, verified against the MAC of the whole:
 ///
 /// ```ernest
+/// use Libsodium.HmacSha256
+///
 /// {
-///     let key = Libsodium.HmacSha256.randomKey();
-///     let mac = Libsodium.HmacSha256.authenticate(<<1, 2, 3>>, key);
+///     let key = HmacSha256.randomKey();
+///     let mac = HmacSha256.authenticate(<<1, 2, 3>>, key);
 ///     let parts =
-///         List.foldLeft([<<1, 2>>, <<3>>],
-///                       Libsodium.HmacSha256.startParts(key),
-///                       Libsodium.HmacSha256.addPart);
-///     Libsodium.HmacSha256.verifiesParts(mac, parts)
+///         List.foldLeft([<<1, 2>>, <<3>>], HmacSha256.startParts(key), HmacSha256.addPart);
+///     HmacSha256.verifiesParts(mac, parts)
 /// }
 /// // => true
 /// ```
@@ -237,11 +250,12 @@ export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.HmacSha256
+///
 /// {
 ///     let bytes = String.toUtf8("a service's secret");
-///     #(Option.map(Libsodium.HmacSha256.keyFromBytes(bytes), Libsodium.HmacSha256.keyToBytes)
-///           == Some(bytes),
-///       Option.isSome(Libsodium.HmacSha256.keyFromBytes(<<>>)))
+///     #(Option.map(HmacSha256.keyFromBytes(bytes), HmacSha256.keyToBytes) == Some(bytes),
+///       Option.isSome(HmacSha256.keyFromBytes(<<>>)))
 /// }
 /// // => #(true, false)
 /// ```

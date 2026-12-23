@@ -30,13 +30,16 @@
 //! A message padded to a block of 16 bytes, sealed, opened and unpadded:
 //!
 //! ```ernest
+//! use Libsodium.Padding
+//! use Libsodium.SecretBox
+//!
 //! {
-//!     let key = Libsodium.SecretBox.randomKey();
-//!     let nonce = Libsodium.SecretBox.randomNonce();
-//!     let padded <- Libsodium.Padding.pad(String.toUtf8("yes"), 16);
-//!     let ciphertext = Libsodium.SecretBox.seal(padded, nonce, key);
-//!     let opened <- Libsodium.SecretBox.open(ciphertext, nonce, key);
-//!     let message <- Libsodium.Padding.unpad(opened, 16);
+//!     let key = SecretBox.randomKey();
+//!     let nonce = SecretBox.randomNonce();
+//!     let padded <- Padding.pad(String.toUtf8("yes"), 16);
+//!     let ciphertext = SecretBox.seal(padded, nonce, key);
+//!     let opened <- SecretBox.open(ciphertext, nonce, key);
+//!     let message <- Padding.unpad(opened, 16);
 //!     String.fromUtf8(message)
 //! }
 //! // => Some("yes")
@@ -66,9 +69,9 @@
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Padding.pad(<<1, 2, 3>>, 4),
-///   Libsodium.Padding.pad(<<1, 2, 3, 4>>, 4),
-///   Libsodium.Padding.pad(<<1, 2, 3>>, 0))
+/// use Libsodium.Padding
+///
+/// #(Padding.pad(<<1, 2, 3>>, 4), Padding.pad(<<1, 2, 3, 4>>, 4), Padding.pad(<<1, 2, 3>>, 0))
 /// // => #(Some(<<1, 2, 3, 128>>), Some(<<1, 2, 3, 4, 128, 0, 0, 0>>), None)
 /// ```
 export fn pad(message : Bytes, blockSize : Int) : Option(Bytes) =
@@ -90,9 +93,11 @@ foreign fn rawPad(message : Bytes, blockSize : Int) : Bytes =
 /// Bytes padded to 4, unpadded under 4 and under 8, and bytes not padded:
 ///
 /// ```ernest
-/// #(Libsodium.Padding.unpad(<<1, 2, 3, 128>>, 4),
-///   Libsodium.Padding.unpad(<<1, 2, 3, 128>>, 8),
-///   Libsodium.Padding.unpad(<<1, 2, 3, 4>>, 4))
+/// use Libsodium.Padding
+///
+/// #(Padding.unpad(<<1, 2, 3, 128>>, 4),
+///   Padding.unpad(<<1, 2, 3, 128>>, 8),
+///   Padding.unpad(<<1, 2, 3, 4>>, 4))
 /// // => #(Some(<<1, 2, 3>>), None, None)
 /// ```
 export fn unpad(padded : Bytes, blockSize : Int) : Option(Bytes) =

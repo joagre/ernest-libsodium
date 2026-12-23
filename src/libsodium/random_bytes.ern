@@ -49,10 +49,11 @@
 //! The same bytes made again from one seed, as a test makes its data:
 //!
 //! ```ernest
+//! use Libsodium.RandomBytes
+//!
 //! {
-//!     let seed = Bytes.repeat(<<7>>, Libsodium.RandomBytes.seedSize);
-//!     Libsodium.RandomBytes.bytesFromSeed(seed, 16)
-//!         == Libsodium.RandomBytes.bytesFromSeed(seed, 16)
+//!     let seed = Bytes.repeat(<<7>>, RandomBytes.seedSize);
+//!     RandomBytes.bytesFromSeed(seed, 16) == RandomBytes.bytesFromSeed(seed, 16)
 //! }
 //! // => true
 //! ```
@@ -82,7 +83,9 @@ export let seedSize : Int = 32
 /// ### Examples
 ///
 /// ```ernest
-/// #(Bytes.size(Libsodium.RandomBytes.draw(24)), Libsodium.RandomBytes.draw(-1))
+/// use Libsodium.RandomBytes
+///
+/// #(Bytes.size(RandomBytes.draw(24)), RandomBytes.draw(-1))
 /// // => #(24, <<>>)
 /// ```
 export fn draw(count : Int) : Bytes =
@@ -104,9 +107,11 @@ foreign fn rawBuf(count : Int) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.RandomBytes
+///
 /// {
-///     let drawn = Libsodium.RandomBytes.drawInt(100);
-///     #(drawn >= 0 && drawn < 100, Libsodium.RandomBytes.drawInt(1))
+///     let drawn = RandomBytes.drawInt(100);
+///     #(drawn >= 0 && drawn < 100, RandomBytes.drawInt(1))
 /// }
 /// // => #(true, 0)
 /// ```
@@ -147,12 +152,14 @@ foreign fn rawRandom() : Int =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.RandomBytes
+///
 /// {
-///     let seed = Bytes.repeat(<<7>>, Libsodium.RandomBytes.seedSize);
-///     let longer = Libsodium.RandomBytes.bytesFromSeed(seed, 16);
+///     let seed = Bytes.repeat(<<7>>, RandomBytes.seedSize);
+///     let longer = RandomBytes.bytesFromSeed(seed, 16);
 ///     #(Option.map(longer, fn(bytes) = Bytes.slice(bytes, 0, 8))
-///           == Libsodium.RandomBytes.bytesFromSeed(seed, 8),
-///       Libsodium.RandomBytes.bytesFromSeed(<<7>>, 16))
+///           == RandomBytes.bytesFromSeed(seed, 8),
+///       RandomBytes.bytesFromSeed(<<7>>, 16))
 /// }
 /// // => #(true, None)
 /// ```

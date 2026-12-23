@@ -60,13 +60,16 @@
 //! message:
 //!
 //! ```ernest
+//! use Libsodium.MlKem768
+//! use Libsodium.SecretBox
+//!
 //! {
-//!     let #(recipientPublic, recipientSecret) = Libsodium.MlKem768.keyPair();
-//!     let #(ciphertext, senderKey) = Libsodium.MlKem768.encapsulate(recipientPublic);
-//!     let nonce = Libsodium.SecretBox.randomNonce();
-//!     let sealed = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, senderKey);
-//!     Libsodium.MlKem768.decapsulate(ciphertext, recipientSecret)
-//!         |> Option.andThen(fn(key) = Libsodium.SecretBox.open(sealed, nonce, key))
+//!     let #(recipientPublic, recipientSecret) = MlKem768.keyPair();
+//!     let #(ciphertext, senderKey) = MlKem768.encapsulate(recipientPublic);
+//!     let nonce = SecretBox.randomNonce();
+//!     let sealed = SecretBox.seal(String.toUtf8("hello"), nonce, senderKey);
+//!     MlKem768.decapsulate(ciphertext, recipientSecret)
+//!         |> Option.andThen(fn(key) = SecretBox.open(sealed, nonce, key))
 //!         |> Option.andThen(String.fromUtf8)
 //! }
 //! // => Some("hello")
@@ -85,10 +88,12 @@
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.MlKem768
+///
 /// {
-///     let #(publicKey, _) = Libsodium.MlKem768.keyPair();
-///     let bytes = Libsodium.MlKem768.publicKeyToBytes(publicKey);
-///     Libsodium.MlKem768.publicKeyFromBytes(bytes) == Some(publicKey)
+///     let #(publicKey, _) = MlKem768.keyPair();
+///     let bytes = MlKem768.publicKeyToBytes(publicKey);
+///     MlKem768.publicKeyFromBytes(bytes) == Some(publicKey)
 /// }
 /// // => true
 /// ```
@@ -163,13 +168,15 @@ foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.MlKem768
+///
 /// {
-///     let seed = Bytes.repeat(<<7>>, Libsodium.MlKem768.seedSize);
-///     let first = Libsodium.MlKem768.keyPairFromSeed(seed);
-///     let second = Libsodium.MlKem768.keyPairFromSeed(seed);
+///     let seed = Bytes.repeat(<<7>>, MlKem768.seedSize);
+///     let first = MlKem768.keyPairFromSeed(seed);
+///     let second = MlKem768.keyPairFromSeed(seed);
 ///     #(Option.map(first, fn(#(publicKey, _)) = publicKey)
 ///           == Option.map(second, fn(#(publicKey, _)) = publicKey),
-///       Libsodium.MlKem768.keyPairFromSeed(<<1, 2, 3>>))
+///       MlKem768.keyPairFromSeed(<<1, 2, 3>>))
 /// }
 /// // => #(true, None)
 /// ```
@@ -184,9 +191,11 @@ export fn keyPairFromSeed(seed : Bytes) : Option(#(PublicKey, SecretKey)) =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.MlKem768
+///
 /// {
-///     let #(publicKey, _) = Libsodium.MlKem768.keyPair();
-///     let #(ciphertext, key) = Libsodium.MlKem768.encapsulate(publicKey);
+///     let #(publicKey, _) = MlKem768.keyPair();
+///     let #(ciphertext, key) = MlKem768.encapsulate(publicKey);
 ///     #(Bytes.size(ciphertext), Bytes.size(Libsodium.SecretBox.keyToBytes(key)))
 /// }
 /// // => #(1088, 32)
@@ -211,15 +220,17 @@ foreign fn rawEncapsulate(publicBytes : Bytes) : #(Bytes, Bytes) =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.MlKem768
+/// use Libsodium.SecretBox
+///
 /// {
-///     let #(publicKey, secretKey) = Libsodium.MlKem768.keyPair();
-///     let #(ciphertext, key) = Libsodium.MlKem768.encapsulate(publicKey);
-///     let nonce = Libsodium.SecretBox.randomNonce();
-///     let sealed = Libsodium.SecretBox.seal(<<1, 2, 3>>, nonce, key);
-///     #(Libsodium.MlKem768.decapsulate(ciphertext, secretKey)
-///           |> Option.andThen(fn(decapsulated) =
-///                                 Libsodium.SecretBox.open(sealed, nonce, decapsulated)),
-///       Libsodium.MlKem768.decapsulate(<<1, 2, 3>>, secretKey))
+///     let #(publicKey, secretKey) = MlKem768.keyPair();
+///     let #(ciphertext, key) = MlKem768.encapsulate(publicKey);
+///     let nonce = SecretBox.randomNonce();
+///     let sealed = SecretBox.seal(<<1, 2, 3>>, nonce, key);
+///     #(MlKem768.decapsulate(ciphertext, secretKey)
+///           |> Option.andThen(fn(decapsulated) = SecretBox.open(sealed, nonce, decapsulated)),
+///       MlKem768.decapsulate(<<1, 2, 3>>, secretKey))
 /// }
 /// // => #(Some(<<1, 2, 3>>), None)
 /// ```
@@ -255,11 +266,13 @@ fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
 /// A key of bytes 255 is refused:
 ///
 /// ```ernest
+/// use Libsodium.MlKem768
+///
 /// {
-///     let #(publicKey, _) = Libsodium.MlKem768.keyPair();
-///     let bytes = Libsodium.MlKem768.publicKeyToBytes(publicKey);
-///     #(Libsodium.MlKem768.publicKeyFromBytes(bytes) == Some(publicKey),
-///       Libsodium.MlKem768.publicKeyFromBytes(Bytes.repeat(<<255>>, 1184)))
+///     let #(publicKey, _) = MlKem768.keyPair();
+///     let bytes = MlKem768.publicKeyToBytes(publicKey);
+///     #(MlKem768.publicKeyFromBytes(bytes) == Some(publicKey),
+///       MlKem768.publicKeyFromBytes(Bytes.repeat(<<255>>, 1184)))
 /// }
 /// // => #(true, None)
 /// ```
@@ -291,11 +304,13 @@ export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.MlKem768
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 64);
-///     let secretKey = Libsodium.MlKem768.secretKeyFromBytes(bytes);
-///     #(Option.map(secretKey, Libsodium.MlKem768.secretKeyToBytes) == Some(bytes),
-///       Libsodium.MlKem768.secretKeyFromBytes(<<9>>))
+///     let secretKey = MlKem768.secretKeyFromBytes(bytes);
+///     #(Option.map(secretKey, MlKem768.secretKeyToBytes) == Some(bytes),
+///       MlKem768.secretKeyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

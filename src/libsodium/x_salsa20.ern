@@ -40,11 +40,13 @@
 //! A message encrypted under a key and a nonce, and decrypted with them:
 //!
 //! ```ernest
+//! use Libsodium.XSalsa20
+//!
 //! {
-//!     let key = Libsodium.XSalsa20.randomKey();
-//!     let nonce = Libsodium.XSalsa20.randomNonce();
-//!     let ciphertext = Libsodium.XSalsa20.xor(String.toUtf8("hello"), nonce, key);
-//!     String.fromUtf8(Libsodium.XSalsa20.xor(ciphertext, nonce, key))
+//!     let key = XSalsa20.randomKey();
+//!     let nonce = XSalsa20.randomNonce();
+//!     let ciphertext = XSalsa20.xor(String.toUtf8("hello"), nonce, key);
+//!     String.fromUtf8(XSalsa20.xor(ciphertext, nonce, key))
 //! }
 //! // => Some("hello")
 //! ```
@@ -71,7 +73,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.XSalsa20.randomKey() == Libsodium.XSalsa20.randomKey()
+/// use Libsodium.XSalsa20
+///
+/// XSalsa20.randomKey() == XSalsa20.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -96,7 +100,9 @@ export abstract type Key = Key(Bytes)
 /// Two nonces are not compared either:
 ///
 /// ```ernest
-/// Libsodium.XSalsa20.randomNonce() == Libsodium.XSalsa20.randomNonce()
+/// use Libsodium.XSalsa20
+///
+/// XSalsa20.randomNonce() == XSalsa20.randomNonce()
 /// // refused: no-equality
 /// ```
 export abstract type Nonce = Nonce(Bytes)
@@ -137,13 +143,15 @@ export fn randomNonce() : Nonce =
 /// The keystream is what `xor` combines with a message of zeros:
 ///
 /// ```ernest
+/// use Libsodium.XSalsa20
+///
 /// {
-///     let key = Libsodium.XSalsa20.randomKey();
-///     let nonce = Libsodium.XSalsa20.randomNonce();
-///     let bytes = Libsodium.XSalsa20.keystream(64, nonce, key);
+///     let key = XSalsa20.randomKey();
+///     let nonce = XSalsa20.randomNonce();
+///     let bytes = XSalsa20.keystream(64, nonce, key);
 ///     #(Bytes.size(bytes),
-///       Libsodium.XSalsa20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
-///       Libsodium.XSalsa20.keystream(-1, nonce, key))
+///       XSalsa20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
+///       XSalsa20.keystream(-1, nonce, key))
 /// }
 /// // => #(64, true, <<>>)
 /// ```
@@ -176,11 +184,13 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.XSalsa20
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.XSalsa20.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.XSalsa20.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.XSalsa20.keyFromBytes(<<9>>)))
+///     let key = XSalsa20.keyFromBytes(bytes);
+///     #(Option.map(key, XSalsa20.keyToBytes) == Some(bytes),
+///       Option.isSome(XSalsa20.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -197,11 +207,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.XSalsa20
+///
 /// {
 ///     let bytes = Bytes.repeat(<<0>>, 24);
-///     let nonce = Libsodium.XSalsa20.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.XSalsa20.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.XSalsa20.nonceFromBytes(<<0>>)))
+///     let nonce = XSalsa20.nonceFromBytes(bytes);
+///     #(Option.map(nonce, XSalsa20.nonceToBytes) == Some(bytes),
+///       Option.isSome(XSalsa20.nonceFromBytes(<<0>>)))
 /// }
 /// // => #(true, false)
 /// ```

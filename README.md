@@ -82,20 +82,22 @@ ern run --load-path <repo>/build --libs-dir <repo>/erl main.erc
 `examples/secret_box.ern` is a whole program over the library. Its heart seals a message under a secret key, opens it, and shows that a changed ciphertext does not open; the file holds the rest, which prints the lines and checks each:
 
 ```ernest
+use Libsodium.SecretBox
+
 fn sealAndOpen() : List(String) = {
-    let key = Libsodium.SecretBox.randomKey();
-    let nonce = Libsodium.SecretBox.randomNonce();
+    let key = SecretBox.randomKey();
+    let nonce = SecretBox.randomNonce();
     let text = "meet me at noon";
     let message = String.toUtf8(text);
-    let ciphertext = Libsodium.SecretBox.seal(message, nonce, key);
-    let opened = Libsodium.SecretBox.open(ciphertext, nonce, key);
+    let ciphertext = SecretBox.seal(message, nonce, key);
+    let opened = SecretBox.open(ciphertext, nonce, key);
     let changed = flipFirstBit(ciphertext);
     let messageSize = Bytes.size(message);
     let ciphertextSize = Bytes.size(ciphertext);
     ["sealed a message of \{messageSize} bytes into a ciphertext of \{ciphertextSize}",
      checked("opened under the same key and nonce: \{text}", opened == Some(message)),
      checked("a ciphertext changed in one bit does not open",
-             Libsodium.SecretBox.open(changed, nonce, key) == None)]
+             SecretBox.open(changed, nonce, key) == None)]
 }
 ```
 

@@ -51,10 +51,12 @@
 //! The address of a log line encrypted, and decrypted back:
 //!
 //! ```ernest
+//! use Libsodium.IpCrypt.NonDeterministic
+//!
 //! {
-//!     let key = Libsodium.IpCrypt.NonDeterministic.randomKey();
-//!     Option.andThen(Libsodium.IpCrypt.NonDeterministic.encrypt("192.0.2.1", key),
-//!                    fn(ciphertext) = Libsodium.IpCrypt.NonDeterministic.decrypt(ciphertext, key))
+//!     let key = NonDeterministic.randomKey();
+//!     Option.andThen(NonDeterministic.encrypt("192.0.2.1", key),
+//!                    fn(ciphertext) = NonDeterministic.decrypt(ciphertext, key))
 //! }
 //! // => Some("192.0.2.1")
 //! ```
@@ -80,7 +82,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.IpCrypt.NonDeterministic.randomKey() == Libsodium.IpCrypt.NonDeterministic.randomKey()
+/// use Libsodium.IpCrypt.NonDeterministic
+///
+/// NonDeterministic.randomKey() == NonDeterministic.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -116,12 +120,14 @@ foreign fn rawKeygen() : Bytes =
 /// One address encrypted twice, and a host's name:
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.NonDeterministic
+///
 /// {
-///     let key = Libsodium.IpCrypt.NonDeterministic.randomKey();
-///     let ciphertext = Libsodium.IpCrypt.NonDeterministic.encrypt("192.0.2.1", key);
-///     #(ciphertext == Libsodium.IpCrypt.NonDeterministic.encrypt("192.0.2.1", key),
+///     let key = NonDeterministic.randomKey();
+///     let ciphertext = NonDeterministic.encrypt("192.0.2.1", key);
+///     #(ciphertext == NonDeterministic.encrypt("192.0.2.1", key),
 ///       Option.map(ciphertext, Bytes.size),
-///       Libsodium.IpCrypt.NonDeterministic.encrypt("localhost", key))
+///       NonDeterministic.encrypt("localhost", key))
 /// }
 /// // => #(false, Some(24), None)
 /// ```
@@ -148,10 +154,12 @@ fn addressBytes(address : String) : Option(Bytes) =
 /// none:
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.NonDeterministic
+///
 /// {
-///     let key = Libsodium.IpCrypt.NonDeterministic.randomKey();
-///     #(Option.isSome(Libsodium.IpCrypt.NonDeterministic.decrypt(Bytes.repeat(<<0>>, 24), key)),
-///       Libsodium.IpCrypt.NonDeterministic.decrypt(Bytes.repeat(<<0>>, 23), key))
+///     let key = NonDeterministic.randomKey();
+///     #(Option.isSome(NonDeterministic.decrypt(Bytes.repeat(<<0>>, 24), key)),
+///       NonDeterministic.decrypt(Bytes.repeat(<<0>>, 23), key))
 /// }
 /// // => #(true, None)
 /// ```
@@ -176,11 +184,13 @@ foreign fn rawBin2ip(addressBytes : Bytes) : String =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.NonDeterministic
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 16);
-///     let key = Libsodium.IpCrypt.NonDeterministic.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.IpCrypt.NonDeterministic.keyToBytes) == Some(bytes),
-///       Libsodium.IpCrypt.NonDeterministic.keyFromBytes(<<9>>))
+///     let key = NonDeterministic.keyFromBytes(bytes);
+///     #(Option.map(key, NonDeterministic.keyToBytes) == Some(bytes),
+///       NonDeterministic.keyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

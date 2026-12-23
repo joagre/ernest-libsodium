@@ -44,12 +44,14 @@
 //! extracted:
 //!
 //! ```ernest
+//! use Libsodium.Keccak1600
+//!
 //! {
 //!     let message = String.toUtf8("abc");
-//!     let zeros = Libsodium.Keccak1600.start();
-//!     let state <- Libsodium.Keccak1600.absorb(zeros, <<message:bytes, 0x1F>>, 0);
-//!     let state <- Libsodium.Keccak1600.absorb(state, <<0x80>>, 167);
-//!     let output <- Libsodium.Keccak1600.extract(Libsodium.Keccak1600.permute(state), 0, 32);
+//!     let zeros = Keccak1600.start();
+//!     let state <- Keccak1600.absorb(zeros, <<message:bytes, 0x1F>>, 0);
+//!     let state <- Keccak1600.absorb(state, <<0x80>>, 167);
+//!     let output <- Keccak1600.extract(Keccak1600.permute(state), 0, 32);
 //!     Some(output == Libsodium.Shake128.hash(message, 32))
 //! }
 //! // => Some(true)
@@ -78,7 +80,9 @@
 /// in the node, not whether they hold the same bytes:
 ///
 /// ```ernest
-/// Libsodium.Keccak1600.start() == Libsodium.Keccak1600.start()
+/// use Libsodium.Keccak1600
+///
+/// Keccak1600.start() == Keccak1600.start()
 /// // refused: no-equality
 /// ```
 export abstract type State = State(Permutation)
@@ -95,7 +99,9 @@ export let stateSize : Int = 200
 /// ### Examples
 ///
 /// ```ernest
-/// Libsodium.Keccak1600.extract(Libsodium.Keccak1600.start(), 0, 4)
+/// use Libsodium.Keccak1600
+///
+/// Keccak1600.extract(Keccak1600.start(), 0, 4)
 /// // => Some(<<0, 0, 0, 0>>)
 /// ```
 export fn start() : State =
@@ -113,12 +119,14 @@ foreign fn rawInit() : Permutation =
 /// Bytes absorbed twice at one offset cancel, and bytes past the state's end:
 ///
 /// ```ernest
+/// use Libsodium.Keccak1600
+///
 /// {
-///     let state <- Libsodium.Keccak1600.absorb(Libsodium.Keccak1600.start(), <<1, 2>>, 10);
-///     let twice <- Libsodium.Keccak1600.absorb(state, <<1, 2>>, 10);
-///     Some(#(Libsodium.Keccak1600.extract(state, 10, 2),
-///            Libsodium.Keccak1600.extract(twice, 10, 2),
-///            Option.isSome(Libsodium.Keccak1600.absorb(state, <<1, 2>>, 199))))
+///     let state <- Keccak1600.absorb(Keccak1600.start(), <<1, 2>>, 10);
+///     let twice <- Keccak1600.absorb(state, <<1, 2>>, 10);
+///     Some(#(Keccak1600.extract(state, 10, 2),
+///            Keccak1600.extract(twice, 10, 2),
+///            Option.isSome(Keccak1600.absorb(state, <<1, 2>>, 199))))
 /// }
 /// // => Some(#(Some(<<1, 2>>), Some(<<0, 0>>), false))
 /// ```
@@ -139,12 +147,14 @@ foreign fn rawXorBytes(permutation : Permutation, bytes : Bytes, offset : Int) :
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Keccak1600
+///
 /// {
-///     let state = Libsodium.Keccak1600.start();
-///     #(Libsodium.Keccak1600.extract(state, 198, 2),
-///       Libsodium.Keccak1600.extract(state, 200, 0),
-///       Libsodium.Keccak1600.extract(state, 199, 2),
-///       Libsodium.Keccak1600.extract(state, 0, -1))
+///     let state = Keccak1600.start();
+///     #(Keccak1600.extract(state, 198, 2),
+///       Keccak1600.extract(state, 200, 0),
+///       Keccak1600.extract(state, 199, 2),
+///       Keccak1600.extract(state, 0, -1))
 /// }
 /// // => #(Some(<<0, 0>>), Some(<<>>), None, None)
 /// ```
@@ -169,9 +179,11 @@ fn fitsState(offset : Int, size : Int) : Bool =
 /// The permutation of the state of zeros begins with the bytes `e7dde140`:
 ///
 /// ```ernest
+/// use Libsodium.Keccak1600
+///
 /// {
-///     let permuted = Libsodium.Keccak1600.permute(Libsodium.Keccak1600.start());
-///     Option.map(Libsodium.Keccak1600.extract(permuted, 0, 4), Bytes.toHex)
+///     let permuted = Keccak1600.permute(Keccak1600.start());
+///     Option.map(Keccak1600.extract(permuted, 0, 4), Bytes.toHex)
 /// }
 /// // => Some("e7dde140")
 /// ```
@@ -190,11 +202,13 @@ foreign fn rawPermute24(permutation : Permutation) : Permutation =
 /// bit absorbed into the state of zeros:
 ///
 /// ```ernest
+/// use Libsodium.Keccak1600
+///
 /// {
-///     let state <- Libsodium.Keccak1600.absorb(Libsodium.Keccak1600.start(), <<0x1F>>, 0);
-///     let state <- Libsodium.Keccak1600.absorb(state, <<0x80>>, 167);
-///     let permuted = Libsodium.Keccak1600.permuteReduced(state);
-///     let output <- Libsodium.Keccak1600.extract(permuted, 0, 32);
+///     let state <- Keccak1600.absorb(Keccak1600.start(), <<0x1F>>, 0);
+///     let state <- Keccak1600.absorb(state, <<0x80>>, 167);
+///     let permuted = Keccak1600.permuteReduced(state);
+///     let output <- Keccak1600.extract(permuted, 0, 32);
 ///     Some(output == Libsodium.TurboShake128.hash(<<>>, 32))
 /// }
 /// // => Some(true)

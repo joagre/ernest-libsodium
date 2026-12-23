@@ -49,14 +49,14 @@
 //! A message authenticated under a key drawn for it alone, and verified:
 //!
 //! ```ernest
+//! use Libsodium.OneTimeAuthentication
+//!
 //! {
-//!     let key = Libsodium.OneTimeAuthentication.randomKey();
+//!     let key = OneTimeAuthentication.randomKey();
 //!     let message = String.toUtf8("transfer 10 to account 7");
-//!     let mac = Libsodium.OneTimeAuthentication.authenticate(message, key);
-//!     #(Libsodium.OneTimeAuthentication.verifies(mac, message, key),
-//!       Libsodium.OneTimeAuthentication.verifies(mac,
-//!                                                String.toUtf8("transfer 99 to account 7"),
-//!                                                key))
+//!     let mac = OneTimeAuthentication.authenticate(message, key);
+//!     #(OneTimeAuthentication.verifies(mac, message, key),
+//!       OneTimeAuthentication.verifies(mac, String.toUtf8("transfer 99 to account 7"), key))
 //! }
 //! // => #(true, false)
 //! ```
@@ -83,7 +83,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.OneTimeAuthentication.randomKey() == Libsodium.OneTimeAuthentication.randomKey()
+/// use Libsodium.OneTimeAuthentication
+///
+/// OneTimeAuthentication.randomKey() == OneTimeAuthentication.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -103,17 +105,20 @@ export abstract type Key = Key(Bytes)
 /// ### Examples
 ///
 /// ```ernest
-/// Io.show(Libsodium.OneTimeAuthentication.startParts(Libsodium.OneTimeAuthentication.randomKey()))
+/// use Libsodium.OneTimeAuthentication
+///
+/// Io.show(OneTimeAuthentication.startParts(OneTimeAuthentication.randomKey()))
 /// // => "<abstract>"
 /// ```
 ///
 /// Two parts are not compared either:
 ///
 /// ```ernest
+/// use Libsodium.OneTimeAuthentication
+///
 /// {
-///     let key = Libsodium.OneTimeAuthentication.randomKey();
-///     Libsodium.OneTimeAuthentication.startParts(key)
-///         == Libsodium.OneTimeAuthentication.startParts(key)
+///     let key = OneTimeAuthentication.randomKey();
+///     OneTimeAuthentication.startParts(key) == OneTimeAuthentication.startParts(key)
 /// }
 /// // refused: no-equality
 /// ```
@@ -144,13 +149,14 @@ foreign fn rawKeygen() : Bytes =
 /// RFC 8439's example of Poly1305, its section 2.5.2:
 ///
 /// ```ernest
+/// use Libsodium.OneTimeAuthentication
+///
 /// {
 ///     let keyBytes =
 ///         Bytes.fromHex("85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b");
 ///     let message = String.toUtf8("Cryptographic Forum Research Group");
-///     Option.map(Option.andThen(keyBytes, Libsodium.OneTimeAuthentication.keyFromBytes),
-///                fn(key) =
-///                    Bytes.toHex(Libsodium.OneTimeAuthentication.authenticate(message, key)))
+///     Option.map(Option.andThen(keyBytes, OneTimeAuthentication.keyFromBytes),
+///                fn(key) = Bytes.toHex(OneTimeAuthentication.authenticate(message, key)))
 /// }
 /// // => Some("a8061dc1305136c6c22b8baf0c0127a9")
 /// ```
@@ -169,13 +175,13 @@ foreign fn rawCryptoOnetimeauth(message : Bytes, keyBytes : Bytes) : Bytes =
 /// A MAC under another key, and a MAC cut short:
 ///
 /// ```ernest
+/// use Libsodium.OneTimeAuthentication
+///
 /// {
-///     let key = Libsodium.OneTimeAuthentication.randomKey();
-///     let mac = Libsodium.OneTimeAuthentication.authenticate(<<1, 2, 3>>, key);
-///     #(Libsodium.OneTimeAuthentication.verifies(mac,
-///                                                <<1, 2, 3>>,
-///                                                Libsodium.OneTimeAuthentication.randomKey()),
-///       Libsodium.OneTimeAuthentication.verifies(Bytes.slice(mac, 0, 8), <<1, 2, 3>>, key))
+///     let key = OneTimeAuthentication.randomKey();
+///     let mac = OneTimeAuthentication.authenticate(<<1, 2, 3>>, key);
+///     #(OneTimeAuthentication.verifies(mac, <<1, 2, 3>>, OneTimeAuthentication.randomKey()),
+///       OneTimeAuthentication.verifies(Bytes.slice(mac, 0, 8), <<1, 2, 3>>, key))
 /// }
 /// // => #(false, false)
 /// ```
@@ -200,16 +206,16 @@ foreign fn rawInit(keyBytes : Bytes) : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.OneTimeAuthentication
+///
 /// {
-///     let key = Libsodium.OneTimeAuthentication.randomKey();
-///     let first =
-///         Libsodium.OneTimeAuthentication.addPart(Libsodium.OneTimeAuthentication.startParts(key),
-///                                                 <<1, 2>>);
-///     let before = Libsodium.OneTimeAuthentication.authenticateParts(first);
-///     let longer = Libsodium.OneTimeAuthentication.addPart(first, <<3>>);
-///     #(Libsodium.OneTimeAuthentication.authenticateParts(first) == before,
-///       Libsodium.OneTimeAuthentication.authenticateParts(longer)
-///           == Libsodium.OneTimeAuthentication.authenticate(<<1, 2, 3>>, key))
+///     let key = OneTimeAuthentication.randomKey();
+///     let first = OneTimeAuthentication.addPart(OneTimeAuthentication.startParts(key), <<1, 2>>);
+///     let before = OneTimeAuthentication.authenticateParts(first);
+///     let longer = OneTimeAuthentication.addPart(first, <<3>>);
+///     #(OneTimeAuthentication.authenticateParts(first) == before,
+///       OneTimeAuthentication.authenticateParts(longer)
+///           == OneTimeAuthentication.authenticate(<<1, 2, 3>>, key))
 /// }
 /// // => #(true, true)
 /// ```
@@ -238,14 +244,16 @@ foreign fn rawFinal(state : State) : Bytes =
 /// A body read in two chunks, verified against the MAC of the whole:
 ///
 /// ```ernest
+/// use Libsodium.OneTimeAuthentication
+///
 /// {
-///     let key = Libsodium.OneTimeAuthentication.randomKey();
-///     let mac = Libsodium.OneTimeAuthentication.authenticate(<<1, 2, 3>>, key);
+///     let key = OneTimeAuthentication.randomKey();
+///     let mac = OneTimeAuthentication.authenticate(<<1, 2, 3>>, key);
 ///     let parts =
 ///         List.foldLeft([<<1, 2>>, <<3>>],
-///                       Libsodium.OneTimeAuthentication.startParts(key),
-///                       Libsodium.OneTimeAuthentication.addPart);
-///     Libsodium.OneTimeAuthentication.verifiesParts(mac, parts)
+///                       OneTimeAuthentication.startParts(key),
+///                       OneTimeAuthentication.addPart);
+///     OneTimeAuthentication.verifiesParts(mac, parts)
 /// }
 /// // => true
 /// ```
@@ -258,11 +266,13 @@ export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.OneTimeAuthentication
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.OneTimeAuthentication.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.OneTimeAuthentication.keyToBytes) == Some(bytes),
-///       Libsodium.OneTimeAuthentication.keyFromBytes(<<9>>))
+///     let key = OneTimeAuthentication.keyFromBytes(bytes);
+///     #(Option.map(key, OneTimeAuthentication.keyToBytes) == Some(bytes),
+///       OneTimeAuthentication.keyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

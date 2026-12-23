@@ -18,6 +18,8 @@
 //     ern run --load-path build --libs-dir erl examples/build/signature.erc
 //
 
+use Libsodium.Signature
+
 export fn main() : Unit = {
     let output = outputPath(Os.arguments);
     let lines = signAndVerify();
@@ -26,17 +28,16 @@ export fn main() : Unit = {
 }
 
 fn signAndVerify() : List(String) = {
-    let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+    let #(publicKey, secretKey) = Signature.keyPair();
     let text = "pay Bob 10 euros";
     let message = String.toUtf8(text);
-    let signature = Libsodium.Signature.signDetached(message, secretKey);
+    let signature = Signature.signDetached(message, secretKey);
     let changed = String.toUtf8("pay Bob 1000 euros");
     let signatureSize = Bytes.size(signature);
     ["signed \"\{text}\": a signature of \{signatureSize} bytes",
-     checked("the public key verifies it",
-             Libsodium.Signature.verifies(signature, message, publicKey)),
+     checked("the public key verifies it", Signature.verifies(signature, message, publicKey)),
      checked("the signature does not verify a changed message",
-             !Libsodium.Signature.verifies(signature, changed, publicKey))]
+             !Signature.verifies(signature, changed, publicKey))]
 }
 
 // The line, where what it says holds, and a fault where it does not.

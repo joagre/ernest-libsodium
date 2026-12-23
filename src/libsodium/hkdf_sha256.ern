@@ -52,11 +52,13 @@
 //! salt a protocol gives:
 //!
 //! ```ernest
+//! use Libsodium.HkdfSha256
+//!
 //! {
 //!     let material = String.toUtf8("a shared secret");
-//!     let key = Libsodium.HkdfSha256.extract(String.toUtf8("a salt"), material);
-//!     let toServer = Libsodium.HkdfSha256.expand(key, String.toUtf8("client to server"), 32);
-//!     let toClient = Libsodium.HkdfSha256.expand(key, String.toUtf8("server to client"), 32);
+//!     let key = HkdfSha256.extract(String.toUtf8("a salt"), material);
+//!     let toServer = HkdfSha256.expand(key, String.toUtf8("client to server"), 32);
+//!     let toClient = HkdfSha256.expand(key, String.toUtf8("server to client"), 32);
 //!     #(Option.map(toServer, Bytes.size), toServer == toClient)
 //! }
 //! // => #(Some(32), false)
@@ -83,7 +85,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.HkdfSha256.randomKey() == Libsodium.HkdfSha256.randomKey()
+/// use Libsodium.HkdfSha256
+///
+/// HkdfSha256.randomKey() == HkdfSha256.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -110,7 +114,9 @@ export abstract type Key = Key(Bytes)
 /// Two parts are not compared either:
 ///
 /// ```ernest
-/// Libsodium.HkdfSha256.startParts(<<>>) == Libsodium.HkdfSha256.startParts(<<>>)
+/// use Libsodium.HkdfSha256
+///
+/// HkdfSha256.startParts(<<>>) == HkdfSha256.startParts(<<>>)
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -140,9 +146,11 @@ foreign fn rawKeygen() : Bytes =
 /// RFC 5869's third test case, with no salt:
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha256
+///
 /// {
 ///     let material = Bytes.repeat(<<11>>, 22);
-///     Bytes.toHex(Libsodium.HkdfSha256.keyToBytes(Libsodium.HkdfSha256.extract(<<>>, material)))
+///     Bytes.toHex(HkdfSha256.keyToBytes(HkdfSha256.extract(<<>>, material)))
 /// }
 /// // => "19ef24a32c717b167f33a91d6f648bdf96596776afdb6377ac434c1c293ccb04"
 /// ```
@@ -162,15 +170,17 @@ foreign fn rawExtract(salt : Bytes, material : Bytes) : Bytes =
 /// Material read in two chunks, extracted as the whole is:
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha256
+///
 /// {
 ///     let salt = String.toUtf8("a salt");
 ///     let parts =
 ///         List.foldLeft([String.toUtf8("a shared "), String.toUtf8("secret")],
-///                       Libsodium.HkdfSha256.startParts(salt),
-///                       Libsodium.HkdfSha256.addPart);
-///     let key = Libsodium.HkdfSha256.extractParts(parts);
-///     let whole = Libsodium.HkdfSha256.extract(salt, String.toUtf8("a shared secret"));
-///     Libsodium.HkdfSha256.keyToBytes(key) == Libsodium.HkdfSha256.keyToBytes(whole)
+///                       HkdfSha256.startParts(salt),
+///                       HkdfSha256.addPart);
+///     let key = HkdfSha256.extractParts(parts);
+///     let whole = HkdfSha256.extract(salt, String.toUtf8("a shared secret"));
+///     HkdfSha256.keyToBytes(key) == HkdfSha256.keyToBytes(whole)
 /// }
 /// // => true
 /// ```
@@ -186,15 +196,15 @@ foreign fn rawExtractInit(salt : Bytes) : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha256
+///
 /// {
-///     let keyOf =
-///         fn(parts) = Libsodium.HkdfSha256.keyToBytes(Libsodium.HkdfSha256.extractParts(parts));
-///     let first = Libsodium.HkdfSha256.addPart(Libsodium.HkdfSha256.startParts(<<>>), <<1, 2>>);
+///     let keyOf = fn(parts) = HkdfSha256.keyToBytes(HkdfSha256.extractParts(parts));
+///     let first = HkdfSha256.addPart(HkdfSha256.startParts(<<>>), <<1, 2>>);
 ///     let before = keyOf(first);
-///     let longer = Libsodium.HkdfSha256.addPart(first, <<3>>);
+///     let longer = HkdfSha256.addPart(first, <<3>>);
 ///     #(keyOf(first) == before,
-///       keyOf(longer)
-///           == Libsodium.HkdfSha256.keyToBytes(Libsodium.HkdfSha256.extract(<<>>, <<1, 2, 3>>)))
+///       keyOf(longer) == HkdfSha256.keyToBytes(HkdfSha256.extract(<<>>, <<1, 2, 3>>)))
 /// }
 /// // => #(true, true)
 /// ```
@@ -226,13 +236,15 @@ foreign fn rawExtractFinal(state : State) : Bytes =
 /// RFC 5869's third test case, with no context:
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha256
+///
 /// {
-///     let key = Libsodium.HkdfSha256.extract(<<>>, Bytes.repeat(<<11>>, 22));
+///     let key = HkdfSha256.extract(<<>>, Bytes.repeat(<<11>>, 22));
 ///     let published =
 ///         "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d"
 ///             <> "9d201395faa4b61a96c8";
-///     #(Option.map(Libsodium.HkdfSha256.expand(key, <<>>, 42), Bytes.toHex) == Some(published),
-///       Libsodium.HkdfSha256.expand(key, <<>>, 8161))
+///     #(Option.map(HkdfSha256.expand(key, <<>>, 42), Bytes.toHex) == Some(published),
+///       HkdfSha256.expand(key, <<>>, 8161))
 /// }
 /// // => #(true, None)
 /// ```
@@ -250,11 +262,12 @@ foreign fn rawExpand(size : Int, context : Bytes, keyBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha256
+///
 /// {
 ///     let bytes = Bytes.repeat(<<5>>, 32);
-///     #(Option.map(Libsodium.HkdfSha256.keyFromBytes(bytes), Libsodium.HkdfSha256.keyToBytes)
-///           == Some(bytes),
-///       Libsodium.HkdfSha256.keyFromBytes(<<5>>))
+///     #(Option.map(HkdfSha256.keyFromBytes(bytes), HkdfSha256.keyToBytes) == Some(bytes),
+///       HkdfSha256.keyFromBytes(<<5>>))
 /// }
 /// // => #(true, None)
 /// ```

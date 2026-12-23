@@ -75,7 +75,9 @@
 /// in the node, not whether they hold one message:
 ///
 /// ```ernest
-/// Libsodium.TurboShake128.startParts() == Libsodium.TurboShake128.startParts()
+/// use Libsodium.TurboShake128
+///
+/// TurboShake128.startParts() == TurboShake128.startParts()
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -102,11 +104,12 @@ foreign type State
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.TurboShake128
+///
 /// {
 ///     let message = String.toUtf8("abc");
-///     #(Bytes.slice(Libsodium.TurboShake128.hash(message, 64), 0, 32)
-///           == Libsodium.TurboShake128.hash(message, 32),
-///       Libsodium.TurboShake128.hash(message, -1))
+///     #(Bytes.slice(TurboShake128.hash(message, 64), 0, 32) == TurboShake128.hash(message, 32),
+///       TurboShake128.hash(message, -1))
 /// }
 /// // => #(true, <<>>)
 /// ```
@@ -126,14 +129,12 @@ foreign fn rawHash(size : Int, message : Bytes) : Bytes =
 /// A file's contents read in two chunks, whose output is the whole's:
 ///
 /// ```ernest
+/// use Libsodium.TurboShake128
+///
 /// {
 ///     let chunks = [String.toUtf8("ab"), String.toUtf8("c")];
-///     let parts =
-///         List.foldLeft(chunks,
-///                       Libsodium.TurboShake128.startParts(),
-///                       Libsodium.TurboShake128.addPart);
-///     Libsodium.TurboShake128.hashParts(parts, 32)
-///         == Libsodium.TurboShake128.hash(String.toUtf8("abc"), 32)
+///     let parts = List.foldLeft(chunks, TurboShake128.startParts(), TurboShake128.addPart);
+///     TurboShake128.hashParts(parts, 32) == TurboShake128.hash(String.toUtf8("abc"), 32)
 /// }
 /// // => true
 /// ```
@@ -153,14 +154,16 @@ foreign fn rawInit() : State =
 /// domain's, and a domain too large:
 ///
 /// ```ernest
+/// use Libsodium.TurboShake128
+///
 /// {
 ///     let message = String.toUtf8("abc");
 ///     let parts =
-///         Option.map(Libsodium.TurboShake128.startPartsInDomain(1),
-///                    fn(parts) = Libsodium.TurboShake128.addPart(parts, message));
-///     #(Option.map(parts, fn(parts) = Libsodium.TurboShake128.hashParts(parts, 32))
-///           == Some(Libsodium.TurboShake128.hash(message, 32)),
-///       Libsodium.TurboShake128.startPartsInDomain(128))
+///         Option.map(TurboShake128.startPartsInDomain(1),
+///                    fn(parts) = TurboShake128.addPart(parts, message));
+///     #(Option.map(parts, fn(parts) = TurboShake128.hashParts(parts, 32))
+///           == Some(TurboShake128.hash(message, 32)),
+///       TurboShake128.startPartsInDomain(128))
 /// }
 /// // => #(false, None)
 /// ```
@@ -178,13 +181,14 @@ foreign fn rawInitWithDomain(domain : Int) : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.TurboShake128
+///
 /// {
-///     let first = Libsodium.TurboShake128.addPart(Libsodium.TurboShake128.startParts(), <<1, 2>>);
-///     let before = Libsodium.TurboShake128.hashParts(first, 32);
-///     let longer = Libsodium.TurboShake128.addPart(first, <<3>>);
-///     #(Libsodium.TurboShake128.hashParts(first, 32) == before,
-///       Libsodium.TurboShake128.hashParts(longer, 32)
-///           == Libsodium.TurboShake128.hash(<<1, 2, 3>>, 32))
+///     let first = TurboShake128.addPart(TurboShake128.startParts(), <<1, 2>>);
+///     let before = TurboShake128.hashParts(first, 32);
+///     let longer = TurboShake128.addPart(first, <<3>>);
+///     #(TurboShake128.hashParts(first, 32) == before,
+///       TurboShake128.hashParts(longer, 32) == TurboShake128.hash(<<1, 2, 3>>, 32))
 /// }
 /// // => #(true, true)
 /// ```
@@ -217,11 +221,12 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// The output asked for 16 bytes, and then for 32:
 ///
 /// ```ernest
+/// use Libsodium.TurboShake128
+///
 /// {
-///     let parts =
-///         Libsodium.TurboShake128.addPart(Libsodium.TurboShake128.startParts(), <<1, 2, 3>>);
-///     let short = Libsodium.TurboShake128.hashParts(parts, 16);
-///     let long = Libsodium.TurboShake128.hashParts(parts, 32);
+///     let parts = TurboShake128.addPart(TurboShake128.startParts(), <<1, 2, 3>>);
+///     let short = TurboShake128.hashParts(parts, 16);
+///     let long = TurboShake128.hashParts(parts, 32);
 ///     #(Bytes.size(long), Bytes.slice(long, 0, 16) == short)
 /// }
 /// // => #(32, true)

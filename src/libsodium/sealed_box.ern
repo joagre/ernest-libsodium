@@ -27,10 +27,12 @@
 //! A message sealed to Bob, which Bob opens:
 //!
 //! ```ernest
+//! use Libsodium.SealedBox
+//!
 //! {
 //!     let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
-//!     let ciphertext = Libsodium.SealedBox.seal(String.toUtf8("hello"), bobPublic);
-//!     Option.andThen(Libsodium.SealedBox.open(ciphertext, bobPublic, bobSecret), String.fromUtf8)
+//!     let ciphertext = SealedBox.seal(String.toUtf8("hello"), bobPublic);
+//!     Option.andThen(SealedBox.open(ciphertext, bobPublic, bobSecret), String.fromUtf8)
 //! }
 //! // => Some("hello")
 //! ```
@@ -65,11 +67,14 @@ foreign fn rawSeal(message : Bytes, recipientBytes : Bytes) : Bytes =
 /// A ciphertext opened with another key pair:
 ///
 /// ```ernest
+/// use Libsodium.Box
+/// use Libsodium.SealedBox
+///
 /// {
-///     let #(bobPublic, _) = Libsodium.Box.keyPair();
-///     let #(evePublic, eveSecret) = Libsodium.Box.keyPair();
-///     let ciphertext = Libsodium.SealedBox.seal(<<1, 2, 3>>, bobPublic);
-///     Libsodium.SealedBox.open(ciphertext, evePublic, eveSecret)
+///     let #(bobPublic, _) = Box.keyPair();
+///     let #(evePublic, eveSecret) = Box.keyPair();
+///     let ciphertext = SealedBox.seal(<<1, 2, 3>>, bobPublic);
+///     SealedBox.open(ciphertext, evePublic, eveSecret)
 /// }
 /// // => None
 /// ```

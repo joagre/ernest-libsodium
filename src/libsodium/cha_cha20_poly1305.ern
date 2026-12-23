@@ -73,14 +73,14 @@
 //! counter, and opened with them:
 //!
 //! ```ernest
+//! use Libsodium.ChaCha20Poly1305
+//!
 //! {
-//!     let key = Libsodium.ChaCha20Poly1305.randomKey();
-//!     let nonce <- Libsodium.ChaCha20Poly1305.nonceFromBytes(<<1:size(64)>>);
+//!     let key = ChaCha20Poly1305.randomKey();
+//!     let nonce <- ChaCha20Poly1305.nonceFromBytes(<<1:size(64)>>);
 //!     let header = String.toUtf8("record 1");
-//!     let ciphertext =
-//!         Libsodium.ChaCha20Poly1305.seal(String.toUtf8("hello"), header, nonce, key);
-//!     Option.andThen(Libsodium.ChaCha20Poly1305.open(ciphertext, header, nonce, key),
-//!                    String.fromUtf8)
+//!     let ciphertext = ChaCha20Poly1305.seal(String.toUtf8("hello"), header, nonce, key);
+//!     Option.andThen(ChaCha20Poly1305.open(ciphertext, header, nonce, key), String.fromUtf8)
 //! }
 //! // => Some("hello")
 //! ```
@@ -107,7 +107,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.ChaCha20Poly1305.randomKey() == Libsodium.ChaCha20Poly1305.randomKey()
+/// use Libsodium.ChaCha20Poly1305
+///
+/// ChaCha20Poly1305.randomKey() == ChaCha20Poly1305.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -204,11 +206,13 @@ fn isMessageSize(size : Int) : Bool =
 /// A ciphertext opened under other additional data:
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305
+///
 /// {
-///     let key = Libsodium.ChaCha20Poly1305.randomKey();
-///     let nonce <- Libsodium.ChaCha20Poly1305.nonceFromBytes(<<1:size(64)>>);
-///     let ciphertext = Libsodium.ChaCha20Poly1305.seal(<<1, 2, 3>>, <<1>>, nonce, key);
-///     Libsodium.ChaCha20Poly1305.open(ciphertext, <<2>>, nonce, key)
+///     let key = ChaCha20Poly1305.randomKey();
+///     let nonce <- ChaCha20Poly1305.nonceFromBytes(<<1:size(64)>>);
+///     let ciphertext = ChaCha20Poly1305.seal(<<1, 2, 3>>, <<1>>, nonce, key);
+///     ChaCha20Poly1305.open(ciphertext, <<2>>, nonce, key)
 /// }
 /// // => None
 /// ```
@@ -247,12 +251,13 @@ fn isCiphertextSize(size : Int) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305
+///
 /// {
-///     let key = Libsodium.ChaCha20Poly1305.randomKey();
-///     let nonce <- Libsodium.ChaCha20Poly1305.nonceFromBytes(<<1:size(64)>>);
-///     let #(ciphertext, mac) =
-///         Libsodium.ChaCha20Poly1305.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
-///     Libsodium.ChaCha20Poly1305.openDetached(ciphertext, mac, <<>>, nonce, key)
+///     let key = ChaCha20Poly1305.randomKey();
+///     let nonce <- ChaCha20Poly1305.nonceFromBytes(<<1:size(64)>>);
+///     let #(ciphertext, mac) = ChaCha20Poly1305.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
+///     ChaCha20Poly1305.openDetached(ciphertext, mac, <<>>, nonce, key)
 /// }
 /// // => Some(<<1, 2, 3>>)
 /// ```
@@ -299,11 +304,13 @@ foreign fn rawDecryptDetached(ciphertext : Bytes,
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.ChaCha20Poly1305.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.ChaCha20Poly1305.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.ChaCha20Poly1305.keyFromBytes(<<9>>)))
+///     let key = ChaCha20Poly1305.keyFromBytes(bytes);
+///     #(Option.map(key, ChaCha20Poly1305.keyToBytes) == Some(bytes),
+///       Option.isSome(ChaCha20Poly1305.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -320,11 +327,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305
+///
 /// {
 ///     let bytes = <<1:size(64)>>;
-///     let nonce = Libsodium.ChaCha20Poly1305.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.ChaCha20Poly1305.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.ChaCha20Poly1305.nonceFromBytes(<<1>>)))
+///     let nonce = ChaCha20Poly1305.nonceFromBytes(bytes);
+///     #(Option.map(nonce, ChaCha20Poly1305.nonceToBytes) == Some(bytes),
+///       Option.isSome(ChaCha20Poly1305.nonceFromBytes(<<1>>)))
 /// }
 /// // => #(true, false)
 /// ```

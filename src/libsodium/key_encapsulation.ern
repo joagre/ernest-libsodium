@@ -51,13 +51,16 @@
 //! message:
 //!
 //! ```ernest
+//! use Libsodium.KeyEncapsulation
+//! use Libsodium.SecretBox
+//!
 //! {
-//!     let #(recipientPublic, recipientSecret) = Libsodium.KeyEncapsulation.keyPair();
-//!     let #(ciphertext, senderKey) = Libsodium.KeyEncapsulation.encapsulate(recipientPublic);
-//!     let nonce = Libsodium.SecretBox.randomNonce();
-//!     let sealed = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, senderKey);
-//!     Libsodium.KeyEncapsulation.decapsulate(ciphertext, recipientSecret)
-//!         |> Option.andThen(fn(key) = Libsodium.SecretBox.open(sealed, nonce, key))
+//!     let #(recipientPublic, recipientSecret) = KeyEncapsulation.keyPair();
+//!     let #(ciphertext, senderKey) = KeyEncapsulation.encapsulate(recipientPublic);
+//!     let nonce = SecretBox.randomNonce();
+//!     let sealed = SecretBox.seal(String.toUtf8("hello"), nonce, senderKey);
+//!     KeyEncapsulation.decapsulate(ciphertext, recipientSecret)
+//!         |> Option.andThen(fn(key) = SecretBox.open(sealed, nonce, key))
 //!         |> Option.andThen(String.fromUtf8)
 //! }
 //! // => Some("hello")
@@ -76,10 +79,12 @@
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyEncapsulation
+///
 /// {
-///     let #(publicKey, _) = Libsodium.KeyEncapsulation.keyPair();
-///     let bytes = Libsodium.KeyEncapsulation.publicKeyToBytes(publicKey);
-///     Libsodium.KeyEncapsulation.publicKeyFromBytes(bytes) == Some(publicKey)
+///     let #(publicKey, _) = KeyEncapsulation.keyPair();
+///     let bytes = KeyEncapsulation.publicKeyToBytes(publicKey);
+///     KeyEncapsulation.publicKeyFromBytes(bytes) == Some(publicKey)
 /// }
 /// // => true
 /// ```
@@ -146,13 +151,15 @@ fn keyPairOf(#(publicBytes, secretBytes) : #(Bytes, Bytes)) : #(PublicKey, Secre
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyEncapsulation
+///
 /// {
-///     let seed = Bytes.repeat(<<7>>, Libsodium.KeyEncapsulation.seedSize);
-///     let first = Libsodium.KeyEncapsulation.keyPairFromSeed(seed);
-///     let second = Libsodium.KeyEncapsulation.keyPairFromSeed(seed);
+///     let seed = Bytes.repeat(<<7>>, KeyEncapsulation.seedSize);
+///     let first = KeyEncapsulation.keyPairFromSeed(seed);
+///     let second = KeyEncapsulation.keyPairFromSeed(seed);
 ///     #(Option.map(first, fn(#(publicKey, _)) = publicKey)
 ///           == Option.map(second, fn(#(publicKey, _)) = publicKey),
-///       Libsodium.KeyEncapsulation.keyPairFromSeed(<<1, 2, 3>>))
+///       KeyEncapsulation.keyPairFromSeed(<<1, 2, 3>>))
 /// }
 /// // => #(true, None)
 /// ```
@@ -170,9 +177,11 @@ foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyEncapsulation
+///
 /// {
-///     let #(publicKey, _) = Libsodium.KeyEncapsulation.keyPair();
-///     let #(ciphertext, key) = Libsodium.KeyEncapsulation.encapsulate(publicKey);
+///     let #(publicKey, _) = KeyEncapsulation.keyPair();
+///     let #(ciphertext, key) = KeyEncapsulation.encapsulate(publicKey);
 ///     #(Bytes.size(ciphertext), Bytes.size(Libsodium.SecretBox.keyToBytes(key)))
 /// }
 /// // => #(1120, 32)
@@ -197,15 +206,17 @@ foreign fn rawEncapsulate(publicBytes : Bytes) : #(Bytes, Bytes) =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyEncapsulation
+/// use Libsodium.SecretBox
+///
 /// {
-///     let #(publicKey, secretKey) = Libsodium.KeyEncapsulation.keyPair();
-///     let #(ciphertext, key) = Libsodium.KeyEncapsulation.encapsulate(publicKey);
-///     let nonce = Libsodium.SecretBox.randomNonce();
-///     let sealed = Libsodium.SecretBox.seal(<<1, 2, 3>>, nonce, key);
-///     #(Libsodium.KeyEncapsulation.decapsulate(ciphertext, secretKey)
-///           |> Option.andThen(fn(decapsulated) =
-///                                 Libsodium.SecretBox.open(sealed, nonce, decapsulated)),
-///       Libsodium.KeyEncapsulation.decapsulate(<<1, 2, 3>>, secretKey))
+///     let #(publicKey, secretKey) = KeyEncapsulation.keyPair();
+///     let #(ciphertext, key) = KeyEncapsulation.encapsulate(publicKey);
+///     let nonce = SecretBox.randomNonce();
+///     let sealed = SecretBox.seal(<<1, 2, 3>>, nonce, key);
+///     #(KeyEncapsulation.decapsulate(ciphertext, secretKey)
+///           |> Option.andThen(fn(decapsulated) = SecretBox.open(sealed, nonce, decapsulated)),
+///       KeyEncapsulation.decapsulate(<<1, 2, 3>>, secretKey))
 /// }
 /// // => #(Some(<<1, 2, 3>>), None)
 /// ```
@@ -233,11 +244,13 @@ fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
 /// The all-zero key is refused:
 ///
 /// ```ernest
+/// use Libsodium.KeyEncapsulation
+///
 /// {
-///     let #(publicKey, _) = Libsodium.KeyEncapsulation.keyPair();
-///     let bytes = Libsodium.KeyEncapsulation.publicKeyToBytes(publicKey);
-///     #(Libsodium.KeyEncapsulation.publicKeyFromBytes(bytes) == Some(publicKey),
-///       Libsodium.KeyEncapsulation.publicKeyFromBytes(Bytes.repeat(<<0>>, 1216)))
+///     let #(publicKey, _) = KeyEncapsulation.keyPair();
+///     let bytes = KeyEncapsulation.publicKeyToBytes(publicKey);
+///     #(KeyEncapsulation.publicKeyFromBytes(bytes) == Some(publicKey),
+///       KeyEncapsulation.publicKeyFromBytes(Bytes.repeat(<<0>>, 1216)))
 /// }
 /// // => #(true, None)
 /// ```
@@ -268,11 +281,13 @@ export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyEncapsulation
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let secretKey = Libsodium.KeyEncapsulation.secretKeyFromBytes(bytes);
-///     #(Option.map(secretKey, Libsodium.KeyEncapsulation.secretKeyToBytes) == Some(bytes),
-///       Libsodium.KeyEncapsulation.secretKeyFromBytes(<<9>>))
+///     let secretKey = KeyEncapsulation.secretKeyFromBytes(bytes);
+///     #(Option.map(secretKey, KeyEncapsulation.secretKeyToBytes) == Some(bytes),
+///       KeyEncapsulation.secretKeyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

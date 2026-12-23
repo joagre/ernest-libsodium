@@ -47,11 +47,13 @@
 //! decrypted with them:
 //!
 //! ```ernest
+//! use Libsodium.Salsa20
+//!
 //! {
-//!     let key = Libsodium.Salsa20.randomKey();
-//!     let nonce <- Libsodium.Salsa20.nonceFromBytes(<<1:size(64)>>);
-//!     let ciphertext = Libsodium.Salsa20.xor(String.toUtf8("hello"), nonce, key);
-//!     String.fromUtf8(Libsodium.Salsa20.xor(ciphertext, nonce, key))
+//!     let key = Salsa20.randomKey();
+//!     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)>>);
+//!     let ciphertext = Salsa20.xor(String.toUtf8("hello"), nonce, key);
+//!     String.fromUtf8(Salsa20.xor(ciphertext, nonce, key))
 //! }
 //! // => Some("hello")
 //! ```
@@ -78,7 +80,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.Salsa20.randomKey() == Libsodium.Salsa20.randomKey()
+/// use Libsodium.Salsa20
+///
+/// Salsa20.randomKey() == Salsa20.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -141,13 +145,15 @@ foreign fn rawKeygen() : Bytes =
 /// The keystream is what `xor` combines with a message of zeros:
 ///
 /// ```ernest
+/// use Libsodium.Salsa20
+///
 /// {
-///     let key = Libsodium.Salsa20.randomKey();
-///     let nonce <- Libsodium.Salsa20.nonceFromBytes(<<1:size(64)>>);
-///     let bytes = Libsodium.Salsa20.keystream(64, nonce, key);
+///     let key = Salsa20.randomKey();
+///     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)>>);
+///     let bytes = Salsa20.keystream(64, nonce, key);
 ///     Some(#(Bytes.size(bytes),
-///            Libsodium.Salsa20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
-///            Libsodium.Salsa20.keystream(-1, nonce, key)))
+///            Salsa20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
+///            Salsa20.keystream(-1, nonce, key)))
 /// }
 /// // => Some(#(64, true, <<>>))
 /// ```
@@ -185,14 +191,15 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
 /// alone, and a block below 0:
 ///
 /// ```ernest
+/// use Libsodium.Salsa20
+///
 /// {
-///     let key = Libsodium.Salsa20.randomKey();
-///     let nonce <- Libsodium.Salsa20.nonceFromBytes(<<1:size(64)>>);
+///     let key = Salsa20.randomKey();
+///     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)>>);
 ///     let message = Bytes.repeat(<<7>>, 200);
-///     let tail = Bytes.drop(Libsodium.Salsa20.xor(message, nonce, key), 128);
-///     Some(#(Libsodium.Salsa20.xorFromBlock(tail, nonce, 2, key)
-///                == Some(Bytes.drop(message, 128)),
-///            Libsodium.Salsa20.xorFromBlock(tail, nonce, -1, key)))
+///     let tail = Bytes.drop(Salsa20.xor(message, nonce, key), 128);
+///     Some(#(Salsa20.xorFromBlock(tail, nonce, 2, key) == Some(Bytes.drop(message, 128)),
+///            Salsa20.xorFromBlock(tail, nonce, -1, key)))
 /// }
 /// // => Some(#(true, None))
 /// ```
@@ -236,11 +243,13 @@ fn fitsCounter(block : Int, size : Int) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Salsa20
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.Salsa20.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.Salsa20.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Salsa20.keyFromBytes(<<9>>)))
+///     let key = Salsa20.keyFromBytes(bytes);
+///     #(Option.map(key, Salsa20.keyToBytes) == Some(bytes),
+///       Option.isSome(Salsa20.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -257,11 +266,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Salsa20
+///
 /// {
 ///     let bytes = <<1:size(64)>>;
-///     let nonce = Libsodium.Salsa20.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.Salsa20.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Salsa20.nonceFromBytes(<<1>>)))
+///     let nonce = Salsa20.nonceFromBytes(bytes);
+///     #(Option.map(nonce, Salsa20.nonceToBytes) == Some(bytes),
+///       Option.isSome(Salsa20.nonceFromBytes(<<1>>)))
 /// }
 /// // => #(true, false)
 /// ```

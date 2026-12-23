@@ -73,14 +73,14 @@
 //! counter, and opened with them:
 //!
 //! ```ernest
+//! use Libsodium.ChaCha20Poly1305Ietf
+//!
 //! {
-//!     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
-//!     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+//!     let key = ChaCha20Poly1305Ietf.randomKey();
+//!     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
 //!     let header = String.toUtf8("record 1");
-//!     let ciphertext =
-//!         Libsodium.ChaCha20Poly1305Ietf.seal(String.toUtf8("hello"), header, nonce, key);
-//!     Option.andThen(Libsodium.ChaCha20Poly1305Ietf.open(ciphertext, header, nonce, key),
-//!                    String.fromUtf8)
+//!     let ciphertext = ChaCha20Poly1305Ietf.seal(String.toUtf8("hello"), header, nonce, key);
+//!     Option.andThen(ChaCha20Poly1305Ietf.open(ciphertext, header, nonce, key), String.fromUtf8)
 //! }
 //! // => Some("hello")
 //! ```
@@ -107,7 +107,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.ChaCha20Poly1305Ietf.randomKey() == Libsodium.ChaCha20Poly1305Ietf.randomKey()
+/// use Libsodium.ChaCha20Poly1305Ietf
+///
+/// ChaCha20Poly1305Ietf.randomKey() == ChaCha20Poly1305Ietf.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -201,11 +203,13 @@ fn isMessageSize(size : Int) : Bool =
 /// A ciphertext opened under other additional data:
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305Ietf
+///
 /// {
-///     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
-///     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
-///     let ciphertext = Libsodium.ChaCha20Poly1305Ietf.seal(<<1, 2, 3>>, <<1>>, nonce, key);
-///     Libsodium.ChaCha20Poly1305Ietf.open(ciphertext, <<2>>, nonce, key)
+///     let key = ChaCha20Poly1305Ietf.randomKey();
+///     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let ciphertext = ChaCha20Poly1305Ietf.seal(<<1, 2, 3>>, <<1>>, nonce, key);
+///     ChaCha20Poly1305Ietf.open(ciphertext, <<2>>, nonce, key)
 /// }
 /// // => None
 /// ```
@@ -244,12 +248,13 @@ fn isCiphertextSize(size : Int) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305Ietf
+///
 /// {
-///     let key = Libsodium.ChaCha20Poly1305Ietf.randomKey();
-///     let nonce <- Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
-///     let #(ciphertext, mac) =
-///         Libsodium.ChaCha20Poly1305Ietf.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
-///     Libsodium.ChaCha20Poly1305Ietf.openDetached(ciphertext, mac, <<>>, nonce, key)
+///     let key = ChaCha20Poly1305Ietf.randomKey();
+///     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let #(ciphertext, mac) = ChaCha20Poly1305Ietf.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
+///     ChaCha20Poly1305Ietf.openDetached(ciphertext, mac, <<>>, nonce, key)
 /// }
 /// // => Some(<<1, 2, 3>>)
 /// ```
@@ -296,11 +301,13 @@ foreign fn rawDecryptDetached(ciphertext : Bytes,
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305Ietf
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.ChaCha20Poly1305Ietf.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.ChaCha20Poly1305Ietf.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.ChaCha20Poly1305Ietf.keyFromBytes(<<9>>)))
+///     let key = ChaCha20Poly1305Ietf.keyFromBytes(bytes);
+///     #(Option.map(key, ChaCha20Poly1305Ietf.keyToBytes) == Some(bytes),
+///       Option.isSome(ChaCha20Poly1305Ietf.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -317,11 +324,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20Poly1305Ietf
+///
 /// {
 ///     let bytes = <<1:size(96)>>;
-///     let nonce = Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.ChaCha20Poly1305Ietf.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.ChaCha20Poly1305Ietf.nonceFromBytes(<<1>>)))
+///     let nonce = ChaCha20Poly1305Ietf.nonceFromBytes(bytes);
+///     #(Option.map(nonce, ChaCha20Poly1305Ietf.nonceToBytes) == Some(bytes),
+///       Option.isSome(ChaCha20Poly1305Ietf.nonceFromBytes(<<1>>)))
 /// }
 /// // => #(true, false)
 /// ```

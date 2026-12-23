@@ -52,10 +52,12 @@
 //! The address of a log line encrypted, and decrypted back:
 //!
 //! ```ernest
+//! use Libsodium.IpCrypt.PrefixPreserving
+//!
 //! {
-//!     let key = Libsodium.IpCrypt.PrefixPreserving.randomKey();
-//!     Option.andThen(Libsodium.IpCrypt.PrefixPreserving.encrypt("192.0.2.1", key),
-//!                    fn(encrypted) = Libsodium.IpCrypt.PrefixPreserving.decrypt(encrypted, key))
+//!     let key = PrefixPreserving.randomKey();
+//!     Option.andThen(PrefixPreserving.encrypt("192.0.2.1", key),
+//!                    fn(encrypted) = PrefixPreserving.decrypt(encrypted, key))
 //! }
 //! // => Some("192.0.2.1")
 //! ```
@@ -80,7 +82,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.IpCrypt.PrefixPreserving.randomKey() == Libsodium.IpCrypt.PrefixPreserving.randomKey()
+/// use Libsodium.IpCrypt.PrefixPreserving
+///
+/// PrefixPreserving.randomKey() == PrefixPreserving.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -112,13 +116,14 @@ foreign fn rawKeygen() : Bytes =
 /// none:
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.PrefixPreserving
+///
 /// {
-///     let key = Libsodium.IpCrypt.PrefixPreserving.randomKey();
+///     let key = PrefixPreserving.randomKey();
 ///     let network = fn(address) = List.take(String.split(address, "."), 3);
-///     #(Option.map(Libsodium.IpCrypt.PrefixPreserving.encrypt("192.0.2.1", key), network)
-///           == Option.map(Libsodium.IpCrypt.PrefixPreserving.encrypt("192.0.2.200", key),
-///                         network),
-///       Libsodium.IpCrypt.PrefixPreserving.encrypt("localhost", key))
+///     #(Option.map(PrefixPreserving.encrypt("192.0.2.1", key), network)
+///           == Option.map(PrefixPreserving.encrypt("192.0.2.200", key), network),
+///       PrefixPreserving.encrypt("localhost", key))
 /// }
 /// // => #(true, None)
 /// ```
@@ -150,14 +155,14 @@ foreign fn rawBin2ip(addressBytes : Bytes) : String =
 /// An address decrypted back as libsodium writes it, and under another key:
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.PrefixPreserving
+///
 /// {
-///     let key = Libsodium.IpCrypt.PrefixPreserving.randomKey();
-///     let encrypted = Libsodium.IpCrypt.PrefixPreserving.encrypt("2001:DB8:0:0:0:0:0:1", key);
-///     let other = Libsodium.IpCrypt.PrefixPreserving.randomKey();
-///     #(Option.andThen(encrypted,
-///                      fn(address) = Libsodium.IpCrypt.PrefixPreserving.decrypt(address, key)),
-///       Option.andThen(encrypted,
-///                      fn(address) = Libsodium.IpCrypt.PrefixPreserving.decrypt(address, other))
+///     let key = PrefixPreserving.randomKey();
+///     let encrypted = PrefixPreserving.encrypt("2001:DB8:0:0:0:0:0:1", key);
+///     let other = PrefixPreserving.randomKey();
+///     #(Option.andThen(encrypted, fn(address) = PrefixPreserving.decrypt(address, key)),
+///       Option.andThen(encrypted, fn(address) = PrefixPreserving.decrypt(address, other))
 ///           == Some("2001:db8::1"))
 /// }
 /// // => #(Some("2001:db8::1"), false)
@@ -174,11 +179,13 @@ foreign fn rawDecrypt(addressBytes : Bytes, keyBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.IpCrypt.PrefixPreserving
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.IpCrypt.PrefixPreserving.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.IpCrypt.PrefixPreserving.keyToBytes) == Some(bytes),
-///       Libsodium.IpCrypt.PrefixPreserving.keyFromBytes(<<9>>))
+///     let key = PrefixPreserving.keyFromBytes(bytes);
+///     #(Option.map(key, PrefixPreserving.keyToBytes) == Some(bytes),
+///       PrefixPreserving.keyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

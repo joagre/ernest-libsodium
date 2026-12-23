@@ -63,7 +63,9 @@
 /// in the node, not whether they hold one message:
 ///
 /// ```ernest
-/// Libsodium.Sha3256.startParts() == Libsodium.Sha3256.startParts()
+/// use Libsodium.Sha3256
+///
+/// Sha3256.startParts() == Sha3256.startParts()
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -80,8 +82,9 @@ export let hashSize : Int = 32
 /// ### Examples
 ///
 /// ```ernest
-/// #(Bytes.size(Libsodium.Sha3256.hash(<<>>)),
-///   Libsodium.Sha3256.hash(<<1>>) == Libsodium.Sha3256.hash(<<2>>))
+/// use Libsodium.Sha3256
+///
+/// #(Bytes.size(Sha3256.hash(<<>>)), Sha3256.hash(<<1>>) == Sha3256.hash(<<2>>))
 /// // => #(32, false)
 /// ```
 export fn hash(message : Bytes) : Bytes =
@@ -98,11 +101,12 @@ foreign fn rawCryptoHash(message : Bytes) : Bytes =
 /// A file's contents read in two chunks, hashed as the whole is:
 ///
 /// ```ernest
+/// use Libsodium.Sha3256
+///
 /// {
 ///     let chunks = [String.toUtf8("hel"), String.toUtf8("lo")];
-///     let parts =
-///         List.foldLeft(chunks, Libsodium.Sha3256.startParts(), Libsodium.Sha3256.addPart);
-///     Libsodium.Sha3256.hashParts(parts) == Libsodium.Sha3256.hash(String.toUtf8("hello"))
+///     let parts = List.foldLeft(chunks, Sha3256.startParts(), Sha3256.addPart);
+///     Sha3256.hashParts(parts) == Sha3256.hash(String.toUtf8("hello"))
 /// }
 /// // => true
 /// ```
@@ -118,11 +122,13 @@ foreign fn rawInit() : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Sha3256
+///
 /// {
-///     let first = Libsodium.Sha3256.addPart(Libsodium.Sha3256.startParts(), <<1, 2>>);
-///     let longer = Libsodium.Sha3256.addPart(first, <<3>>);
-///     #(Libsodium.Sha3256.hashParts(first) == Libsodium.Sha3256.hash(<<1, 2>>),
-///       Libsodium.Sha3256.hashParts(longer) == Libsodium.Sha3256.hash(<<1, 2, 3>>))
+///     let first = Sha3256.addPart(Sha3256.startParts(), <<1, 2>>);
+///     let longer = Sha3256.addPart(first, <<3>>);
+///     #(Sha3256.hashParts(first) == Sha3256.hash(<<1, 2>>),
+///       Sha3256.hashParts(longer) == Sha3256.hash(<<1, 2, 3>>))
 /// }
 /// // => #(true, true)
 /// ```
@@ -143,7 +149,9 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// No parts make the empty message:
 ///
 /// ```ernest
-/// Bytes.toHex(Libsodium.Sha3256.hashParts(Libsodium.Sha3256.startParts()))
+/// use Libsodium.Sha3256
+///
+/// Bytes.toHex(Sha3256.hashParts(Sha3256.startParts()))
 /// // => "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"
 /// ```
 export fn hashParts(Parts(state) as parts : Parts) : Bytes =

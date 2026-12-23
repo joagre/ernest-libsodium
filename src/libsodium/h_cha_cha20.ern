@@ -43,18 +43,22 @@
 //! nonce's last 8. It encrypts as `Libsodium.XChaCha20` does:
 //!
 //! ```ernest
+//! use Libsodium.ChaCha20Ietf
+//! use Libsodium.HChaCha20
+//! use Libsodium.XChaCha20
+//!
 //! {
-//!     let key = Libsodium.HChaCha20.randomKey();
+//!     let key = HChaCha20.randomKey();
 //!     let nonceBytes = Libsodium.RandomBytes.draw(24);
 //!     let message = String.toUtf8("hello");
-//!     let subkey <- Libsodium.HChaCha20.derive(Bytes.slice(nonceBytes, 0, 16), key);
-//!     let shortKey <- Libsodium.ChaCha20Ietf.keyFromBytes(subkey);
+//!     let subkey <- HChaCha20.derive(Bytes.slice(nonceBytes, 0, 16), key);
+//!     let shortKey <- ChaCha20Ietf.keyFromBytes(subkey);
 //!     let shortNonce <-
-//!         Libsodium.ChaCha20Ietf.nonceFromBytes(<<0:size(32), Bytes.drop(nonceBytes, 16):bytes>>);
-//!     let longKey <- Libsodium.XChaCha20.keyFromBytes(Libsodium.HChaCha20.keyToBytes(key));
-//!     let longNonce <- Libsodium.XChaCha20.nonceFromBytes(nonceBytes);
-//!     Some(Libsodium.ChaCha20Ietf.xor(message, shortNonce, shortKey)
-//!              == Libsodium.XChaCha20.xor(message, longNonce, longKey))
+//!         ChaCha20Ietf.nonceFromBytes(<<0:size(32), Bytes.drop(nonceBytes, 16):bytes>>);
+//!     let longKey <- XChaCha20.keyFromBytes(HChaCha20.keyToBytes(key));
+//!     let longNonce <- XChaCha20.nonceFromBytes(nonceBytes);
+//!     Some(ChaCha20Ietf.xor(message, shortNonce, shortKey)
+//!              == XChaCha20.xor(message, longNonce, longKey))
 //! }
 //! // => Some(true)
 //! ```
@@ -82,7 +86,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.HChaCha20.randomKey() == Libsodium.HChaCha20.randomKey()
+/// use Libsodium.HChaCha20
+///
+/// HChaCha20.randomKey() == HChaCha20.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -124,13 +130,15 @@ export fn randomKey() : Key =
 /// The vector of the XChaCha20 draft, section 2.2.1, and an input too short:
 ///
 /// ```ernest
+/// use Libsodium.HChaCha20
+///
 /// {
 ///     let keyBytes <-
 ///         Bytes.fromHex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
-///     let key <- Libsodium.HChaCha20.keyFromBytes(keyBytes);
+///     let key <- HChaCha20.keyFromBytes(keyBytes);
 ///     let input <- Bytes.fromHex("000000090000004a0000000031415927");
-///     Some(#(Option.map(Libsodium.HChaCha20.derive(input, key), Bytes.toHex),
-///            Libsodium.HChaCha20.derive(Bytes.slice(input, 0, 15), key)))
+///     Some(#(Option.map(HChaCha20.derive(input, key), Bytes.toHex),
+///            HChaCha20.derive(Bytes.slice(input, 0, 15), key)))
 /// }
 /// // => Some(#(Some("82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc"), None))
 /// ```
@@ -148,15 +156,15 @@ export fn derive(input : Bytes, key : Key) : Option(Bytes) =
 /// output, and a constant too long none:
 ///
 /// ```ernest
+/// use Libsodium.HChaCha20
+///
 /// {
-///     let key = Libsodium.HChaCha20.randomKey();
+///     let key = HChaCha20.randomKey();
 ///     let input = Bytes.repeat(<<1>>, 16);
-///     let derived = Libsodium.HChaCha20.derive(input, key);
-///     #(Libsodium.HChaCha20.deriveWithConstant(input, String.toUtf8("expand 32-byte k"), key)
-///           == derived,
-///       Libsodium.HChaCha20.deriveWithConstant(input, String.toUtf8("my application!!"), key)
-///           == derived,
-///       Libsodium.HChaCha20.deriveWithConstant(input, Bytes.repeat(<<0>>, 17), key))
+///     let derived = HChaCha20.derive(input, key);
+///     #(HChaCha20.deriveWithConstant(input, String.toUtf8("expand 32-byte k"), key) == derived,
+///       HChaCha20.deriveWithConstant(input, String.toUtf8("my application!!"), key) == derived,
+///       HChaCha20.deriveWithConstant(input, Bytes.repeat(<<0>>, 17), key))
 /// }
 /// // => #(true, false, None)
 /// ```
@@ -179,11 +187,13 @@ foreign fn rawHChaCha20(input : Bytes, keyBytes : Bytes, constant : Bytes) : Byt
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.HChaCha20
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.HChaCha20.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.HChaCha20.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.HChaCha20.keyFromBytes(<<9>>)))
+///     let key = HChaCha20.keyFromBytes(bytes);
+///     #(Option.map(key, HChaCha20.keyToBytes) == Some(bytes),
+///       Option.isSome(HChaCha20.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```

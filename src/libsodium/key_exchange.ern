@@ -44,16 +44,17 @@
 //! server a message sealed under its outgoing key:
 //!
 //! ```ernest
+//! use Libsodium.KeyExchange
+//! use Libsodium.SecretBox
+//!
 //! {
-//!     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
-//!     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
-//!     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
-//!     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
-//!     let nonce = Libsodium.SecretBox.randomNonce();
-//!     let ciphertext =
-//!         Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, clientKeys.outgoing);
-//!     Option.andThen(Libsodium.SecretBox.open(ciphertext, nonce, serverKeys.incoming),
-//!                    String.fromUtf8)
+//!     let #(clientPublic, clientSecret) = KeyExchange.keyPair();
+//!     let #(serverPublic, serverSecret) = KeyExchange.keyPair();
+//!     let clientKeys = KeyExchange.clientSessionKeys(clientSecret, serverPublic);
+//!     let serverKeys = KeyExchange.serverSessionKeys(serverSecret, clientPublic);
+//!     let nonce = SecretBox.randomNonce();
+//!     let ciphertext = SecretBox.seal(String.toUtf8("hello"), nonce, clientKeys.outgoing);
+//!     Option.andThen(SecretBox.open(ciphertext, nonce, serverKeys.incoming), String.fromUtf8)
 //! }
 //! // => Some("hello")
 //! ```
@@ -71,10 +72,12 @@
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+///
 /// {
-///     let #(publicKey, _) = Libsodium.KeyExchange.keyPair();
-///     let bytes = Libsodium.KeyExchange.publicKeyToBytes(publicKey);
-///     Libsodium.KeyExchange.publicKeyFromBytes(bytes) == Some(publicKey)
+///     let #(publicKey, _) = KeyExchange.keyPair();
+///     let bytes = KeyExchange.publicKeyToBytes(publicKey);
+///     KeyExchange.publicKeyFromBytes(bytes) == Some(publicKey)
 /// }
 /// // => true
 /// ```
@@ -119,10 +122,12 @@ export abstract type SecretKey = SecretKey(Bytes)
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+///
 /// {
-///     let #(_, clientSecret) = Libsodium.KeyExchange.keyPair();
-///     let #(serverPublic, _) = Libsodium.KeyExchange.keyPair();
-///     Io.show(Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic))
+///     let #(_, clientSecret) = KeyExchange.keyPair();
+///     let #(serverPublic, _) = KeyExchange.keyPair();
+///     Io.show(KeyExchange.clientSessionKeys(clientSecret, serverPublic))
 /// }
 /// // => "Libsodium.KeyExchange.SessionKeys(incoming = <abstract>, outgoing = <abstract>)"
 /// ```
@@ -130,9 +135,11 @@ export abstract type SecretKey = SecretKey(Bytes)
 /// Two `SessionKeys` are not compared either:
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+///
 /// {
-///     let #(publicKey, secretKey) = Libsodium.KeyExchange.keyPair();
-///     let keys = Libsodium.KeyExchange.clientSessionKeys(secretKey, publicKey);
+///     let #(publicKey, secretKey) = KeyExchange.keyPair();
+///     let keys = KeyExchange.clientSessionKeys(secretKey, publicKey);
 ///     keys == keys
 /// }
 /// // refused: no-equality
@@ -165,13 +172,15 @@ fn keyPairOf(#(publicBytes, secretBytes) : #(Bytes, Bytes)) : #(PublicKey, Secre
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+///
 /// {
-///     let seed = Bytes.repeat(<<7>>, Libsodium.KeyExchange.seedSize);
-///     let first = Libsodium.KeyExchange.keyPairFromSeed(seed);
-///     let second = Libsodium.KeyExchange.keyPairFromSeed(seed);
+///     let seed = Bytes.repeat(<<7>>, KeyExchange.seedSize);
+///     let first = KeyExchange.keyPairFromSeed(seed);
+///     let second = KeyExchange.keyPairFromSeed(seed);
 ///     #(Option.map(first, fn(#(publicKey, _)) = publicKey)
 ///           == Option.map(second, fn(#(publicKey, _)) = publicKey),
-///       Libsodium.KeyExchange.keyPairFromSeed(<<1, 2, 3>>))
+///       KeyExchange.keyPairFromSeed(<<1, 2, 3>>))
 /// }
 /// // => #(true, None)
 /// ```
@@ -188,11 +197,12 @@ foreign fn rawSeedKeyPair(seed : Bytes) : #(Bytes, Bytes) =
 /// A secret key read back from its bytes gives its pair's public key:
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+///
 /// {
-///     let #(publicKey, secretKey) = Libsodium.KeyExchange.keyPair();
-///     let bytes = Libsodium.KeyExchange.secretKeyToBytes(secretKey);
-///     Option.map(Libsodium.KeyExchange.secretKeyFromBytes(bytes), Libsodium.KeyExchange.publicKey)
-///         == Some(publicKey)
+///     let #(publicKey, secretKey) = KeyExchange.keyPair();
+///     let bytes = KeyExchange.secretKeyToBytes(secretKey);
+///     Option.map(KeyExchange.secretKeyFromBytes(bytes), KeyExchange.publicKey) == Some(publicKey)
 /// }
 /// // => true
 /// ```
@@ -206,13 +216,15 @@ export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+/// use Libsodium.SecretBox
+///
 /// {
-///     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
-///     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
-///     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
-///     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
-///     Libsodium.SecretBox.keyToBytes(clientKeys.incoming)
-///         == Libsodium.SecretBox.keyToBytes(serverKeys.outgoing)
+///     let #(clientPublic, clientSecret) = KeyExchange.keyPair();
+///     let #(serverPublic, serverSecret) = KeyExchange.keyPair();
+///     let clientKeys = KeyExchange.clientSessionKeys(clientSecret, serverPublic);
+///     let serverKeys = KeyExchange.serverSessionKeys(serverSecret, clientPublic);
+///     SecretBox.keyToBytes(clientKeys.incoming) == SecretBox.keyToBytes(serverKeys.outgoing)
 /// }
 /// // => true
 /// ```
@@ -234,14 +246,17 @@ foreign fn rawClientSessionKeys(clientBytes : Bytes,
 /// The server answers the client under its outgoing key:
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+/// use Libsodium.SecretBox
+///
 /// {
-///     let #(clientPublic, clientSecret) = Libsodium.KeyExchange.keyPair();
-///     let #(serverPublic, serverSecret) = Libsodium.KeyExchange.keyPair();
-///     let clientKeys = Libsodium.KeyExchange.clientSessionKeys(clientSecret, serverPublic);
-///     let serverKeys = Libsodium.KeyExchange.serverSessionKeys(serverSecret, clientPublic);
-///     let nonce = Libsodium.SecretBox.randomNonce();
-///     let ciphertext = Libsodium.SecretBox.seal(<<1, 2, 3>>, nonce, serverKeys.outgoing);
-///     Libsodium.SecretBox.open(ciphertext, nonce, clientKeys.incoming)
+///     let #(clientPublic, clientSecret) = KeyExchange.keyPair();
+///     let #(serverPublic, serverSecret) = KeyExchange.keyPair();
+///     let clientKeys = KeyExchange.clientSessionKeys(clientSecret, serverPublic);
+///     let serverKeys = KeyExchange.serverSessionKeys(serverSecret, clientPublic);
+///     let nonce = SecretBox.randomNonce();
+///     let ciphertext = SecretBox.seal(<<1, 2, 3>>, nonce, serverKeys.outgoing);
+///     SecretBox.open(ciphertext, nonce, clientKeys.incoming)
 /// }
 /// // => Some(<<1, 2, 3>>)
 /// ```
@@ -283,12 +298,14 @@ fn sessionKey(bytes : Bytes) : SecretBox.Key =
 /// set:
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+///
 /// {
-///     let #(publicKey, _) = Libsodium.KeyExchange.keyPair();
-///     let bytes = Libsodium.KeyExchange.publicKeyToBytes(publicKey);
-///     #(Libsodium.KeyExchange.publicKeyFromBytes(bytes) == Some(publicKey),
-///       Libsodium.KeyExchange.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)),
-///       Libsodium.KeyExchange.publicKeyFromBytes(Bytes.repeat(<<255>>, 32)))
+///     let #(publicKey, _) = KeyExchange.keyPair();
+///     let bytes = KeyExchange.publicKeyToBytes(publicKey);
+///     #(KeyExchange.publicKeyFromBytes(bytes) == Some(publicKey),
+///       KeyExchange.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)),
+///       KeyExchange.publicKeyFromBytes(Bytes.repeat(<<255>>, 32)))
 /// }
 /// // => #(true, None, None)
 /// ```
@@ -305,11 +322,13 @@ export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyExchange
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let secretKey = Libsodium.KeyExchange.secretKeyFromBytes(bytes);
-///     #(Option.map(secretKey, Libsodium.KeyExchange.secretKeyToBytes) == Some(bytes),
-///       Libsodium.KeyExchange.secretKeyFromBytes(<<9>>))
+///     let secretKey = KeyExchange.secretKeyFromBytes(bytes);
+///     #(Option.map(secretKey, KeyExchange.secretKeyToBytes) == Some(bytes),
+///       KeyExchange.secretKeyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

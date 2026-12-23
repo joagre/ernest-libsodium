@@ -54,11 +54,13 @@
 //! salt a protocol gives:
 //!
 //! ```ernest
+//! use Libsodium.HkdfSha512
+//!
 //! {
 //!     let material = String.toUtf8("a shared secret");
-//!     let key = Libsodium.HkdfSha512.extract(String.toUtf8("a salt"), material);
-//!     let toServer = Libsodium.HkdfSha512.expand(key, String.toUtf8("client to server"), 32);
-//!     let toClient = Libsodium.HkdfSha512.expand(key, String.toUtf8("server to client"), 32);
+//!     let key = HkdfSha512.extract(String.toUtf8("a salt"), material);
+//!     let toServer = HkdfSha512.expand(key, String.toUtf8("client to server"), 32);
+//!     let toClient = HkdfSha512.expand(key, String.toUtf8("server to client"), 32);
 //!     #(Option.map(toServer, Bytes.size), toServer == toClient)
 //! }
 //! // => #(Some(32), false)
@@ -85,7 +87,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.HkdfSha512.randomKey() == Libsodium.HkdfSha512.randomKey()
+/// use Libsodium.HkdfSha512
+///
+/// HkdfSha512.randomKey() == HkdfSha512.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -112,7 +116,9 @@ export abstract type Key = Key(Bytes)
 /// Two parts are not compared either:
 ///
 /// ```ernest
-/// Libsodium.HkdfSha512.startParts(<<>>) == Libsodium.HkdfSha512.startParts(<<>>)
+/// use Libsodium.HkdfSha512
+///
+/// HkdfSha512.startParts(<<>>) == HkdfSha512.startParts(<<>>)
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -142,13 +148,15 @@ foreign fn rawKeygen() : Bytes =
 /// libsodium's own vector, with no salt:
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha512
+///
 /// {
 ///     let material = String.toUtf8("input key material");
-///     let key = Libsodium.HkdfSha512.extract(<<>>, material);
+///     let key = HkdfSha512.extract(<<>>, material);
 ///     let published =
 ///         "9de16210cc0c481c771a1f30c77a041d8bb3837bc89c8e381c4cb76f0a04a014"
 ///             <> "478cbd2e3ab919ec7a37e842ff7b9ff3e93b5f368651e97ceceebdb08f12398a";
-///     Bytes.toHex(Libsodium.HkdfSha512.keyToBytes(key)) == published
+///     Bytes.toHex(HkdfSha512.keyToBytes(key)) == published
 /// }
 /// // => true
 /// ```
@@ -168,15 +176,17 @@ foreign fn rawExtract(salt : Bytes, material : Bytes) : Bytes =
 /// Material read in two chunks, extracted as the whole is:
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha512
+///
 /// {
 ///     let salt = String.toUtf8("a salt");
 ///     let parts =
 ///         List.foldLeft([String.toUtf8("a shared "), String.toUtf8("secret")],
-///                       Libsodium.HkdfSha512.startParts(salt),
-///                       Libsodium.HkdfSha512.addPart);
-///     let key = Libsodium.HkdfSha512.extractParts(parts);
-///     let whole = Libsodium.HkdfSha512.extract(salt, String.toUtf8("a shared secret"));
-///     Libsodium.HkdfSha512.keyToBytes(key) == Libsodium.HkdfSha512.keyToBytes(whole)
+///                       HkdfSha512.startParts(salt),
+///                       HkdfSha512.addPart);
+///     let key = HkdfSha512.extractParts(parts);
+///     let whole = HkdfSha512.extract(salt, String.toUtf8("a shared secret"));
+///     HkdfSha512.keyToBytes(key) == HkdfSha512.keyToBytes(whole)
 /// }
 /// // => true
 /// ```
@@ -192,15 +202,15 @@ foreign fn rawExtractInit(salt : Bytes) : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha512
+///
 /// {
-///     let keyOf =
-///         fn(parts) = Libsodium.HkdfSha512.keyToBytes(Libsodium.HkdfSha512.extractParts(parts));
-///     let first = Libsodium.HkdfSha512.addPart(Libsodium.HkdfSha512.startParts(<<>>), <<1, 2>>);
+///     let keyOf = fn(parts) = HkdfSha512.keyToBytes(HkdfSha512.extractParts(parts));
+///     let first = HkdfSha512.addPart(HkdfSha512.startParts(<<>>), <<1, 2>>);
 ///     let before = keyOf(first);
-///     let longer = Libsodium.HkdfSha512.addPart(first, <<3>>);
+///     let longer = HkdfSha512.addPart(first, <<3>>);
 ///     #(keyOf(first) == before,
-///       keyOf(longer)
-///           == Libsodium.HkdfSha512.keyToBytes(Libsodium.HkdfSha512.extract(<<>>, <<1, 2, 3>>)))
+///       keyOf(longer) == HkdfSha512.keyToBytes(HkdfSha512.extract(<<>>, <<1, 2, 3>>)))
 /// }
 /// // => #(true, true)
 /// ```
@@ -232,11 +242,13 @@ foreign fn rawExtractFinal(state : State) : Bytes =
 /// libsodium's own vector, the first 32 of 200 bytes, and a size too large:
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha512
+///
 /// {
-///     let key = Libsodium.HkdfSha512.extract(<<>>, String.toUtf8("input key material"));
-///     let expanded = Libsodium.HkdfSha512.expand(key, String.toUtf8("context"), 200);
+///     let key = HkdfSha512.extract(<<>>, String.toUtf8("input key material"));
+///     let expanded = HkdfSha512.expand(key, String.toUtf8("context"), 200);
 ///     #(Option.map(expanded, fn(bytes) = Bytes.toHex(Bytes.slice(bytes, 0, 32))),
-///       Libsodium.HkdfSha512.expand(key, <<>>, 16321))
+///       HkdfSha512.expand(key, <<>>, 16321))
 /// }
 /// // => #(Some("f8f7a3d9d607725ce796b192216c4eb3cb95fc91b946eeaa9cc5d60998123b9a"), None)
 /// ```
@@ -254,11 +266,12 @@ foreign fn rawExpand(size : Int, context : Bytes, keyBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.HkdfSha512
+///
 /// {
 ///     let bytes = Bytes.repeat(<<5>>, 64);
-///     #(Option.map(Libsodium.HkdfSha512.keyFromBytes(bytes), Libsodium.HkdfSha512.keyToBytes)
-///           == Some(bytes),
-///       Libsodium.HkdfSha512.keyFromBytes(<<5>>))
+///     #(Option.map(HkdfSha512.keyFromBytes(bytes), HkdfSha512.keyToBytes) == Some(bytes),
+///       HkdfSha512.keyFromBytes(<<5>>))
 /// }
 /// // => #(true, None)
 /// ```

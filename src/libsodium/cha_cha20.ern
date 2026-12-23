@@ -48,11 +48,13 @@
 //! decrypted with them:
 //!
 //! ```ernest
+//! use Libsodium.ChaCha20
+//!
 //! {
-//!     let key = Libsodium.ChaCha20.randomKey();
-//!     let nonce <- Libsodium.ChaCha20.nonceFromBytes(<<1:size(64)>>);
-//!     let ciphertext = Libsodium.ChaCha20.xor(String.toUtf8("hello"), nonce, key);
-//!     String.fromUtf8(Libsodium.ChaCha20.xor(ciphertext, nonce, key))
+//!     let key = ChaCha20.randomKey();
+//!     let nonce <- ChaCha20.nonceFromBytes(<<1:size(64)>>);
+//!     let ciphertext = ChaCha20.xor(String.toUtf8("hello"), nonce, key);
+//!     String.fromUtf8(ChaCha20.xor(ciphertext, nonce, key))
 //! }
 //! // => Some("hello")
 //! ```
@@ -79,7 +81,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.ChaCha20.randomKey() == Libsodium.ChaCha20.randomKey()
+/// use Libsodium.ChaCha20
+///
+/// ChaCha20.randomKey() == ChaCha20.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -143,13 +147,15 @@ foreign fn rawKeygen() : Bytes =
 /// The keystream is what `xor` combines with a message of zeros:
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20
+///
 /// {
-///     let key = Libsodium.ChaCha20.randomKey();
-///     let nonce <- Libsodium.ChaCha20.nonceFromBytes(<<1:size(64)>>);
-///     let bytes = Libsodium.ChaCha20.keystream(64, nonce, key);
+///     let key = ChaCha20.randomKey();
+///     let nonce <- ChaCha20.nonceFromBytes(<<1:size(64)>>);
+///     let bytes = ChaCha20.keystream(64, nonce, key);
 ///     Some(#(Bytes.size(bytes),
-///            Libsodium.ChaCha20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
-///            Libsodium.ChaCha20.keystream(-1, nonce, key)))
+///            ChaCha20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
+///            ChaCha20.keystream(-1, nonce, key)))
 /// }
 /// // => Some(#(64, true, <<>>))
 /// ```
@@ -187,14 +193,15 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
 /// alone, and a block below 0:
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20
+///
 /// {
-///     let key = Libsodium.ChaCha20.randomKey();
-///     let nonce <- Libsodium.ChaCha20.nonceFromBytes(<<1:size(64)>>);
+///     let key = ChaCha20.randomKey();
+///     let nonce <- ChaCha20.nonceFromBytes(<<1:size(64)>>);
 ///     let message = Bytes.repeat(<<7>>, 200);
-///     let tail = Bytes.drop(Libsodium.ChaCha20.xor(message, nonce, key), 128);
-///     Some(#(Libsodium.ChaCha20.xorFromBlock(tail, nonce, 2, key)
-///                == Some(Bytes.drop(message, 128)),
-///            Libsodium.ChaCha20.xorFromBlock(tail, nonce, -1, key)))
+///     let tail = Bytes.drop(ChaCha20.xor(message, nonce, key), 128);
+///     Some(#(ChaCha20.xorFromBlock(tail, nonce, 2, key) == Some(Bytes.drop(message, 128)),
+///            ChaCha20.xorFromBlock(tail, nonce, -1, key)))
 /// }
 /// // => Some(#(true, None))
 /// ```
@@ -238,11 +245,13 @@ fn fitsCounter(block : Int, size : Int) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.ChaCha20.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.ChaCha20.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.ChaCha20.keyFromBytes(<<9>>)))
+///     let key = ChaCha20.keyFromBytes(bytes);
+///     #(Option.map(key, ChaCha20.keyToBytes) == Some(bytes),
+///       Option.isSome(ChaCha20.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -259,11 +268,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.ChaCha20
+///
 /// {
 ///     let bytes = <<1:size(64)>>;
-///     let nonce = Libsodium.ChaCha20.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.ChaCha20.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.ChaCha20.nonceFromBytes(<<1>>)))
+///     let nonce = ChaCha20.nonceFromBytes(bytes);
+///     #(Option.map(nonce, ChaCha20.nonceToBytes) == Some(bytes),
+///       Option.isSome(ChaCha20.nonceFromBytes(<<1>>)))
 /// }
 /// // => #(true, false)
 /// ```

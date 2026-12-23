@@ -62,12 +62,14 @@
 //! A message sealed with additional data under a key, and opened with it:
 //!
 //! ```ernest
+//! use Libsodium.Aegis256
+//!
 //! {
-//!     let key = Libsodium.Aegis256.randomKey();
-//!     let nonce = Libsodium.Aegis256.randomNonce();
+//!     let key = Aegis256.randomKey();
+//!     let nonce = Aegis256.randomNonce();
 //!     let header = String.toUtf8("record 1");
-//!     let ciphertext = Libsodium.Aegis256.seal(String.toUtf8("hello"), header, nonce, key);
-//!     Option.andThen(Libsodium.Aegis256.open(ciphertext, header, nonce, key), String.fromUtf8)
+//!     let ciphertext = Aegis256.seal(String.toUtf8("hello"), header, nonce, key);
+//!     Option.andThen(Aegis256.open(ciphertext, header, nonce, key), String.fromUtf8)
 //! }
 //! // => Some("hello")
 //! ```
@@ -94,7 +96,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.Aegis256.randomKey() == Libsodium.Aegis256.randomKey()
+/// use Libsodium.Aegis256
+///
+/// Aegis256.randomKey() == Aegis256.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -119,7 +123,9 @@ export abstract type Key = Key(Bytes)
 /// Two nonces are not compared either:
 ///
 /// ```ernest
-/// Libsodium.Aegis256.randomNonce() == Libsodium.Aegis256.randomNonce()
+/// use Libsodium.Aegis256
+///
+/// Aegis256.randomNonce() == Aegis256.randomNonce()
 /// // refused: no-equality
 /// ```
 export abstract type Nonce = Nonce(Bytes)
@@ -191,11 +197,13 @@ fn isMessageSize(size : Int) : Bool =
 /// A ciphertext opened under other additional data:
 ///
 /// ```ernest
+/// use Libsodium.Aegis256
+///
 /// {
-///     let key = Libsodium.Aegis256.randomKey();
-///     let nonce = Libsodium.Aegis256.randomNonce();
-///     let ciphertext = Libsodium.Aegis256.seal(<<1, 2, 3>>, <<1>>, nonce, key);
-///     Libsodium.Aegis256.open(ciphertext, <<2>>, nonce, key)
+///     let key = Aegis256.randomKey();
+///     let nonce = Aegis256.randomNonce();
+///     let ciphertext = Aegis256.seal(<<1, 2, 3>>, <<1>>, nonce, key);
+///     Aegis256.open(ciphertext, <<2>>, nonce, key)
 /// }
 /// // => None
 /// ```
@@ -234,11 +242,13 @@ fn isCiphertextSize(size : Int) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Aegis256
+///
 /// {
-///     let key = Libsodium.Aegis256.randomKey();
-///     let nonce = Libsodium.Aegis256.randomNonce();
-///     let #(ciphertext, mac) = Libsodium.Aegis256.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
-///     Libsodium.Aegis256.openDetached(ciphertext, mac, <<>>, nonce, key)
+///     let key = Aegis256.randomKey();
+///     let nonce = Aegis256.randomNonce();
+///     let #(ciphertext, mac) = Aegis256.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
+///     Aegis256.openDetached(ciphertext, mac, <<>>, nonce, key)
 /// }
 /// // => Some(<<1, 2, 3>>)
 /// ```
@@ -285,11 +295,13 @@ foreign fn rawDecryptDetached(ciphertext : Bytes,
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Aegis256
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.Aegis256.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.Aegis256.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Aegis256.keyFromBytes(<<9>>)))
+///     let key = Aegis256.keyFromBytes(bytes);
+///     #(Option.map(key, Aegis256.keyToBytes) == Some(bytes),
+///       Option.isSome(Aegis256.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -306,11 +318,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Aegis256
+///
 /// {
 ///     let bytes = Bytes.repeat(<<0>>, 32);
-///     let nonce = Libsodium.Aegis256.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.Aegis256.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Aegis256.nonceFromBytes(<<0>>)))
+///     let nonce = Aegis256.nonceFromBytes(bytes);
+///     #(Option.map(nonce, Aegis256.nonceToBytes) == Some(bytes),
+///       Option.isSome(Aegis256.nonceFromBytes(<<0>>)))
 /// }
 /// // => #(true, false)
 /// ```

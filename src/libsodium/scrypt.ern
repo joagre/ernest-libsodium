@@ -90,11 +90,12 @@
 //! text:
 //!
 //! ```ernest
+//! use Libsodium.Scrypt
+//!
 //! {
-//!     let stored =
-//!         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
-//!     #(Libsodium.Scrypt.matches(stored, String.toUtf8("correct horse")),
-//!       Libsodium.Scrypt.matches(stored, String.toUtf8("wrong horse")))
+//!     let stored = Scrypt.hash(String.toUtf8("correct horse"), Scrypt.interactive);
+//!     #(Scrypt.matches(stored, String.toUtf8("correct horse")),
+//!       Scrypt.matches(stored, String.toUtf8("wrong horse")))
 //! }
 //! // => #(true, false)
 //! ```
@@ -104,17 +105,17 @@
 //! matched:
 //!
 //! ```ernest
+//! use Libsodium.Scrypt
+//!
 //! {
-//!     let limits = Libsodium.Scrypt.interactive;
+//!     let limits = Scrypt.interactive;
 //!     let password = String.toUtf8("correct horse");
 //!     let guarded =
-//!         fn(text) =
-//!             !Libsodium.Scrypt.needsRehash(text, limits)
-//!                 && Libsodium.Scrypt.matches(text, password);
+//!         fn(text) = !Scrypt.needsRehash(text, limits) && Scrypt.matches(text, password);
 //!     let costly =
 //!         "$7$C/.......2.uEfxg9zqLWyrKum74UD/HVjGAayEHbKf2s9nJQz5VW/"
 //!             <> "$0GaOF8sC9OHSaNjJjtTz1j1MBxo6Uhmef7f0lufvIP8";
-//!     #(guarded(Libsodium.Scrypt.hash(password, limits)), guarded(costly))
+//!     #(guarded(Scrypt.hash(password, limits)), guarded(costly))
 //! }
 //! // => #(true, false)
 //! ```
@@ -123,18 +124,20 @@
 //! numbers of the limits, as a program stores them:
 //!
 //! ```ernest
+//! use Libsodium.Scrypt
+//!
 //! {
 //!     let password = String.toUtf8("correct horse");
-//!     let salt = Libsodium.Scrypt.randomSalt();
-//!     let limits = Libsodium.Scrypt.interactive;
-//!     let key = Libsodium.Scrypt.deriveKey(password, salt, limits, 32);
-//!     let saltBytes = Libsodium.Scrypt.saltToBytes(salt);
-//!     let operations = Libsodium.Scrypt.operations(limits);
-//!     let memory = Libsodium.Scrypt.memory(limits);
+//!     let salt = Scrypt.randomSalt();
+//!     let limits = Scrypt.interactive;
+//!     let key = Scrypt.deriveKey(password, salt, limits, 32);
+//!     let saltBytes = Scrypt.saltToBytes(salt);
+//!     let operations = Scrypt.operations(limits);
+//!     let memory = Scrypt.memory(limits);
 //!     let again = {
-//!         let storedSalt <- Libsodium.Scrypt.saltFromBytes(saltBytes);
-//!         let storedLimits <- Libsodium.Scrypt.limits(operations, memory);
-//!         Libsodium.Scrypt.deriveKey(password, storedSalt, storedLimits, 32)
+//!         let storedSalt <- Scrypt.saltFromBytes(saltBytes);
+//!         let storedLimits <- Scrypt.limits(operations, memory);
+//!         Scrypt.deriveKey(password, storedSalt, storedLimits, 32)
 //!     };
 //!     #(Option.map(key, Bytes.size), again == key)
 //! }
@@ -161,7 +164,9 @@
 /// Two salts are not compared:
 ///
 /// ```ernest
-/// Libsodium.Scrypt.randomSalt() == Libsodium.Scrypt.randomSalt()
+/// use Libsodium.Scrypt
+///
+/// Scrypt.randomSalt() == Scrypt.randomSalt()
 /// // refused: no-equality
 /// ```
 export abstract type Salt = Salt(Bytes)
@@ -179,7 +184,9 @@ export abstract type Salt = Salt(Bytes)
 /// Two `Limits` are not compared either:
 ///
 /// ```ernest
-/// Libsodium.Scrypt.interactive == Libsodium.Scrypt.sensitive
+/// use Libsodium.Scrypt
+///
+/// Scrypt.interactive == Scrypt.sensitive
 /// // refused: no-equality
 /// ```
 export abstract type Limits = Limits(operations : Int, memory : Int)
@@ -193,8 +200,9 @@ export let saltSize : Int = 32
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Scrypt.operations(Libsodium.Scrypt.interactive),
-///   Libsodium.Scrypt.memory(Libsodium.Scrypt.interactive))
+/// use Libsodium.Scrypt
+///
+/// #(Scrypt.operations(Scrypt.interactive), Scrypt.memory(Scrypt.interactive))
 /// // => #(524288, 16777216)
 /// ```
 export let interactive : Limits = Limits(operations = 524_288, memory = 16_777_216)
@@ -205,8 +213,9 @@ export let interactive : Limits = Limits(operations = 524_288, memory = 16_777_2
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Scrypt.operations(Libsodium.Scrypt.sensitive),
-///   Libsodium.Scrypt.memory(Libsodium.Scrypt.sensitive))
+/// use Libsodium.Scrypt
+///
+/// #(Scrypt.operations(Scrypt.sensitive), Scrypt.memory(Scrypt.sensitive))
 /// // => #(33554432, 1073741824)
 /// ```
 export let sensitive : Limits = Limits(operations = 33_554_432, memory = 1_073_741_824)
@@ -218,11 +227,13 @@ export let sensitive : Limits = Limits(operations = 33_554_432, memory = 1_073_7
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Scrypt
+///
 /// {
-///     let limits = Libsodium.Scrypt.limits(1_048_576, 33_554_432);
-///     #(Option.map(limits, Libsodium.Scrypt.operations),
-///       Option.map(limits, Libsodium.Scrypt.memory),
-///       Option.isSome(Libsodium.Scrypt.limits(1, 33_554_432)))
+///     let limits = Scrypt.limits(1_048_576, 33_554_432);
+///     #(Option.map(limits, Scrypt.operations),
+///       Option.map(limits, Scrypt.memory),
+///       Option.isSome(Scrypt.limits(1, 33_554_432)))
 /// }
 /// // => #(Some(1048576), Some(33554432), false)
 /// ```
@@ -264,9 +275,10 @@ export fn memory(Limits(=memory) as limits : Limits) : Int =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Scrypt
+///
 /// {
-///     let stored =
-///         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
+///     let stored = Scrypt.hash(String.toUtf8("correct horse"), Scrypt.interactive);
 ///     #(String.startsWith(stored, "$7$"), Bytes.size(String.toUtf8(stored)))
 /// }
 /// // => #(true, 101)
@@ -295,11 +307,12 @@ let limitsRefusedCause = "the host refused the memory the limits ask"
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Scrypt
+///
 /// {
 ///     let password = String.toUtf8("correct horse");
-///     let stored = Libsodium.Scrypt.hash(password, Libsodium.Scrypt.interactive);
-///     #(Libsodium.Scrypt.matches(stored, password),
-///       Libsodium.Scrypt.matches("not a hash", password))
+///     let stored = Scrypt.hash(password, Scrypt.interactive);
+///     #(Scrypt.matches(stored, password), Scrypt.matches("not a hash", password))
 /// }
 /// // => #(true, false)
 /// ```
@@ -356,12 +369,13 @@ let dollar : Int = 36
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Scrypt
+///
 /// {
-///     let stored =
-///         Libsodium.Scrypt.hash(String.toUtf8("correct horse"), Libsodium.Scrypt.interactive);
-///     #(Libsodium.Scrypt.needsRehash(stored, Libsodium.Scrypt.interactive),
-///       Option.map(Libsodium.Scrypt.limits(1_048_576, 33_554_432),
-///                  fn(stronger) = Libsodium.Scrypt.needsRehash(stored, stronger)))
+///     let stored = Scrypt.hash(String.toUtf8("correct horse"), Scrypt.interactive);
+///     #(Scrypt.needsRehash(stored, Scrypt.interactive),
+///       Option.map(Scrypt.limits(1_048_576, 33_554_432),
+///                  fn(stronger) = Scrypt.needsRehash(stored, stronger)))
 /// }
 /// // => #(false, Some(true))
 /// ```
@@ -390,14 +404,16 @@ export fn randomSalt() : Salt =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Scrypt
+///
 /// {
 ///     let password = String.toUtf8("correct horse");
-///     let salt = Libsodium.Scrypt.randomSalt();
-///     let limits = Libsodium.Scrypt.interactive;
-///     let key = Libsodium.Scrypt.deriveKey(password, salt, limits, 32);
+///     let salt = Scrypt.randomSalt();
+///     let limits = Scrypt.interactive;
+///     let key = Scrypt.deriveKey(password, salt, limits, 32);
 ///     #(Option.map(key, Bytes.size),
-///       key == Libsodium.Scrypt.deriveKey(password, salt, limits, 32),
-///       Libsodium.Scrypt.deriveKey(password, salt, limits, 15))
+///       key == Scrypt.deriveKey(password, salt, limits, 32),
+///       Scrypt.deriveKey(password, salt, limits, 15))
 /// }
 /// // => #(Some(32), true, None)
 /// ```
@@ -508,11 +524,12 @@ let parametersRefusedCause = "the host refused the memory the parameters ask"
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Scrypt
+///
 /// {
 ///     let bytes = Bytes.repeat(<<5>>, 32);
-///     #(Option.map(Libsodium.Scrypt.saltFromBytes(bytes), Libsodium.Scrypt.saltToBytes)
-///           == Some(bytes),
-///       Libsodium.Scrypt.saltFromBytes(<<5>>))
+///     #(Option.map(Scrypt.saltFromBytes(bytes), Scrypt.saltToBytes) == Some(bytes),
+///       Scrypt.saltFromBytes(<<5>>))
 /// }
 /// // => #(true, None)
 /// ```

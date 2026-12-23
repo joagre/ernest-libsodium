@@ -43,9 +43,12 @@
 //! A key written in hexadecimal, and read back:
 //!
 //! ```ernest
+//! use Libsodium.Helpers
+//! use Libsodium.SecretBox
+//!
 //! {
-//!     let key = Libsodium.SecretBox.keyToBytes(Libsodium.SecretBox.randomKey());
-//!     Libsodium.Helpers.fromHex(Libsodium.Helpers.toHex(key), "") == Some(key)
+//!     let key = SecretBox.keyToBytes(SecretBox.randomKey());
+//!     Helpers.fromHex(Helpers.toHex(key), "") == Some(key)
 //! }
 //! // => true
 //! ```
@@ -54,11 +57,12 @@
 //! checks that each nonce is above the last one it opened:
 //!
 //! ```ernest
+//! use Libsodium.Helpers
+//!
 //! {
 //!     let first = Bytes.repeat(<<0>>, Libsodium.SecretBox.nonceSize);
-//!     let second = Libsodium.Helpers.increment(first);
-//!     #(Libsodium.Helpers.compareNumbers(second, first),
-//!       Libsodium.Helpers.compareNumbers(first, second))
+//!     let second = Helpers.increment(first);
+//!     #(Helpers.compareNumbers(second, first), Helpers.compareNumbers(first, second))
 //! }
 //! // => #(Some(Greater), Some(Less))
 //! ```
@@ -86,8 +90,10 @@
 /// ### Examples
 ///
 /// ```ernest
-/// List.map([Libsodium.Helpers.Original, Libsodium.Helpers.UrlSafeNoPadding],
-///          fn(variant) = Libsodium.Helpers.toBase64(<<251, 255>>, variant))
+/// use Libsodium.Helpers
+///
+/// List.map([Helpers.Original, Helpers.UrlSafeNoPadding],
+///          fn(variant) = Helpers.toBase64(<<251, 255>>, variant))
 /// // => ["+/8=", "-_8"]
 /// ```
 export type Base64 = Original | OriginalNoPadding | UrlSafe | UrlSafeNoPadding
@@ -98,9 +104,11 @@ export type Base64 = Original | OriginalNoPadding | UrlSafe | UrlSafeNoPadding
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.areEqual(<<1, 2, 3>>, <<1, 2, 3>>),
-///   Libsodium.Helpers.areEqual(<<1, 2, 3>>, <<1, 2, 4>>),
-///   Libsodium.Helpers.areEqual(<<1, 2, 3>>, <<1, 2>>))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.areEqual(<<1, 2, 3>>, <<1, 2, 3>>),
+///   Helpers.areEqual(<<1, 2, 3>>, <<1, 2, 4>>),
+///   Helpers.areEqual(<<1, 2, 3>>, <<1, 2>>))
 /// // => #(true, false, false)
 /// ```
 export fn areEqual(first : Bytes, second : Bytes) : Bool =
@@ -139,11 +147,13 @@ foreign fn rawBin2hex(bytes : Bytes) : String =
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.fromHex("69FC", ""),
-///   Libsodium.Helpers.fromHex(":69:fc:", ":"),
-///   Libsodium.Helpers.fromHex("6:9fc", ":"),
-///   Libsodium.Helpers.fromHex("69:fc", ""),
-///   Libsodium.Helpers.fromHex("69f", ""))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.fromHex("69FC", ""),
+///   Helpers.fromHex(":69:fc:", ":"),
+///   Helpers.fromHex("6:9fc", ":"),
+///   Helpers.fromHex("69:fc", ""),
+///   Helpers.fromHex("69f", ""))
 /// // => #(Some(<<105, 252>>), Some(<<105, 252>>), None, None, None)
 /// ```
 export fn fromHex(text : String, ignore : String) : Option(Bytes) = {
@@ -162,8 +172,10 @@ foreign fn rawHex2bin(utf8 : Bytes, ignoreUtf8 : Bytes) : Foreign.Term =
 /// RFC 4648's example, padded and not:
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.toBase64(String.toUtf8("fooba"), Libsodium.Helpers.Original),
-///   Libsodium.Helpers.toBase64(String.toUtf8("fooba"), Libsodium.Helpers.OriginalNoPadding))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.toBase64(String.toUtf8("fooba"), Helpers.Original),
+///   Helpers.toBase64(String.toUtf8("fooba"), Helpers.OriginalNoPadding))
 /// // => #("Zm9vYmE=", "Zm9vYmE")
 /// ```
 export fn toBase64(bytes : Bytes, variant : Base64) : String =
@@ -186,8 +198,10 @@ foreign fn rawBin2base64(bytes : Bytes, variant : Foreign.Term) : String =
 /// original:
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.fromBase64("Zm9v\nYmFy\n", Libsodium.Helpers.Original, "\n"),
-///   Libsodium.Helpers.fromBase64("-_8=", Libsodium.Helpers.Original, ""))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.fromBase64("Zm9v\nYmFy\n", Helpers.Original, "\n"),
+///   Helpers.fromBase64("-_8=", Helpers.Original, ""))
 /// // => #(Some(<<102, 111, 111, 98, 97, 114>>), None)
 /// ```
 export fn fromBase64(text : String, variant : Base64, ignore : String) : Option(Bytes) = {
@@ -225,7 +239,9 @@ fn isReadable(utf8 : Bytes, ignoreUtf8 : Bytes) : Bool =
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.increment(<<255, 0>>), Libsodium.Helpers.increment(<<255, 255>>))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.increment(<<255, 0>>), Helpers.increment(<<255, 255>>))
 /// // => #(<<0, 1>>, <<0, 0>>)
 /// ```
 export fn increment(number : Bytes) : Bytes =
@@ -240,9 +256,11 @@ foreign fn rawIncrement(number : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.add(<<255, 0>>, <<1, 0>>),
-///   Libsodium.Helpers.add(<<255, 255>>, <<1, 0>>),
-///   Libsodium.Helpers.add(<<1>>, <<1, 0>>))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.add(<<255, 0>>, <<1, 0>>),
+///   Helpers.add(<<255, 255>>, <<1, 0>>),
+///   Helpers.add(<<1>>, <<1, 0>>))
 /// // => #(Some(<<0, 1>>), Some(<<0, 0>>), None)
 /// ```
 export fn add(first : Bytes, second : Bytes) : Option(Bytes) =
@@ -258,8 +276,9 @@ foreign fn rawAdd(first : Bytes, second : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.subtract(<<0, 1>>, <<1, 0>>),
-///   Libsodium.Helpers.subtract(<<0, 0>>, <<1, 0>>))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.subtract(<<0, 1>>, <<1, 0>>), Helpers.subtract(<<0, 0>>, <<1, 0>>))
 /// // => #(Some(<<255, 0>>), Some(<<255, 255>>))
 /// ```
 export fn subtract(first : Bytes, second : Bytes) : Option(Bytes) =
@@ -276,9 +295,11 @@ foreign fn rawSub(first : Bytes, second : Bytes) : Bytes =
 /// The last byte is the highest:
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.compareNumbers(<<255, 1>>, <<0, 2>>),
-///   Libsodium.Helpers.compareNumbers(<<1, 2>>, <<1, 2>>),
-///   Libsodium.Helpers.compareNumbers(<<1>>, <<1, 2>>))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.compareNumbers(<<255, 1>>, <<0, 2>>),
+///   Helpers.compareNumbers(<<1, 2>>, <<1, 2>>),
+///   Helpers.compareNumbers(<<1>>, <<1, 2>>))
 /// // => #(Some(Less), Some(Equal), None)
 /// ```
 export fn compareNumbers(first : Bytes, second : Bytes) : Option(Ordering) =
@@ -302,9 +323,9 @@ foreign fn rawCompareNumbers(first : Bytes, second : Bytes) : Int =
 /// ### Examples
 ///
 /// ```ernest
-/// #(Libsodium.Helpers.isZero(<<0, 0>>),
-///   Libsodium.Helpers.isZero(<<0, 1>>),
-///   Libsodium.Helpers.isZero(<<>>))
+/// use Libsodium.Helpers
+///
+/// #(Helpers.isZero(<<0, 0>>), Helpers.isZero(<<0, 1>>), Helpers.isZero(<<>>))
 /// // => #(true, false, true)
 /// ```
 export fn isZero(number : Bytes) : Bool =

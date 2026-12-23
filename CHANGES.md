@@ -8,6 +8,7 @@ Each release's note, newest first, from the first release on. Between releases t
 - `make lib` in a directory with no `.git` whose `erl/libsodium` is empty, as in GitHub's download of a tag, says to clone the repository with `git clone --recursive`, where it named `git submodule update --init`, which needs a checkout: README, *Building*.
 - `sudo env PATH="$PATH" make install` after `make` in a checkout leaves the checkout's files yours, where it could leave the top `ebin/` and `priv/` to root. A checkout an earlier one left so is mended once by `sudo rm -r ebin priv` at its top, after which `make` lays them out again: README, *Building*.
 - `make format` lays the modules out in the unpacked archive too, where it stopped at the `tools/` the archive does not carry: README, *Building*.
+- The examples, on the module pages and under `examples/`, name a module of the library they name more than once through a `use`, `use Libsodium.SecretBox` and then `SecretBox.seal`, as Ernest 0.16.0's style guide has it, and write one they name once whole: §1, and the README, *Using it*.
 
 ## 0.1.0, 2026-12-20
 

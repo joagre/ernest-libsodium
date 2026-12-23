@@ -76,7 +76,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.GenericHash.randomKey() == Libsodium.GenericHash.randomKey()
+/// use Libsodium.GenericHash
+///
+/// GenericHash.randomKey() == GenericHash.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -138,8 +140,9 @@ export let maximumKeySize : Int = 64
 /// The empty message's hash, and a size too small:
 ///
 /// ```ernest
-/// #(Option.map(Libsodium.GenericHash.hash(<<>>, 32), Bytes.toHex),
-///   Libsodium.GenericHash.hash(<<>>, 8))
+/// use Libsodium.GenericHash
+///
+/// #(Option.map(GenericHash.hash(<<>>, 32), Bytes.toHex), GenericHash.hash(<<>>, 8))
 /// // => #(Some("0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8"), None)
 /// ```
 export fn hash(message : Bytes, size : Int) : Option(Bytes) =
@@ -162,13 +165,14 @@ fn isHashSize(size : Int) : Bool =
 /// One message under two keys:
 ///
 /// ```ernest
+/// use Libsodium.GenericHash
+///
 /// {
 ///     let message = String.toUtf8("hello");
-///     let key = Libsodium.GenericHash.randomKey();
-///     #(Libsodium.GenericHash.hashWithKey(message, key, 32)
-///           == Libsodium.GenericHash.hashWithKey(message, key, 32),
-///       Libsodium.GenericHash.hashWithKey(message, key, 32)
-///           == Libsodium.GenericHash.hashWithKey(message, Libsodium.GenericHash.randomKey(), 32))
+///     let key = GenericHash.randomKey();
+///     #(GenericHash.hashWithKey(message, key, 32) == GenericHash.hashWithKey(message, key, 32),
+///       GenericHash.hashWithKey(message, key, 32)
+///           == GenericHash.hashWithKey(message, GenericHash.randomKey(), 32))
 /// }
 /// // => #(true, false)
 /// ```
@@ -184,13 +188,14 @@ export fn hashWithKey(message : Bytes, Key(keyBytes) as key : Key, size : Int) :
 /// A file's contents read in two chunks, hashed as the whole is:
 ///
 /// ```ernest
+/// use Libsodium.GenericHash
+///
 /// {
 ///     let chunks = [String.toUtf8("hel"), String.toUtf8("lo")];
 ///     let parts =
-///         Option.map(Libsodium.GenericHash.startParts(32),
-///                    fn(parts) = List.foldLeft(chunks, parts, Libsodium.GenericHash.addPart));
-///     Option.map(parts, Libsodium.GenericHash.hashParts)
-///         == Libsodium.GenericHash.hash(String.toUtf8("hello"), 32)
+///         Option.map(GenericHash.startParts(32),
+///                    fn(parts) = List.foldLeft(chunks, parts, GenericHash.addPart));
+///     Option.map(parts, GenericHash.hashParts) == GenericHash.hash(String.toUtf8("hello"), 32)
 /// }
 /// // => true
 /// ```
@@ -208,14 +213,15 @@ foreign fn rawInit(keyBytes : Bytes, size : Int) : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.GenericHash
+///
 /// {
-///     let key = Libsodium.GenericHash.randomKey();
+///     let key = GenericHash.randomKey();
 ///     let parts =
-///         Option.map(Libsodium.GenericHash.startPartsWithKey(key, 64),
-///                    fn(parts) = Libsodium.GenericHash.addPart(parts, <<1, 2, 3>>));
-///     #(Option.map(parts, Libsodium.GenericHash.hashParts)
-///           == Libsodium.GenericHash.hashWithKey(<<1, 2, 3>>, key, 64),
-///       Libsodium.GenericHash.startPartsWithKey(key, 65))
+///         Option.map(GenericHash.startPartsWithKey(key, 64),
+///                    fn(parts) = GenericHash.addPart(parts, <<1, 2, 3>>));
+///     #(Option.map(parts, GenericHash.hashParts) == GenericHash.hashWithKey(<<1, 2, 3>>, key, 64),
+///       GenericHash.startPartsWithKey(key, 65))
 /// }
 /// // => #(true, None)
 /// ```
@@ -228,15 +234,15 @@ export fn startPartsWithKey(Key(keyBytes) as key : Key, size : Int) : Option(Par
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.GenericHash
+///
 /// {
 ///     let first =
-///         Option.map(Libsodium.GenericHash.startParts(32),
-///                    fn(parts) = Libsodium.GenericHash.addPart(parts, <<1, 2>>));
-///     let longer = Option.map(first, fn(parts) = Libsodium.GenericHash.addPart(parts, <<3>>));
-///     #(Option.map(first, Libsodium.GenericHash.hashParts)
-///           == Libsodium.GenericHash.hash(<<1, 2>>, 32),
-///       Option.map(longer, Libsodium.GenericHash.hashParts)
-///           == Libsodium.GenericHash.hash(<<1, 2, 3>>, 32))
+///         Option.map(GenericHash.startParts(32),
+///                    fn(parts) = GenericHash.addPart(parts, <<1, 2>>));
+///     let longer = Option.map(first, fn(parts) = GenericHash.addPart(parts, <<3>>));
+///     #(Option.map(first, GenericHash.hashParts) == GenericHash.hash(<<1, 2>>, 32),
+///       Option.map(longer, GenericHash.hashParts) == GenericHash.hash(<<1, 2, 3>>, 32))
 /// }
 /// // => #(true, true)
 /// ```
@@ -254,9 +260,11 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// ### Examples
 ///
 /// ```ernest
-/// Option.map(Option.map(Libsodium.GenericHash.startParts(16),
-///                       fn(parts) = Libsodium.GenericHash.addPart(parts, String.toUtf8("hello"))),
-///            fn(parts) = Bytes.toHex(Libsodium.GenericHash.hashParts(parts)))
+/// use Libsodium.GenericHash
+///
+/// Option.map(Option.map(GenericHash.startParts(16),
+///                       fn(parts) = GenericHash.addPart(parts, String.toUtf8("hello"))),
+///            fn(parts) = Bytes.toHex(GenericHash.hashParts(parts)))
 /// // => Some("46fb7408d4f285228f4af516ea25851b")
 /// ```
 export fn hashParts(Parts(=state, =size) as parts : Parts) : Bytes =
@@ -280,11 +288,12 @@ foreign fn rawKeygen() : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.GenericHash
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 16);
-///     #(Option.map(Libsodium.GenericHash.keyFromBytes(bytes), Libsodium.GenericHash.keyToBytes)
-///           == Some(bytes),
-///       Libsodium.GenericHash.keyFromBytes(Bytes.repeat(<<9>>, 15)))
+///     #(Option.map(GenericHash.keyFromBytes(bytes), GenericHash.keyToBytes) == Some(bytes),
+///       GenericHash.keyFromBytes(Bytes.repeat(<<9>>, 15)))
 /// }
 /// // => #(true, None)
 /// ```

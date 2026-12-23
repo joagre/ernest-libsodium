@@ -67,7 +67,9 @@
 /// in the node, not whether they hold one message:
 ///
 /// ```ernest
-/// Libsodium.Sha256.startParts() == Libsodium.Sha256.startParts()
+/// use Libsodium.Sha256
+///
+/// Sha256.startParts() == Sha256.startParts()
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -105,10 +107,12 @@ foreign fn rawCryptoHash(message : Bytes) : Bytes =
 /// A file's contents read in two chunks, hashed as the whole is:
 ///
 /// ```ernest
+/// use Libsodium.Sha256
+///
 /// {
 ///     let chunks = [String.toUtf8("hel"), String.toUtf8("lo")];
-///     let parts = List.foldLeft(chunks, Libsodium.Sha256.startParts(), Libsodium.Sha256.addPart);
-///     Libsodium.Sha256.hashParts(parts) == Libsodium.Sha256.hash(String.toUtf8("hello"))
+///     let parts = List.foldLeft(chunks, Sha256.startParts(), Sha256.addPart);
+///     Sha256.hashParts(parts) == Sha256.hash(String.toUtf8("hello"))
 /// }
 /// // => true
 /// ```
@@ -124,11 +128,13 @@ foreign fn rawInit() : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Sha256
+///
 /// {
-///     let first = Libsodium.Sha256.addPart(Libsodium.Sha256.startParts(), <<1, 2>>);
-///     let longer = Libsodium.Sha256.addPart(first, <<3>>);
-///     #(Libsodium.Sha256.hashParts(first) == Libsodium.Sha256.hash(<<1, 2>>),
-///       Libsodium.Sha256.hashParts(longer) == Libsodium.Sha256.hash(<<1, 2, 3>>))
+///     let first = Sha256.addPart(Sha256.startParts(), <<1, 2>>);
+///     let longer = Sha256.addPart(first, <<3>>);
+///     #(Sha256.hashParts(first) == Sha256.hash(<<1, 2>>),
+///       Sha256.hashParts(longer) == Sha256.hash(<<1, 2, 3>>))
 /// }
 /// // => #(true, true)
 /// ```
@@ -147,7 +153,9 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// No parts make the empty message:
 ///
 /// ```ernest
-/// Bytes.toHex(Libsodium.Sha256.hashParts(Libsodium.Sha256.startParts()))
+/// use Libsodium.Sha256
+///
+/// Bytes.toHex(Sha256.hashParts(Sha256.startParts()))
 /// // => "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 /// ```
 export fn hashParts(Parts(state) as parts : Parts) : Bytes =

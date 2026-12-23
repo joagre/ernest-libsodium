@@ -82,12 +82,14 @@
 //! counter, and opened with them:
 //!
 //! ```ernest
+//! use Libsodium.Aes256Gcm
+//!
 //! {
-//!     let key = Libsodium.Aes256Gcm.randomKey();
-//!     let nonce <- Libsodium.Aes256Gcm.nonceFromBytes(<<1:size(96)>>);
+//!     let key = Aes256Gcm.randomKey();
+//!     let nonce <- Aes256Gcm.nonceFromBytes(<<1:size(96)>>);
 //!     let header = String.toUtf8("record 1");
-//!     let ciphertext = Libsodium.Aes256Gcm.seal(String.toUtf8("hello"), header, nonce, key);
-//!     Option.andThen(Libsodium.Aes256Gcm.open(ciphertext, header, nonce, key), String.fromUtf8)
+//!     let ciphertext = Aes256Gcm.seal(String.toUtf8("hello"), header, nonce, key);
+//!     Option.andThen(Aes256Gcm.open(ciphertext, header, nonce, key), String.fromUtf8)
 //! }
 //! ```
 //!
@@ -113,7 +115,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.Aes256Gcm.randomKey() == Libsodium.Aes256Gcm.randomKey()
+/// use Libsodium.Aes256Gcm
+///
+/// Aes256Gcm.randomKey() == Aes256Gcm.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -163,11 +167,13 @@ export let macSize : Int = 16
 /// A seal where the processor runs AES256-GCM, and `None` elsewhere:
 ///
 /// ```ernest
+/// use Libsodium.Aes256Gcm
+///
 /// {
-///     let key = Libsodium.Aes256Gcm.randomKey();
-///     let nonce <- Libsodium.Aes256Gcm.nonceFromBytes(Bytes.repeat(<<0>>, 12));
-///     if Libsodium.Aes256Gcm.isAvailable() then
-///         Some(Libsodium.Aes256Gcm.seal(<<1, 2, 3>>, <<>>, nonce, key))
+///     let key = Aes256Gcm.randomKey();
+///     let nonce <- Aes256Gcm.nonceFromBytes(Bytes.repeat(<<0>>, 12));
+///     if Aes256Gcm.isAvailable() then
+///         Some(Aes256Gcm.seal(<<1, 2, 3>>, <<>>, nonce, key))
 ///     else
 ///         None
 /// }
@@ -257,11 +263,13 @@ fn isMessageSize(size : Int) : Bool =
 /// A ciphertext opened under other additional data:
 ///
 /// ```ernest
+/// use Libsodium.Aes256Gcm
+///
 /// {
-///     let key = Libsodium.Aes256Gcm.randomKey();
-///     let nonce <- Libsodium.Aes256Gcm.nonceFromBytes(<<1:size(96)>>);
-///     let ciphertext = Libsodium.Aes256Gcm.seal(<<1, 2, 3>>, <<1>>, nonce, key);
-///     Libsodium.Aes256Gcm.open(ciphertext, <<2>>, nonce, key)
+///     let key = Aes256Gcm.randomKey();
+///     let nonce <- Aes256Gcm.nonceFromBytes(<<1:size(96)>>);
+///     let ciphertext = Aes256Gcm.seal(<<1, 2, 3>>, <<1>>, nonce, key);
+///     Aes256Gcm.open(ciphertext, <<2>>, nonce, key)
 /// }
 /// ```
 export fn open(ciphertext : Bytes,
@@ -308,11 +316,13 @@ fn isCiphertextSize(size : Int) : Bool =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Aes256Gcm
+///
 /// {
-///     let key = Libsodium.Aes256Gcm.randomKey();
-///     let nonce <- Libsodium.Aes256Gcm.nonceFromBytes(<<1:size(96)>>);
-///     let #(ciphertext, mac) = Libsodium.Aes256Gcm.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
-///     Libsodium.Aes256Gcm.openDetached(ciphertext, mac, <<>>, nonce, key)
+///     let key = Aes256Gcm.randomKey();
+///     let nonce <- Aes256Gcm.nonceFromBytes(<<1:size(96)>>);
+///     let #(ciphertext, mac) = Aes256Gcm.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
+///     Aes256Gcm.openDetached(ciphertext, mac, <<>>, nonce, key)
 /// }
 /// ```
 export fn sealDetached(message : Bytes,
@@ -383,11 +393,13 @@ foreign fn rawDecryptDetached(ciphertext : Bytes,
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Aes256Gcm
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.Aes256Gcm.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.Aes256Gcm.keyToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Aes256Gcm.keyFromBytes(<<9>>)))
+///     let key = Aes256Gcm.keyFromBytes(bytes);
+///     #(Option.map(key, Aes256Gcm.keyToBytes) == Some(bytes),
+///       Option.isSome(Aes256Gcm.keyFromBytes(<<9>>)))
 /// }
 /// // => #(true, false)
 /// ```
@@ -404,11 +416,13 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Aes256Gcm
+///
 /// {
 ///     let bytes = <<1:size(96)>>;
-///     let nonce = Libsodium.Aes256Gcm.nonceFromBytes(bytes);
-///     #(Option.map(nonce, Libsodium.Aes256Gcm.nonceToBytes) == Some(bytes),
-///       Option.isSome(Libsodium.Aes256Gcm.nonceFromBytes(<<1>>)))
+///     let nonce = Aes256Gcm.nonceFromBytes(bytes);
+///     #(Option.map(nonce, Aes256Gcm.nonceToBytes) == Some(bytes),
+///       Option.isSome(Aes256Gcm.nonceFromBytes(<<1>>)))
 /// }
 /// // => #(true, false)
 /// ```

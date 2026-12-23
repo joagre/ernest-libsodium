@@ -20,6 +20,9 @@
 //     ern run --load-path build --libs-dir erl examples/build/generic_hash.erc
 //
 
+use Libsodium.GenericHash
+use Libsodium.Helpers
+
 export fn main() : Unit = {
     let output = outputPath(Os.arguments);
     let lines = hashAndCheck();
@@ -33,28 +36,28 @@ fn hashAndCheck() : List(String) = {
     let changed = String.toUtf8("meet me at one");
     let hash = hashOf(message);
     let hashText = Bytes.toHex(hash);
-    let key = Libsodium.GenericHash.randomKey();
+    let key = GenericHash.randomKey();
     let keyed = keyedHashOf(message, key);
     ["the hash of \"\{text}\": \{hashText}",
      checked("the same message has the same hash at every call", hashOf(message) == hash),
      checked("another message has another hash", hashOf(changed) != hash),
-     checked("under a key, the message has another hash", !Libsodium.Helpers.areEqual(keyed, hash)),
+     checked("under a key, the message has another hash", !Helpers.areEqual(keyed, hash)),
      checked("a holder of the key computes the same hash under it",
-             Libsodium.Helpers.areEqual(keyedHashOf(message, key), keyed)),
+             Helpers.areEqual(keyedHashOf(message, key), keyed)),
      checked("under the key, another message has another hash",
-             !Libsodium.Helpers.areEqual(keyedHashOf(changed, key), keyed))]
+             !Helpers.areEqual(keyedHashOf(changed, key), keyed))]
 }
 
 // The message's hash of `hashSize` bytes.
 fn hashOf(message : Bytes) : Bytes =
-    match Libsodium.GenericHash.hash(message, Libsodium.GenericHash.hashSize) {
+    match GenericHash.hash(message, GenericHash.hashSize) {
         Some(hash) -> hash
       | None -> fault("hashSize, 32, is a size that hash takes")
     }
 
 // The message's hash of `hashSize` bytes under the key.
-fn keyedHashOf(message : Bytes, key : Libsodium.GenericHash.Key) : Bytes =
-    match Libsodium.GenericHash.hashWithKey(message, key, Libsodium.GenericHash.hashSize) {
+fn keyedHashOf(message : Bytes, key : GenericHash.Key) : Bytes =
+    match GenericHash.hashWithKey(message, key, GenericHash.hashSize) {
         Some(hash) -> hash
       | None -> fault("hashSize, 32, is a size that hashWithKey takes")
     }

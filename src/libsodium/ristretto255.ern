@@ -45,34 +45,32 @@
 //! party holds the secret k, and never sees x:
 //!
 //! ```ernest
+//! use Libsodium.Ristretto255
+//!
 //! {
-//!     let input = Libsodium.RandomBytes.draw(Libsodium.Ristretto255.hashSize);
-//!     let blind = Libsodium.Ristretto255.randomScalar();
-//!     let secret = Libsodium.Ristretto255.randomScalar();
+//!     let input = Libsodium.RandomBytes.draw(Ristretto255.hashSize);
+//!     let blind = Ristretto255.randomScalar();
+//!     let secret = Ristretto255.randomScalar();
 //!     // The first party sends a, its input's point p(x) plus the base point
 //!     // multiplied by its blind r.
-//!     let inputPoint = Libsodium.Ristretto255.pointFromHash(input);
-//!     let blinded = match #(inputPoint, Libsodium.Ristretto255.multiplyBase(blind)) {
-//!         #(Some(point), Some(blinding)) -> Some(Libsodium.Ristretto255.add(point, blinding))
+//!     let inputPoint = Ristretto255.pointFromHash(input);
+//!     let blinded = match #(inputPoint, Ristretto255.multiplyBase(blind)) {
+//!         #(Some(point), Some(blinding)) -> Some(Ristretto255.add(point, blinding))
 //!       | _ -> None
 //!     };
 //!     // The second party sends v, its public key, the base point multiplied by
 //!     // its secret k, and b, a multiplied by k.
-//!     let publicKey = Libsodium.Ristretto255.multiplyBase(secret);
-//!     let evaluated =
-//!         Option.andThen(blinded, fn(point) = Libsodium.Ristretto255.multiply(secret, point));
+//!     let publicKey = Ristretto255.multiplyBase(secret);
+//!     let evaluated = Option.andThen(blinded, fn(point) = Ristretto255.multiply(secret, point));
 //!     // The first party adds v multiplied by -r to b, which leaves f(x).
-//!     let minusBlind = Libsodium.Ristretto255.negate(blind);
+//!     let minusBlind = Ristretto255.negate(blind);
 //!     let unblinding =
-//!         Option.andThen(publicKey,
-//!                        fn(point) = Libsodium.Ristretto255.multiply(minusBlind, point));
+//!         Option.andThen(publicKey, fn(point) = Ristretto255.multiply(minusBlind, point));
 //!     let output = match #(evaluated, unblinding) {
-//!         #(Some(point), Some(other)) -> Some(Libsodium.Ristretto255.add(point, other))
+//!         #(Some(point), Some(other)) -> Some(Ristretto255.add(point, other))
 //!       | _ -> None
 //!     };
-//!     output
-//!         == Option.andThen(inputPoint,
-//!                           fn(point) = Libsodium.Ristretto255.multiply(secret, point))
+//!     output == Option.andThen(inputPoint, fn(point) = Ristretto255.multiply(secret, point))
 //! }
 //! // => true
 //! ```
@@ -91,10 +89,11 @@
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let point = Libsodium.Ristretto255.randomPoint();
-///     Libsodium.Ristretto255.pointFromBytes(Libsodium.Ristretto255.pointToBytes(point))
-///         == Some(point)
+///     let point = Ristretto255.randomPoint();
+///     Ristretto255.pointFromBytes(Ristretto255.pointToBytes(point)) == Some(point)
 /// }
 /// // => true
 /// ```
@@ -113,7 +112,9 @@ export abstract type Point = Point(Bytes) derives equality
 /// scalar's bytes:
 ///
 /// ```ernest
-/// Libsodium.Ristretto255.randomScalar() == Libsodium.Ristretto255.randomScalar()
+/// use Libsodium.Ristretto255
+///
+/// Ristretto255.randomScalar() == Ristretto255.randomScalar()
 /// // refused: no-equality
 /// ```
 export abstract type Scalar = Scalar(Bytes)
@@ -135,7 +136,9 @@ export let wideScalarSize : Int = 64
 /// ### Examples
 ///
 /// ```ernest
-/// Libsodium.Ristretto255.randomPoint() == Libsodium.Ristretto255.randomPoint()
+/// use Libsodium.Ristretto255
+///
+/// Ristretto255.randomPoint() == Ristretto255.randomPoint()
 /// // => false
 /// ```
 export fn randomPoint() : Point =
@@ -152,11 +155,13 @@ foreign fn rawRandom() : Bytes =
 /// A message hashed to the group:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
 ///     let hash = Libsodium.GenericHash.hash(String.toUtf8("a message"), 64);
-///     #(Option.andThen(hash, Libsodium.Ristretto255.pointFromHash)
-///           == Option.andThen(hash, Libsodium.Ristretto255.pointFromHash),
-///       Libsodium.Ristretto255.pointFromHash(Bytes.repeat(<<0>>, 32)))
+///     #(Option.andThen(hash, Ristretto255.pointFromHash)
+///           == Option.andThen(hash, Ristretto255.pointFromHash),
+///       Ristretto255.pointFromHash(Bytes.repeat(<<0>>, 32)))
 /// }
 /// // => #(true, None)
 /// ```
@@ -174,10 +179,12 @@ foreign fn rawFromHash(bytes : Bytes) : Bytes =
 /// The identity added changes nothing:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let point = Libsodium.Ristretto255.randomPoint();
-///     Option.map(Libsodium.Ristretto255.pointFromBytes(Bytes.repeat(<<0>>, 32)),
-///                fn(identity) = Libsodium.Ristretto255.add(point, identity))
+///     let point = Ristretto255.randomPoint();
+///     Option.map(Ristretto255.pointFromBytes(Bytes.repeat(<<0>>, 32)),
+///                fn(identity) = Ristretto255.add(point, identity))
 ///         == Some(point)
 /// }
 /// // => true
@@ -197,10 +204,11 @@ foreign fn rawAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// A point less itself is the identity:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let point = Libsodium.Ristretto255.randomPoint();
-///     Libsodium.Ristretto255.pointToBytes(Libsodium.Ristretto255.subtract(point, point))
-///         == Bytes.repeat(<<0>>, 32)
+///     let point = Ristretto255.randomPoint();
+///     Ristretto255.pointToBytes(Ristretto255.subtract(point, point)) == Bytes.repeat(<<0>>, 32)
 /// }
 /// // => true
 /// ```
@@ -221,15 +229,15 @@ foreign fn rawSub(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// Multiplying by a scalar and then by its inverse answers the point:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let point = Libsodium.Ristretto255.randomPoint();
-///     let scalar = Libsodium.Ristretto255.randomScalar();
-///     let restored =
-///         match #(Libsodium.Ristretto255.invert(scalar),
-///                 Libsodium.Ristretto255.multiply(scalar, point)) {
-///             #(Some(inverse), Some(product)) -> Libsodium.Ristretto255.multiply(inverse, product)
-///           | _ -> None
-///         };
+///     let point = Ristretto255.randomPoint();
+///     let scalar = Ristretto255.randomScalar();
+///     let restored = match #(Ristretto255.invert(scalar), Ristretto255.multiply(scalar, point)) {
+///         #(Some(inverse), Some(product)) -> Ristretto255.multiply(inverse, product)
+///       | _ -> None
+///     };
 ///     restored == Some(point)
 /// }
 /// // => true
@@ -247,8 +255,9 @@ foreign fn rawScalarmult(scalarBytes : Bytes, pointBytes : Bytes) : Foreign.Term
 /// ### Examples
 ///
 /// ```ernest
-/// Option.andThen(Libsodium.Ristretto255.scalarFromBytes(Bytes.repeat(<<0>>, 32)),
-///                Libsodium.Ristretto255.multiplyBase)
+/// use Libsodium.Ristretto255
+///
+/// Option.andThen(Ristretto255.scalarFromBytes(Bytes.repeat(<<0>>, 32)), Ristretto255.multiplyBase)
 /// // => None
 /// ```
 export fn multiplyBase(Scalar(scalarBytes) as scalar : Scalar) : Option(Point) =
@@ -262,7 +271,9 @@ foreign fn rawBase(scalarBytes : Bytes) : Foreign.Term =
 /// ### Examples
 ///
 /// ```ernest
-/// Option.isSome(Libsodium.Ristretto255.multiplyBase(Libsodium.Ristretto255.randomScalar()))
+/// use Libsodium.Ristretto255
+///
+/// Option.isSome(Ristretto255.multiplyBase(Ristretto255.randomScalar()))
 /// // => true
 /// ```
 export fn randomScalar() : Scalar =
@@ -279,10 +290,12 @@ foreign fn rawScalarRandom() : Bytes =
 /// A hash of 64 bytes reduced to a scalar, and 32 bytes refused:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
 ///     let hash = Libsodium.GenericHash.hash(String.toUtf8("a message"), 64);
-///     #(Option.andThen(hash, Libsodium.Ristretto255.reduce) |> Option.isSome,
-///       Libsodium.Ristretto255.reduce(Bytes.repeat(<<0>>, 32)))
+///     #(Option.andThen(hash, Ristretto255.reduce) |> Option.isSome,
+///       Ristretto255.reduce(Bytes.repeat(<<0>>, 32)))
 /// }
 /// // => #(true, None)
 /// ```
@@ -299,15 +312,17 @@ foreign fn rawScalarReduce(bytes : Bytes) : Bytes =
 /// A scalar times its inverse is one, and zero has no inverse:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let scalar = Libsodium.Ristretto255.randomScalar();
+///     let scalar = Ristretto255.randomScalar();
 ///     let product =
-///         Option.map(Libsodium.Ristretto255.invert(scalar),
-///                    fn(inverse) = Libsodium.Ristretto255.multiplyScalars(scalar, inverse));
-///     #(Option.map(product, Libsodium.Ristretto255.scalarToBytes)
+///         Option.map(Ristretto255.invert(scalar),
+///                    fn(inverse) = Ristretto255.multiplyScalars(scalar, inverse));
+///     #(Option.map(product, Ristretto255.scalarToBytes)
 ///           == Some(<<1, Bytes.repeat(<<0>>, 31):bytes>>),
-///       Option.andThen(Libsodium.Ristretto255.scalarFromBytes(Bytes.repeat(<<0>>, 32)),
-///                      Libsodium.Ristretto255.invert))
+///       Option.andThen(Ristretto255.scalarFromBytes(Bytes.repeat(<<0>>, 32)),
+///                      Ristretto255.invert))
 /// }
 /// // => #(true, None)
 /// ```
@@ -324,10 +339,12 @@ foreign fn rawScalarInvert(scalarBytes : Bytes) : Foreign.Term =
 /// A scalar plus its negation is zero:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let scalar = Libsodium.Ristretto255.randomScalar();
-///     let sum = Libsodium.Ristretto255.addScalars(scalar, Libsodium.Ristretto255.negate(scalar));
-///     Libsodium.Ristretto255.scalarToBytes(sum) == Bytes.repeat(<<0>>, 32)
+///     let scalar = Ristretto255.randomScalar();
+///     let sum = Ristretto255.addScalars(scalar, Ristretto255.negate(scalar));
+///     Ristretto255.scalarToBytes(sum) == Bytes.repeat(<<0>>, 32)
 /// }
 /// // => true
 /// ```
@@ -344,11 +361,12 @@ foreign fn rawScalarNegate(scalarBytes : Bytes) : Bytes =
 /// A scalar plus its complement is one:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let scalar = Libsodium.Ristretto255.randomScalar();
-///     let sum =
-///         Libsodium.Ristretto255.addScalars(scalar, Libsodium.Ristretto255.complement(scalar));
-///     Libsodium.Ristretto255.scalarToBytes(sum) == <<1, Bytes.repeat(<<0>>, 31):bytes>>
+///     let scalar = Ristretto255.randomScalar();
+///     let sum = Ristretto255.addScalars(scalar, Ristretto255.complement(scalar));
+///     Ristretto255.scalarToBytes(sum) == <<1, Bytes.repeat(<<0>>, 31):bytes>>
 /// }
 /// // => true
 /// ```
@@ -371,9 +389,11 @@ foreign fn rawScalarAdd(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let scalar = Libsodium.Ristretto255.randomScalar();
-///     Libsodium.Ristretto255.scalarToBytes(Libsodium.Ristretto255.subtractScalars(scalar, scalar))
+///     let scalar = Ristretto255.randomScalar();
+///     Ristretto255.scalarToBytes(Ristretto255.subtractScalars(scalar, scalar))
 ///         == Bytes.repeat(<<0>>, 32)
 /// }
 /// // => true
@@ -393,13 +413,14 @@ foreign fn rawScalarSub(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// product:
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let first = Libsodium.Ristretto255.randomScalar();
-///     let second = Libsodium.Ristretto255.randomScalar();
-///     Option.andThen(Libsodium.Ristretto255.multiplyBase(first),
-///                    fn(point) = Libsodium.Ristretto255.multiply(second, point))
-///         == Libsodium.Ristretto255.multiplyBase(Libsodium.Ristretto255.multiplyScalars(first,
-///                                                                                       second))
+///     let first = Ristretto255.randomScalar();
+///     let second = Ristretto255.randomScalar();
+///     Option.andThen(Ristretto255.multiplyBase(first),
+///                    fn(point) = Ristretto255.multiply(second, point))
+///         == Ristretto255.multiplyBase(Ristretto255.multiplyScalars(first, second))
 /// }
 /// // => true
 /// ```
@@ -419,8 +440,10 @@ foreign fn rawScalarMul(firstBytes : Bytes, secondBytes : Bytes) : Bytes =
 /// The identity is a point, and bytes that encode no element are none:
 ///
 /// ```ernest
-/// #(Libsodium.Ristretto255.pointFromBytes(Bytes.repeat(<<0>>, 32)) |> Option.isSome,
-///   Libsodium.Ristretto255.pointFromBytes(<<1, Bytes.repeat(<<0>>, 31):bytes>>))
+/// use Libsodium.Ristretto255
+///
+/// #(Ristretto255.pointFromBytes(Bytes.repeat(<<0>>, 32)) |> Option.isSome,
+///   Ristretto255.pointFromBytes(<<1, Bytes.repeat(<<0>>, 31):bytes>>))
 /// // => #(true, None)
 /// ```
 export fn pointFromBytes(bytes : Bytes) : Option(Point) =
@@ -442,13 +465,14 @@ export fn pointToBytes(Point(bytes) as point : Point) : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Ristretto255
+///
 /// {
-///     let bytes = Libsodium.Ristretto255.scalarToBytes(Libsodium.Ristretto255.randomScalar());
-///     #(Option.map(Libsodium.Ristretto255.scalarFromBytes(bytes),
-///                  Libsodium.Ristretto255.scalarToBytes)
+///     let bytes = Ristretto255.scalarToBytes(Ristretto255.randomScalar());
+///     #(Option.map(Ristretto255.scalarFromBytes(bytes), Ristretto255.scalarToBytes)
 ///           == Some(bytes),
-///       Option.map(Libsodium.Ristretto255.scalarFromBytes(Bytes.repeat(<<255>>, 32)),
-///                  Libsodium.Ristretto255.scalarToBytes))
+///       Option.map(Ristretto255.scalarFromBytes(Bytes.repeat(<<255>>, 32)),
+///                  Ristretto255.scalarToBytes))
 /// }
 /// // => #(true, None)
 /// ```

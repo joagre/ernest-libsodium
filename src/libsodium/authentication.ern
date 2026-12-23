@@ -41,12 +41,14 @@
 //! A message authenticated under a key, and verified with it:
 //!
 //! ```ernest
+//! use Libsodium.Authentication
+//!
 //! {
-//!     let key = Libsodium.Authentication.randomKey();
+//!     let key = Authentication.randomKey();
 //!     let message = String.toUtf8("user 42, until noon");
-//!     let mac = Libsodium.Authentication.authenticate(message, key);
-//!     #(Libsodium.Authentication.verifies(mac, message, key),
-//!       Libsodium.Authentication.verifies(mac, String.toUtf8("user 43, until noon"), key))
+//!     let mac = Authentication.authenticate(message, key);
+//!     #(Authentication.verifies(mac, message, key),
+//!       Authentication.verifies(mac, String.toUtf8("user 43, until noon"), key))
 //! }
 //! // => #(true, false)
 //! ```
@@ -74,7 +76,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.Authentication.randomKey() == Libsodium.Authentication.randomKey()
+/// use Libsodium.Authentication
+///
+/// Authentication.randomKey() == Authentication.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -106,10 +110,12 @@ foreign fn rawKeygen() : Bytes =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Authentication
+///
 /// {
-///     let key = Libsodium.Authentication.randomKey();
-///     let mac = Libsodium.Authentication.authenticate(<<1, 2, 3>>, key);
-///     #(Bytes.size(mac), Libsodium.Authentication.authenticate(<<1, 2, 3>>, key) == mac)
+///     let key = Authentication.randomKey();
+///     let mac = Authentication.authenticate(<<1, 2, 3>>, key);
+///     #(Bytes.size(mac), Authentication.authenticate(<<1, 2, 3>>, key) == mac)
 /// }
 /// // => #(32, true)
 /// ```
@@ -128,11 +134,13 @@ foreign fn rawCryptoAuth(message : Bytes, keyBytes : Bytes) : Bytes =
 /// A MAC under another key, and a MAC cut short:
 ///
 /// ```ernest
+/// use Libsodium.Authentication
+///
 /// {
-///     let key = Libsodium.Authentication.randomKey();
-///     let mac = Libsodium.Authentication.authenticate(<<1, 2, 3>>, key);
-///     #(Libsodium.Authentication.verifies(mac, <<1, 2, 3>>, Libsodium.Authentication.randomKey()),
-///       Libsodium.Authentication.verifies(Bytes.slice(mac, 0, 16), <<1, 2, 3>>, key))
+///     let key = Authentication.randomKey();
+///     let mac = Authentication.authenticate(<<1, 2, 3>>, key);
+///     #(Authentication.verifies(mac, <<1, 2, 3>>, Authentication.randomKey()),
+///       Authentication.verifies(Bytes.slice(mac, 0, 16), <<1, 2, 3>>, key))
 /// }
 /// // => #(false, false)
 /// ```
@@ -148,11 +156,13 @@ foreign fn rawVerify(mac : Bytes, message : Bytes, keyBytes : Bytes) : Int =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Authentication
+///
 /// {
 ///     let bytes = Bytes.repeat(<<9>>, 32);
-///     let key = Libsodium.Authentication.keyFromBytes(bytes);
-///     #(Option.map(key, Libsodium.Authentication.keyToBytes) == Some(bytes),
-///       Libsodium.Authentication.keyFromBytes(<<9>>))
+///     let key = Authentication.keyFromBytes(bytes);
+///     #(Option.map(key, Authentication.keyToBytes) == Some(bytes),
+///       Authentication.keyFromBytes(<<9>>))
 /// }
 /// // => #(true, None)
 /// ```

@@ -77,7 +77,9 @@
 /// in the node, not whether they hold one message:
 ///
 /// ```ernest
-/// Libsodium.Shake128.startParts() == Libsodium.Shake128.startParts()
+/// use Libsodium.Shake128
+///
+/// Shake128.startParts() == Shake128.startParts()
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -102,11 +104,12 @@ foreign type State
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Shake128
+///
 /// {
 ///     let message = String.toUtf8("abc");
-///     #(Bytes.slice(Libsodium.Shake128.hash(message, 64), 0, 32)
-///           == Libsodium.Shake128.hash(message, 32),
-///       Libsodium.Shake128.hash(message, -1))
+///     #(Bytes.slice(Shake128.hash(message, 64), 0, 32) == Shake128.hash(message, 32),
+///       Shake128.hash(message, -1))
 /// }
 /// // => #(true, <<>>)
 /// ```
@@ -126,11 +129,12 @@ foreign fn rawHash(size : Int, message : Bytes) : Bytes =
 /// A file's contents read in two chunks, whose output is the whole's:
 ///
 /// ```ernest
+/// use Libsodium.Shake128
+///
 /// {
 ///     let chunks = [String.toUtf8("ab"), String.toUtf8("c")];
-///     let parts =
-///         List.foldLeft(chunks, Libsodium.Shake128.startParts(), Libsodium.Shake128.addPart);
-///     Libsodium.Shake128.hashParts(parts, 32) == Libsodium.Shake128.hash(String.toUtf8("abc"), 32)
+///     let parts = List.foldLeft(chunks, Shake128.startParts(), Shake128.addPart);
+///     Shake128.hashParts(parts, 32) == Shake128.hash(String.toUtf8("abc"), 32)
 /// }
 /// // => true
 /// ```
@@ -150,14 +154,16 @@ foreign fn rawInit() : State =
 /// domain's, and a domain too large:
 ///
 /// ```ernest
+/// use Libsodium.Shake128
+///
 /// {
 ///     let message = String.toUtf8("abc");
 ///     let parts =
-///         Option.map(Libsodium.Shake128.startPartsInDomain(1),
-///                    fn(parts) = Libsodium.Shake128.addPart(parts, message));
-///     #(Option.map(parts, fn(parts) = Libsodium.Shake128.hashParts(parts, 32))
-///           == Some(Libsodium.Shake128.hash(message, 32)),
-///       Libsodium.Shake128.startPartsInDomain(128))
+///         Option.map(Shake128.startPartsInDomain(1),
+///                    fn(parts) = Shake128.addPart(parts, message));
+///     #(Option.map(parts, fn(parts) = Shake128.hashParts(parts, 32))
+///           == Some(Shake128.hash(message, 32)),
+///       Shake128.startPartsInDomain(128))
 /// }
 /// // => #(false, None)
 /// ```
@@ -175,12 +181,14 @@ foreign fn rawInitWithDomain(domain : Int) : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Shake128
+///
 /// {
-///     let first = Libsodium.Shake128.addPart(Libsodium.Shake128.startParts(), <<1, 2>>);
-///     let before = Libsodium.Shake128.hashParts(first, 32);
-///     let longer = Libsodium.Shake128.addPart(first, <<3>>);
-///     #(Libsodium.Shake128.hashParts(first, 32) == before,
-///       Libsodium.Shake128.hashParts(longer, 32) == Libsodium.Shake128.hash(<<1, 2, 3>>, 32))
+///     let first = Shake128.addPart(Shake128.startParts(), <<1, 2>>);
+///     let before = Shake128.hashParts(first, 32);
+///     let longer = Shake128.addPart(first, <<3>>);
+///     #(Shake128.hashParts(first, 32) == before,
+///       Shake128.hashParts(longer, 32) == Shake128.hash(<<1, 2, 3>>, 32))
 /// }
 /// // => #(true, true)
 /// ```
@@ -214,10 +222,12 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// The output asked for 16 bytes, and then for 32:
 ///
 /// ```ernest
+/// use Libsodium.Shake128
+///
 /// {
-///     let parts = Libsodium.Shake128.addPart(Libsodium.Shake128.startParts(), <<1, 2, 3>>);
-///     let short = Libsodium.Shake128.hashParts(parts, 16);
-///     let long = Libsodium.Shake128.hashParts(parts, 32);
+///     let parts = Shake128.addPart(Shake128.startParts(), <<1, 2, 3>>);
+///     let short = Shake128.hashParts(parts, 16);
+///     let long = Shake128.hashParts(parts, 32);
 ///     #(Bytes.size(long), Bytes.slice(long, 0, 16) == short)
 /// }
 /// // => #(32, true)

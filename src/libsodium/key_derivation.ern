@@ -42,18 +42,21 @@
 //! to open what it sealed:
 //!
 //! ```ernest
+//! use Libsodium.KeyDerivation
+//! use Libsodium.SecretBox
+//!
 //! {
-//!     let master = Libsodium.KeyDerivation.randomKey();
-//!     let nonce = Libsodium.SecretBox.randomNonce();
+//!     let master = KeyDerivation.randomKey();
+//!     let nonce = SecretBox.randomNonce();
 //!     let messagesKey =
 //!         fn() =
-//!             Option.andThen(Libsodium.KeyDerivation.deriveKey(master, 1, "Messages", 32),
-//!                            Libsodium.SecretBox.keyFromBytes);
+//!             Option.andThen(KeyDerivation.deriveKey(master, 1, "Messages", 32),
+//!                            SecretBox.keyFromBytes);
 //!     let opened = {
 //!         let sealingKey <- messagesKey();
-//!         let ciphertext = Libsodium.SecretBox.seal(String.toUtf8("hello"), nonce, sealingKey);
+//!         let ciphertext = SecretBox.seal(String.toUtf8("hello"), nonce, sealingKey);
 //!         let openingKey <- messagesKey();
-//!         Libsodium.SecretBox.open(ciphertext, nonce, openingKey)
+//!         SecretBox.open(ciphertext, nonce, openingKey)
 //!     };
 //!     Option.andThen(opened, String.fromUtf8)
 //! }
@@ -82,7 +85,9 @@
 /// key's bytes:
 ///
 /// ```ernest
-/// Libsodium.KeyDerivation.randomKey() == Libsodium.KeyDerivation.randomKey()
+/// use Libsodium.KeyDerivation
+///
+/// KeyDerivation.randomKey() == KeyDerivation.randomKey()
 /// // refused: no-equality
 /// ```
 ///
@@ -120,13 +125,15 @@ foreign fn rawKeygen() : Bytes =
 /// Two subkeys of one context, and a context too long:
 ///
 /// ```ernest
+/// use Libsodium.KeyDerivation
+///
 /// {
-///     let master = Libsodium.KeyDerivation.randomKey();
-///     let first = Libsodium.KeyDerivation.deriveKey(master, 1, "UserFile", 32);
-///     let second = Libsodium.KeyDerivation.deriveKey(master, 2, "UserFile", 32);
+///     let master = KeyDerivation.randomKey();
+///     let first = KeyDerivation.deriveKey(master, 1, "UserFile", 32);
+///     let second = KeyDerivation.deriveKey(master, 2, "UserFile", 32);
 ///     #(Option.map(first, Bytes.size),
 ///       first == second,
-///       Libsodium.KeyDerivation.deriveKey(master, 1, "UserFiles", 32))
+///       KeyDerivation.deriveKey(master, 1, "UserFiles", 32))
 /// }
 /// // => #(Some(32), false, None)
 /// ```
@@ -169,12 +176,12 @@ let maximumSize : Int = 64
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.KeyDerivation
+///
 /// {
 ///     let bytes = Bytes.repeat(<<3>>, 32);
-///     #(Option.map(Libsodium.KeyDerivation.keyFromBytes(bytes),
-///                  Libsodium.KeyDerivation.keyToBytes)
-///           == Some(bytes),
-///       Libsodium.KeyDerivation.keyFromBytes(<<3>>))
+///     #(Option.map(KeyDerivation.keyFromBytes(bytes), KeyDerivation.keyToBytes) == Some(bytes),
+///       KeyDerivation.keyFromBytes(<<3>>))
 /// }
 /// // => #(true, None)
 /// ```

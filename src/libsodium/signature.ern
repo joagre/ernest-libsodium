@@ -61,10 +61,12 @@
 //! A message signed, and opened under the signer's public key:
 //!
 //! ```ernest
+//! use Libsodium.Signature
+//!
 //! {
-//!     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
-//!     let signedMessage = Libsodium.Signature.sign(String.toUtf8("hello"), secretKey);
-//!     Option.andThen(Libsodium.Signature.open(signedMessage, publicKey), String.fromUtf8)
+//!     let #(publicKey, secretKey) = Signature.keyPair();
+//!     let signedMessage = Signature.sign(String.toUtf8("hello"), secretKey);
+//!     Option.andThen(Signature.open(signedMessage, publicKey), String.fromUtf8)
 //! }
 //! // => Some("hello")
 //! ```
@@ -72,11 +74,13 @@
 //! A detached signature, verified beside its message:
 //!
 //! ```ernest
+//! use Libsodium.Signature
+//!
 //! {
-//!     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+//!     let #(publicKey, secretKey) = Signature.keyPair();
 //!     let message = String.toUtf8("hello");
-//!     let signature = Libsodium.Signature.signDetached(message, secretKey);
-//!     Libsodium.Signature.verifies(signature, message, publicKey)
+//!     let signature = Signature.signDetached(message, secretKey);
+//!     Signature.verifies(signature, message, publicKey)
 //! }
 //! // => true
 //! ```
@@ -85,14 +89,15 @@
 //! time. Its signature verifies in parts, and not as one part:
 //!
 //! ```ernest
+//! use Libsodium.Signature
+//!
 //! {
-//!     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
+//!     let #(publicKey, secretKey) = Signature.keyPair();
 //!     let chunks = [<<1, 2>>, <<3>>];
-//!     let parts =
-//!         List.foldLeft(chunks, Libsodium.Signature.startParts(), Libsodium.Signature.addPart);
-//!     let signature = Libsodium.Signature.signParts(parts, secretKey);
-//!     #(Libsodium.Signature.verifiesParts(signature, parts, publicKey),
-//!       Libsodium.Signature.verifies(signature, <<1, 2, 3>>, publicKey))
+//!     let parts = List.foldLeft(chunks, Signature.startParts(), Signature.addPart);
+//!     let signature = Signature.signParts(parts, secretKey);
+//!     #(Signature.verifiesParts(signature, parts, publicKey),
+//!       Signature.verifies(signature, <<1, 2, 3>>, publicKey))
 //! }
 //! // => #(true, false)
 //! ```
@@ -110,9 +115,11 @@
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
-///     Libsodium.Signature.publicKey(secretKey) == publicKey
+///     let #(publicKey, secretKey) = Signature.keyPair();
+///     Signature.publicKey(secretKey) == publicKey
 /// }
 /// // => true
 /// ```
@@ -165,7 +172,9 @@ export abstract type SecretKey = SecretKey(Bytes)
 /// Two parts are not compared either:
 ///
 /// ```ernest
-/// Libsodium.Signature.startParts() == Libsodium.Signature.startParts()
+/// use Libsodium.Signature
+///
+/// Signature.startParts() == Signature.startParts()
 /// // refused: no-equality
 /// ```
 export abstract type Parts = Parts(State)
@@ -207,12 +216,13 @@ fn keyPairOf(#(publicBytes, secretBytes) : #(Bytes, Bytes)) : #(PublicKey, Secre
 /// `seed` answers the seed back:
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let chosen = Bytes.repeat(<<7>>, Libsodium.Signature.seedSize);
-///     let pair = Libsodium.Signature.keyPairFromSeed(chosen);
-///     #(Option.map(pair, fn(#(_, secretKey)) = Libsodium.Signature.seed(secretKey))
-///           == Some(chosen),
-///       Libsodium.Signature.keyPairFromSeed(<<1, 2, 3>>))
+///     let chosen = Bytes.repeat(<<7>>, Signature.seedSize);
+///     let pair = Signature.keyPairFromSeed(chosen);
+///     #(Option.map(pair, fn(#(_, secretKey)) = Signature.seed(secretKey)) == Some(chosen),
+///       Signature.keyPairFromSeed(<<1, 2, 3>>))
 /// }
 /// // => #(true, None)
 /// ```
@@ -250,11 +260,13 @@ foreign fn rawSign(message : Bytes, secretBytes : Bytes) : Bytes =
 /// A signed message opened under another public key:
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let #(_, secretKey) = Libsodium.Signature.keyPair();
-///     let #(otherPublic, _) = Libsodium.Signature.keyPair();
-///     let signedMessage = Libsodium.Signature.sign(<<1, 2, 3>>, secretKey);
-///     Libsodium.Signature.open(signedMessage, otherPublic)
+///     let #(_, secretKey) = Signature.keyPair();
+///     let #(otherPublic, _) = Signature.keyPair();
+///     let signedMessage = Signature.sign(<<1, 2, 3>>, secretKey);
+///     Signature.open(signedMessage, otherPublic)
 /// }
 /// // => None
 /// ```
@@ -272,10 +284,12 @@ foreign fn rawOpen(signedMessage : Bytes, publicBytes : Bytes) : Foreign.Term =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let #(_, secretKey) = Libsodium.Signature.keyPair();
-///     let signature = Libsodium.Signature.signDetached(<<1, 2, 3>>, secretKey);
-///     Libsodium.Signature.sign(<<1, 2, 3>>, secretKey) == <<signature:bytes, 1, 2, 3>>
+///     let #(_, secretKey) = Signature.keyPair();
+///     let signature = Signature.signDetached(<<1, 2, 3>>, secretKey);
+///     Signature.sign(<<1, 2, 3>>, secretKey) == <<signature:bytes, 1, 2, 3>>
 /// }
 /// // => true
 /// ```
@@ -294,11 +308,13 @@ foreign fn rawDetached(message : Bytes, secretBytes : Bytes) : Bytes =
 /// A changed message, and a signature cut short:
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let #(publicKey, secretKey) = Libsodium.Signature.keyPair();
-///     let signature = Libsodium.Signature.signDetached(<<1, 2, 3>>, secretKey);
-///     #(Libsodium.Signature.verifies(signature, <<1, 2, 4>>, publicKey),
-///       Libsodium.Signature.verifies(Bytes.slice(signature, 0, 32), <<1, 2, 3>>, publicKey))
+///     let #(publicKey, secretKey) = Signature.keyPair();
+///     let signature = Signature.signDetached(<<1, 2, 3>>, secretKey);
+///     #(Signature.verifies(signature, <<1, 2, 4>>, publicKey),
+///       Signature.verifies(Bytes.slice(signature, 0, 32), <<1, 2, 3>>, publicKey))
 /// }
 /// // => #(false, false)
 /// ```
@@ -324,13 +340,15 @@ foreign fn rawInit() : State =
 /// ### Examples
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let #(_, secretKey) = Libsodium.Signature.keyPair();
-///     let first = Libsodium.Signature.addPart(Libsodium.Signature.startParts(), <<1, 2>>);
-///     let before = Libsodium.Signature.signParts(first, secretKey);
-///     let longer = Libsodium.Signature.addPart(first, <<3>>);
-///     #(Libsodium.Signature.signParts(first, secretKey) == before,
-///       Libsodium.Signature.signParts(longer, secretKey) == before)
+///     let #(_, secretKey) = Signature.keyPair();
+///     let first = Signature.addPart(Signature.startParts(), <<1, 2>>);
+///     let before = Signature.signParts(first, secretKey);
+///     let longer = Signature.addPart(first, <<3>>);
+///     #(Signature.signParts(first, secretKey) == before,
+///       Signature.signParts(longer, secretKey) == before)
 /// }
 /// // => #(true, false)
 /// ```
@@ -372,11 +390,13 @@ foreign fn rawFinalVerify(state : State, signature : Bytes, publicBytes : Bytes)
 /// The all-zero key is of small order:
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let #(publicKey, _) = Libsodium.Signature.keyPair();
-///     let bytes = Libsodium.Signature.publicKeyToBytes(publicKey);
-///     #(Libsodium.Signature.publicKeyFromBytes(bytes) == Some(publicKey),
-///       Libsodium.Signature.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)))
+///     let #(publicKey, _) = Signature.keyPair();
+///     let bytes = Signature.publicKeyToBytes(publicKey);
+///     #(Signature.publicKeyFromBytes(bytes) == Some(publicKey),
+///       Signature.publicKeyFromBytes(Bytes.repeat(<<0>>, 32)))
 /// }
 /// // => #(true, None)
 /// ```
@@ -402,16 +422,17 @@ export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
 /// A seed beside another key pair's public key:
 ///
 /// ```ernest
+/// use Libsodium.Signature
+///
 /// {
-///     let #(_, secretKey) = Libsodium.Signature.keyPair();
-///     let #(otherPublic, _) = Libsodium.Signature.keyPair();
-///     let bytes = Libsodium.Signature.secretKeyToBytes(secretKey);
-///     let seed = Libsodium.Signature.seed(secretKey);
-///     let otherBytes = Libsodium.Signature.publicKeyToBytes(otherPublic);
-///     #(Option.map(Libsodium.Signature.secretKeyFromBytes(bytes),
-///                  Libsodium.Signature.secretKeyToBytes)
+///     let #(_, secretKey) = Signature.keyPair();
+///     let #(otherPublic, _) = Signature.keyPair();
+///     let bytes = Signature.secretKeyToBytes(secretKey);
+///     let seed = Signature.seed(secretKey);
+///     let otherBytes = Signature.publicKeyToBytes(otherPublic);
+///     #(Option.map(Signature.secretKeyFromBytes(bytes), Signature.secretKeyToBytes)
 ///           == Some(bytes),
-///       Libsodium.Signature.secretKeyFromBytes(<<seed:bytes, otherBytes:bytes>>))
+///       Signature.secretKeyFromBytes(<<seed:bytes, otherBytes:bytes>>))
 /// }
 /// // => #(true, None)
 /// ```

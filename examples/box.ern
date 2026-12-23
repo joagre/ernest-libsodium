@@ -18,6 +18,8 @@
 //     ern run --load-path build --libs-dir erl examples/build/box.erc
 //
 
+use Libsodium.Box
+
 export fn main() : Unit = {
     let output = outputPath(Os.arguments);
     let lines = sealToBob();
@@ -26,20 +28,20 @@ export fn main() : Unit = {
 }
 
 fn sealToBob() : List(String) = {
-    let #(alicePublic, aliceSecret) = Libsodium.Box.keyPair();
-    let #(bobPublic, bobSecret) = Libsodium.Box.keyPair();
-    let #(_, eveSecret) = Libsodium.Box.keyPair();
-    let nonce = Libsodium.Box.randomNonce();
+    let #(alicePublic, aliceSecret) = Box.keyPair();
+    let #(bobPublic, bobSecret) = Box.keyPair();
+    let #(_, eveSecret) = Box.keyPair();
+    let nonce = Box.randomNonce();
     let text = "meet me at noon";
     let message = String.toUtf8(text);
-    let ciphertext = Libsodium.Box.seal(message, nonce, bobPublic, aliceSecret);
-    let opened = Libsodium.Box.open(ciphertext, nonce, alicePublic, bobSecret);
+    let ciphertext = Box.seal(message, nonce, bobPublic, aliceSecret);
+    let opened = Box.open(ciphertext, nonce, alicePublic, bobSecret);
     let messageSize = Bytes.size(message);
     let ciphertextSize = Bytes.size(ciphertext);
     ["Alice sealed a message of \{messageSize} bytes to Bob, a ciphertext of \{ciphertextSize}",
      checked("Bob opened it with Alice's public key: \{text}", opened == Some(message)),
      checked("Eve's secret key does not open it",
-             Libsodium.Box.open(ciphertext, nonce, alicePublic, eveSecret) == None)]
+             Box.open(ciphertext, nonce, alicePublic, eveSecret) == None)]
 }
 
 // The line, where what it says holds, and a fault where it does not.
