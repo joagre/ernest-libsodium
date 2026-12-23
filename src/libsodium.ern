@@ -60,10 +60,10 @@
 //! A program that calls the library runs with the binding's `ebin` directory
 //! on its load path. The binding loads its NIF from the `priv` directory
 //! beside that `ebin`. A program that names the package in its `package.conf`
-//! has both from the package. So does a program run against the
-//! installation's package, once the library's `make install` has entered the
-//! library there (report §11.9). A run against a checkout of the library takes
-//! them from the checkout's `erl`, by `--libs-dir`.
+//! has both from the package. So does a program after the library's
+//! `make install` has entered the library into the installation of its `ern`
+//! (report §11.9). A run against a checkout of the library takes them from the
+//! checkout's `erl`, by `--libs-dir`.
 //!
 //! Run without the binding's `ebin`, a call faults with a cause that names the
 //! binding's module it calls, such as `foreign function

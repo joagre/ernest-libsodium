@@ -6,9 +6,10 @@
 //! `drawInt` a number below a bound.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
-//! path, as the page of `Libsodium` says. The library's installation and its
-//! package give the `ebin`, and a run against a checkout of the library names
-//! the checkout's `erl` by `--libs-dir`.
+//! path, as the page of `Libsodium` says. A program that names the library in
+//! its `package.conf` has it from the package, and so does a program after
+//! `make install` has entered the library. A run against a checkout of the
+//! library names the checkout's `erl` by `--libs-dir`.
 //!
 //! **The generator.** `draw` and `drawInt` draw from the operating system's
 //! generator, `getrandom` on Linux, which is libsodium's default. A call of

@@ -2,7 +2,7 @@
 
 *The Importance of Being Ernest, a Trivial Comedy for Serious People*
 
-This library is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium 1.0.22 into a NIF. It answers libsodium's version, `Libsodium.version()`, and has a module for each of these pages of libsodium's documentation:
+This library is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium 1.0.22 into a NIF. `Libsodium.version()` answers the version of libsodium that the binding compiles in, and the library has a module for each of these pages of libsodium's documentation:
 
 - public-key authenticated encryption, `Libsodium.Box`;
 - sealed boxes, `Libsodium.SealedBox`;
@@ -43,6 +43,10 @@ The module pages stand at [ernest-lang.org/packages/ernest-libsodium/](https://e
 
 It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one. Before Ernest's 1.0 a later release may refuse the library, and the library is then brought to that release. In a checkout, `make test`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
 
+Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and lays its `ebin` and `priv` out at the top, `ebin/` and `priv/`, as the archive holds them. The tests take the binding's own `ebin` and `priv` under `erl/` by `--libs-dir erl`. `lib/` holds the packages `package.conf` names, and it names none.
+
+The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names a C compiler, make and Erlang/OTP 27, and not the autotools. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
+
 An `ern` older than the release `package.conf` names stops each target below that builds the library. An older `ern` from 0.14.0 on stops at `ern unpack`, so `make lib` stops too. An older `ern` from 0.11.0 to 0.13.0 passes `make lib` and stops at `ern build`. Each stops with a line that names both releases. An `ern` before 0.11.0 stops with `ern: no job unpack`. With an `ern` before 0.16.0, `make format` lays out each module it reads in that `ern`'s layout. It leaves one it does not read as it stands, writes the error, and fails. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts.
 
 Where only root may write, as under `/usr/local`, run `make` as yourself first, then `sudo env PATH="$PATH" make install`, so that nothing in the checkout is compiled again and its files stay yours. Run `make uninstall` as `sudo env PATH="$PATH" make uninstall`. `env PATH="$PATH"` gives root your `ern` and `erl`, which its own `PATH` may lack. Where you built with `ERN=path/to/ern`, each `sudo` line ends with the same `ERN=path/to/ern`.
@@ -64,11 +68,7 @@ make uninstall  # takes the library and its pages out of that installation, by e
 make clean      # removes what the build wrote, and leaves what the binding's own make built under erl/
 ```
 
-Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too. The tests take its `ebin` and `priv` by `--libs-dir erl`. `lib/` holds the packages `package.conf` names, and it names none.
-
-The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names a C compiler, make and Erlang/OTP 27, and not the autotools. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
-
-`make doc` writes the module pages, CommonMark, under `build/doc/`, and the manual pages, roff, under `build/man/`, where `man -M build/man Ernest.Libsodium.Box` shows a module's page. The library's archive carries the module pages under `docs/modules/` and the manual pages under `docs/man/man3/`, which `man -M docs/man` reads in the unpacked archive. `make clean` also removes the `ebin/` and `priv/` that `make lib` lays out at the top from `erl/`.
+`make doc` writes the module pages, CommonMark, under `build/doc/`, and the manual pages, roff, under `build/man/`, where `man -M build/man Ernest.Libsodium.Box` shows a module's page. The library's archive carries the module pages under `docs/modules/` and the manual pages under `docs/man/man3/`, which `man -M docs/man` reads in the unpacked archive. `make clean` also removes the `ebin/` and `priv/` that `make lib` lays out at the top.
 
 ## Using it
 
@@ -77,7 +77,11 @@ A program outside this repository puts the library's build on its load path when
 ```
 ern build --load-path <repo>/build main.ern
 ern run --load-path <repo>/build --libs-dir <repo>/erl main.erc
+ern test --load-path <repo>/build --libs-dir <repo>/erl main.erc
+ern shell --load-path <repo>/build --libs-dir <repo>/erl
 ```
+
+A program that uses the library names no module of its own `Crypto`. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide, so `ern build` refuses the program.
 
 `examples/secret_box.ern` is a whole program over the library. Its heart seals a message under a secret key, opens it, and shows that a changed ciphertext does not open; the file holds the rest, which prints the lines and checks each:
 
@@ -105,26 +109,29 @@ Beside it, `examples/box.ern` seals a message from one key pair to another, and 
 
 The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from. A page's *Since* line gives this library's version, not the C library's.
 
-`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out.
+`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out. Without a checkout, `ern install libsodium-0.1.0.tar.gz` enters the release's archive, below, into the installation as `make install` does, and `ern uninstall libsodium` takes it out.
 
-A program that names the library in its `package.conf` takes it from the release's archive, which stands with its checksum on the repository's [releases page](https://github.com/joagre/ernest-libsodium/releases), its `sha256` in the `.sha256` file beside it:
+A program that names the library in its `package.conf` takes it from the release's archive, which stands with its checksum on the repository's [releases page](https://github.com/joagre/ernest-libsodium/releases), its `sha256` in the `.sha256` file beside it. The program's whole `package.conf`:
 
 ```json
-"packages": [
-  {
-    "name": "libsodium",
-    "version": "0.1.0",
-    "url": "https://github.com/joagre/ernest-libsodium/releases/download/v0.1.0/libsodium-0.1.0.tar.gz",
-    "sha256": "<the 64 hexadecimal digits of libsodium-0.1.0.tar.gz.sha256>"
-  }
-]
+{
+  "ernest": "0.16.0",
+  "packages": [
+    {
+      "name": "libsodium",
+      "version": "0.1.0",
+      "url": "https://github.com/joagre/ernest-libsodium/releases/download/v0.1.0/libsodium-0.1.0.tar.gz",
+      "sha256": "<the 64 hexadecimal digits of libsodium-0.1.0.tar.gz.sha256>"
+    }
+  ]
+}
 ```
 
-`ern unpack` then names the file under `lib/` to download the archive to, checks its digest and unpacks it. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later. Neither `ern unpack` nor `ern install` checks the machine. On any other machine the archive unpacks and builds without a word. The host warns that the NIF did not load, and the first call that reaches the C faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program's `package.conf` names by that archive's digest.
+`ern unpack` downloads nothing. Run first, it names the file under `lib/` to download the archive to, and stops. Run again once the archive stands there, it checks the archive's digest and unpacks it. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later. Neither `ern unpack` nor `ern install` checks the machine. On any other machine the archive unpacks and builds without a word. The host warns that the NIF did not load, and the first call that reaches the C faults. Where the C builds, `make install` in a checkout enters the library into the installation, or `make release` there writes an archive for that machine, which a program's `package.conf` names by that archive's digest.
 
 ## The documents
 
-`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design; in the repository, `docs/README.md` says what each other document is, and `SECURITY.md` where a security hole is reported.
+`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design. [`CHANGES.md`](CHANGES.md) says what each release changes. In the repository, `docs/README.md` says what each other document is, and `SECURITY.md` where a security hole is reported.
 
 The tests live in the modules they test, which `make test` runs. `tools/` holds the checker of the documents, which `make test` runs last.
 

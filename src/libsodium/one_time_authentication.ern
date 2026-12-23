@@ -7,9 +7,10 @@
 //! many messages, use `Libsodium.Authentication`.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
-//! path, as the page of `Libsodium` says. The library's installation and its
-//! package give the `ebin`, and a run against a checkout of the library names
-//! the checkout's `erl` by `--libs-dir`.
+//! path, as the page of `Libsodium` says. A program that names the library in
+//! its `package.conf` has it from the package, and so does a program after
+//! `make install` has entered the library. A run against a checkout of the
+//! library names the checkout's `erl` by `--libs-dir`.
 //!
 //! **A key authenticates one message.** Two MACs under one key give the key
 //! away, and with it a forger makes a MAC of any message. So a key is drawn

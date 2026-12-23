@@ -7,9 +7,10 @@
 //! `Libsodium.Authentication`, as libsodium asks.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
-//! path, as the page of `Libsodium` says. The library's installation and its
-//! package give the `ebin`, and a run against a checkout of the library names
-//! the checkout's `erl` by `--libs-dir`.
+//! path, as the page of `Libsodium` says. A program that names the library in
+//! its `package.conf` has it from the package, and so does a program after
+//! `make install` has entered the library. A run against a checkout of the
+//! library names the checkout's `erl` by `--libs-dir`.
 //!
 //! **A MAC hides nothing.** A MAC shows that a holder of the key made the
 //! message, and the message stays readable by anyone who sees it. To keep it

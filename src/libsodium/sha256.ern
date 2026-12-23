@@ -7,9 +7,10 @@
 //! `Libsodium.GenericHash`, as libsodium asks.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
-//! path, as the page of `Libsodium` says. The library's installation and its
-//! package give the `ebin`, and a run against a checkout of the library names
-//! the checkout's `erl` by `--libs-dir`.
+//! path, as the page of `Libsodium` says. A program that names the library in
+//! its `package.conf` has it from the package, and so does a program after
+//! `make install` has entered the library. A run against a checkout of the
+//! library names the checkout's `erl` by `--libs-dir`.
 //!
 //! **Ernest's own SHA-256.** `Crypto.sha256` answers the digest that `hash`
 //! answers. The module adds a message hashed in parts.

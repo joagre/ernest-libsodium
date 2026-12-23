@@ -8,9 +8,10 @@
 //! `Libsodium.SealedBox`.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
-//! path, as the page of `Libsodium` says. The library's installation and its
-//! package give the `ebin`, and a run against a checkout of the library names
-//! the checkout's `erl` by `--libs-dir`.
+//! path, as the page of `Libsodium` says. A program that names the library in
+//! its `package.conf` has it from the package, and so does a program after
+//! `make install` has entered the library. A run against a checkout of the
+//! library names the checkout's `erl` by `--libs-dir`.
 //!
 //! **Nonces.** Seal at most one message with a nonce between two key pairs, in
 //! either direction, since both directions share one key. `randomNonce` draws
@@ -430,9 +431,10 @@ foreign fn rawOpenDetachedAfternm(ciphertext : Bytes,
 
 /// The public key that bytes hold. Bytes that are not `publicKeySize` long, or
 /// that hold a key of low order, to which libsodium refuses to seal, answer
-/// `None`. So do bytes that encode a key a second time, those with the highest
-/// bit set or of 2^255 − 19 or more, read as a little-endian number. X25519
-/// clears that bit and reads the number modulo 2^255 − 19.
+/// `None`. So do bytes with the highest bit set, and bytes that read as a
+/// little-endian number of 2^255 − 19 or more. X25519 clears that bit and reads
+/// the number modulo 2^255 − 19, so such bytes would be a second encoding of
+/// another key.
 ///
 /// ### Examples
 ///

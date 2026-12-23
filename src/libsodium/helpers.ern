@@ -2,9 +2,10 @@
 //! Base64, and bytes read as numbers, such as a nonce kept as a counter.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
-//! path, as the page of `Libsodium` says. The library's installation and its
-//! package give the `ebin`, and a run against a checkout of the library names
-//! the checkout's `erl` by `--libs-dir`.
+//! path, as the page of `Libsodium` says. A program that names the library in
+//! its `package.conf` has it from the package, and so does a program after
+//! `make install` has entered the library. A run against a checkout of the
+//! library names the checkout's `erl` by `--libs-dir`.
 //!
 //! **Comparing a secret.** `areEqual` compares two byte strings in a time that
 //! depends on their length alone. Compare a secret, a MAC or a key through it
@@ -24,9 +25,10 @@
 //! **Skipped characters.** `fromHex` and `fromBase64` skip each character of
 //! `ignore`, such as the colons of `69:fc` or the line ends of Base64 broken
 //! over lines. `fromHex` skips one anywhere but between the two digits of a
-//! pair, and reads a hexadecimal digit of `ignore` as a digit. `ignore` holds
-//! ASCII characters other than NUL, and any other `ignore` answers `None`. So
-//! does a text that holds a NUL.
+//! pair, and reads a hexadecimal digit of `ignore` as a digit. `fromBase64`
+//! reads a character of its variant's alphabet in `ignore` as Base64. `ignore`
+//! holds ASCII characters other than NUL, and any other `ignore` answers
+//! `None`. So does a text that holds a NUL.
 //!
 //! **Numbers.** `increment`, `add`, `subtract`, `compareNumbers` and `isZero`
 //! read bytes as an unsigned number of their length, little-endian, the first
@@ -185,7 +187,8 @@ foreign fn rawBin2base64(bytes : Bytes, variant : Foreign.Term) : String =
     "libsodium_utils:bin2base64/2"
 
 /// The bytes that a text of a variant of Base64 writes. It skips each
-/// character of `ignore`, and `""` skips none.
+/// character of `ignore` outside the variant's alphabet, and reads one inside
+/// it as Base64; `""` skips none.
 ///
 /// A text that is no Base64 of the variant answers `None`: one of another
 /// variant's alphabet, one whose padding is missing, extra or not wanted, and

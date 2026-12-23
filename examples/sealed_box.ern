@@ -17,6 +17,9 @@
 //     ern build --source-root examples --build-root examples/build --load-path build examples
 //     ern run --load-path build --libs-dir erl examples/build/sealed_box.erc
 //
+// In the unpacked archive, which has no `erl`, the run leaves out
+// `--libs-dir erl`.
+//
 
 use Libsodium.Box
 use Libsodium.SealedBox
