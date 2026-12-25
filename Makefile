@@ -232,8 +232,10 @@ checkout = test -d tools || \
 # quotes, Elixir.Foo, is named too: \ and ' escaped as Erlang escapes them,
 # and then \ and " as an Ernest string's (report §8.4, §2.5). The run takes no
 # --libs-dir, since the ebin of each application under erl/ would then stand
-# before lib/NAME/ebin and load in its place (report §11.2). Elsewhere the
-# module is empty, and the dependent is only built.
+# before lib/NAME/ebin and load in its place (report §11.2). Where one has
+# the name of a package the dependent names, ern run refuses the run instead
+# (report §11.9). Elsewhere the module is empty, and the dependent is only
+# built.
 test:
 	@$(call checkout,test)
 	@$(call listed,test)
