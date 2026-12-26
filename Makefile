@@ -490,7 +490,8 @@ stripped = erl -noshell -eval \
 # debug information from each .so of the stage's priv/. The checkout's build
 # stays as it was. Before the archive is written, it refuses a file of the
 # stage's ebin/ or priv/ that names the checkout's path, each file by its path
-# in the stage, and leaves the stage as it is.
+# in the stage, and leaves the stage as it is. It reads each file through
+# gzip, since beam_lib compresses the .beam it strips.
 #
 # A library's archive carries its pages too, which ern doc writes from the
 # committed sources into the stage, so that no page an earlier ern left under
@@ -542,14 +543,16 @@ release:
 	    mv $$pages/modules/_index.md $$pages/modules/README.md || exit 1; \
 	fi
 	@named=$$(cd stage/$(NAME)-$(VERSION) && for dir in ebin priv; do \
-	    test ! -d $$dir || grep -rlF -e '$(CURDIR)' $$dir; \
-	    test $$? -le 1 || exit 1; \
+	    test ! -d $$dir || find $$dir -type f -exec sh -c 'for file; do \
+	        gzip -dcf < "$$file" | grep -qF -e "$$0"; \
+	        case $$? in 0) echo "$$file" ;; 1) ;; *) exit 1 ;; esac; \
+	    done' '$(CURDIR)' {} + || exit 1; \
 	done) || exit 1; \
 	if test -n "$$named"; then \
 	    echo "the archive would carry this checkout's path, $(CURDIR), in these files:"; \
 	    printf '%s\n' "$$named" | sort; \
 	    echo "what erl/ built before make lib mapped its paths keeps them:" \
-	        "make release in a fresh clone"; \
+	        "make release in a fresh clone at another, longer path"; \
 	    exit 1; \
 	fi
 	tar -czf build/$(NAME)-$(VERSION).tar.gz -C stage $(NAME)-$(VERSION)

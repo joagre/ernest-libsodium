@@ -58,7 +58,7 @@
 // are left out. A paragraph of a list item is a paragraph of its own; a
 // heading block, a table, an HTML block and a code block are none.
 //
-// Every sentence of a first reader's page past 35 words is listed on
+// Every sentence of a first reader's page past 45 words is listed on
 // standard error for its writer to cut at its joint, and the program ends
 // with status 1. A first reader's pages are README.md, the tracked documents
 // under examples/ and deploy/, and, in a library, the doc blocks of the
@@ -238,7 +238,7 @@ let logCeiling : Int = 262144
 
 let paragraphMeasure : Int = 150
 
-let sentenceMeasure : Int = 35
+let sentenceMeasure : Int = 45
 
 // The marks that may close a sentence after its stop: a closing quote, a
 // parenthesis or a bracket.
@@ -1752,19 +1752,19 @@ let readsMarkedSentences = Test.Case(name = "reads a sentence through its marks"
                ["Marked.", "And a link.", "Then"])
 })
 
-let words35 : String = String.trim(String.repeat("word ", 35))
+let words45 : String = String.trim(String.repeat("word ", 45))
 
 let words20 : String = String.trim(String.repeat("word ", 20))
 
-let words16 : String = String.trim(String.repeat("word ", 16))
+let words26 : String = String.trim(String.repeat("word ", 26))
 
-// A sentence of 36 words is listed at its paragraph's line, and one of 35 is
-// not, though its paragraph holds 71.
+// A sentence of 46 words is listed at its paragraph's line, and one of 45 is
+// not, though its paragraph holds 91.
 let listsLongSentences = Test.Case(name = "lists a sentence past its measure", run = fn() = {
-    let text = "intro\n\n\{words35}. \{words35} more.\n\n\{words35} again?\n";
+    let text = "intro\n\n\{words45}. \{words45} more.\n\n\{words45} again?\n";
     Test.equal(List.map(longSentencesOf("f.md", Markdown.located(text)), shown),
-               ["f.md:3: 36 words  word word word word word word word word word word word word ",
-                "f.md:5: 36 words  word word word word word word word word word word word word "])
+               ["f.md:3: 46 words  word word word word word word word word word word word word ",
+                "f.md:5: 46 words  word word word word word word word word word word word word "])
 })
 
 // A doc block's sentences are read at its lines in the module, its last line
@@ -1772,17 +1772,17 @@ let listsLongSentences = Test.Case(name = "lists a sentence past its measure", r
 // block, "////" among them.
 let readsDocBlocks = Test.Case(name = "reads the sentences of a module's doc blocks", run = fn() = {
     let module =
-        "//// \{words35} more.\n"
-            <> "// \{words35} more.\n"
+        "//// \{words45} more.\n"
+            <> "// \{words45} more.\n"
             <> "fn a() = 1\n\n"
-            <> "/// \{words35}\n"
+            <> "/// \{words45}\n"
             <> "/// since 0.2.0\n"
             <> "fn b() = 1\n\n"
             <> "/// One.\n"
             <> "///\n"
-            <> "///  \{words35} more.\n"
+            <> "///  \{words45} more.\n"
             <> "fn c() = 1\n";
-    Test.equal(longSentenceLines(module), [#(11, 36)])
+    Test.equal(longSentenceLines(module), [#(11, 46)])
 })
 
 // A module's "//!" block is read as a "///" block is, its last line left out
@@ -1790,12 +1790,12 @@ let readsDocBlocks = Test.Case(name = "reads the sentences of a module's doc blo
 let readsModuleDocBlock =
     Test.Case(name = "reads the sentences of a module's doc block", run = fn() = {
         let module =
-            "//! \{words35} more.\n"
+            "//! \{words45} more.\n"
                 <> "//!\n"
-                <> "//! \{words35}\n"
+                <> "//! \{words45}\n"
                 <> "//! since 0.2.0\n\n"
                 <> "fn a() = 1\n";
-        Test.equal(longSentenceLines(module), [#(1, 36)])
+        Test.equal(longSentenceLines(module), [#(1, 46)])
     })
 
 // A doc block runs across blank lines and ordinary comments, so a sentence
@@ -1810,15 +1810,15 @@ let readsDocBlockAcrossComments =
                 <> "///\n"
                 <> "/// \{words20}\n\n"
                 <> "//// Another comment.\n"
-                <> "/// \{words16}.\n"
+                <> "/// \{words26}.\n"
                 <> "fn b() = 1\n";
-        Test.equal(longSentenceLines(module), [#(7, 36)])
+        Test.equal(longSentenceLines(module), [#(7, 46)])
     })
 
 // A "//!" run directly followed by "///" lines is two doc blocks, and no
 // sentence runs from one into the other.
 let readsTwoMarkersApart = Test.Case(name = "reads a doc block of each marker apart", run = fn() = {
-    let module = "//! \{words20}\n" <> "/// \{words16}.\n" <> "fn a() = 1\n";
+    let module = "//! \{words20}\n" <> "/// \{words26}.\n" <> "fn a() = 1\n";
     Test.equal(longSentenceLines(module), [])
 })
 

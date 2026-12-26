@@ -451,3 +451,13 @@ So the three lines of `language_feedback.md` go, and #133 and #134 stay open for
 ## An installed library and the load path
 
 *2026-12-25.* With the library installed, each of the four commands that *Using it* opens with is refused under `ern` 0.16.0 and 0.16.1, as report §11.9 has it. `ern build` refuses the checkout's `build` on the load path as the installed package's, naming `--load-path` to leave out. `ern run`, `ern test` and `ern shell` refuse the checkout's `erl` under `--libs-dir`, since the installed package holds the binding too. The same program builds and runs with no option. The README said both routes and not that they exclude each other, so it now says so where it names `make install`. Design §2 already gives an installed program the binding from the package.
+
+## Template v0.16.5, v0.16.6 and v0.16.7 taken
+
+*2026-12-26.* ernest-template's tags v0.16.5, v0.16.6 and v0.16.7 are taken over v0.16.4, in their order. `CLAUDE.md`, the Makefile, `docs/full_review.md`, `docs/writing.md` and `tools/docs.ern` are taken whole, `CLAUDE.md` but for its title and the sentence under it, and the Makefile but for its variables. `docs/agents.md`, `docs/build.md` and `docs/release.md` did not change across the three tags.
+
+`CLAUDE.md` gains three rules. The session makes each edit that adds no function and no test. A question stops the work until the user answers. A hole that someone could use against a release is said nowhere public until the release that carries its fix. No line of `known_issues.md` is such a hole, and none of `binding_defects.md` is one of this library's, since its modules refuse each input before the binding. A sentence past 35 words is now read again, and `tools/docs.ern` fails past 45; no page changes for it.
+
+`make release` now reads each file through `gzip` when it searches the archive for the checkout's path. Since v0.15.1 it had searched each stripped `.beam` compressed, and so found no path in a module, whatever the module held. Release 0.2.0 was made under that search. Its published archive, read through `gzip`, names no path of the machine in any file of `ebin/` or `priv/`.
+
+The README takes *The documents*' sentence on `CHANGES.md` in the template's words, which now hold for a library too. *Building*'s sentence on `--recursive` is again not taken, since the paragraph after it says it with its reason. `known_issues.md` takes again its lines on a table under a paragraph's line and on a checkout at a short path. The short-path line names `/src` and `/code`, and both stand in the NIF of release 0.2.0. The file holds no line on a run by hand. The floor stays 0.16.0, and nothing the library does changes, so `CHANGES.md` gains no line.

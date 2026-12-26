@@ -10,7 +10,7 @@ Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` bu
 
 Milestone 2 is built: box, sealed box, secret box, password hashing and random data, as `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`, `Libsodium.PasswordHash` and `Libsodium.RandomBytes`. Milestone 3 is built: signatures, key exchange and key encapsulation, as `Libsodium.Signature`, `Libsodium.KeyExchange` and `Libsodium.KeyEncapsulation`. Milestone 4 is built: encrypted streams, AEAD, authentication and IP address encryption. Milestone 5 is built: generic hashing, key derivation, short-input hashing and extendable output. Milestone 6 is built: the helpers and padding. Milestone 7 is built: X25519, Ed25519, Ristretto255, scrypt, SHA-2 and SHA-3, one-time authentication, ML-KEM768, the stream ciphers, HChaCha20 and Keccak-f[1600]. Every section of libsodium's documentation that the binding covers is bound. Milestone 8 is built: the first release, 0.1.0, on Ernest 0.15.0, published on 2026-12-20 with its archive and its checksum.
 
-Milestone 9 is built: the library is written for Ernest 0.16.0, over ernest-template v0.16.2, its examples name a module through a `use`, and release 0.2.0 was published on 2026-12-23 with its archive and its checksum. Since then the repository takes ernest-template v0.16.4.
+Milestone 9 is built: the library is written for Ernest 0.16.0, over ernest-template v0.16.2, its examples name a module through a `use`, and release 0.2.0 was published on 2026-12-23 with its archive and its checksum. Since then the repository takes ernest-template v0.16.7.
 
 ## Milestones
 

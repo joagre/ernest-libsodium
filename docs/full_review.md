@@ -10,7 +10,7 @@ It does not run while `findings.md` stands, a release's findings or a review's.
 
 ## How it runs
 
-- `make test` passes from a fresh clone before a reader starts: `git clone`, with `--recursive` where there is an `erl/`, each archive `ern unpack` names put under `lib/`, then `make test`, in a directory of its own.
+- `make test` passes from a fresh clone before a reader starts: `git clone`, with `--recursive` where there is a submodule under `erl/`, each archive `ern unpack` names put under `lib/`, then `make test`, in a directory of its own.
 - Each reader is an agent of its own, on the model [`agents.md`](agents.md) gives its kind of reader: C and S read the code, K and D the documents. It is given its brief and the files it reads, and nothing that argues for them, such as the log or another reader's list.
 - A reader is handed `CLAUDE.md` as every agent is. Its brief stands in place of it and says so in one line, and the one rule of it a reader keeps is to leave untracked files alone. The cold reader has read nothing but what its brief names: neither the log, the plan, a proposal, the code nor another reader's list.
 - A reader edits nothing in the repository. It builds and tries the program in a clone of the commit, in a scratch directory of its own, with an `ern` of the release `package.conf` names.
@@ -40,10 +40,11 @@ A copy of the template adds below these the readers its program alone needs, and
 
 ## The findings
 
-- The lists become `findings.md` beside this file, a line per finding, each naming its reader's letter and number. Each reader's whole list is kept below the lines, since a line is too short to fix from.
-- What a reader found of Ernest's becomes lines of `language_feedback.md`, carried to Ernest as `CLAUDE.md`'s *The work* says.
-- A finding against a file `CLAUDE.md`'s *What is the user's* calls the template's goes to the template, as that section says of a rule.
+- The lists become `findings.md` beside this file, a line per finding, each naming its reader's letter and number. Each reader's whole list is kept below the lines, since a line is too short to fix from. What someone could use against a release enters neither until its fix is made, as below.
+- What a reader found of Ernest's, a security hole aside, becomes lines of `language_feedback.md`, carried to Ernest as `CLAUDE.md`'s *The work* says.
+- A finding against a file `CLAUDE.md`'s *What is the user's* calls the template's goes to the template, as that section says of a rule, and a security hole by the template's private route, as its `SECURITY.md` says.
 - Every other line is sorted before anything is built. A defect is fixed or planned in a milestone; clarity is fixed where it is cheap, and otherwise dropped. A line stands in `findings.md` until it is done, dropped or planned, and the commit messages say which.
-- A fix that is a sentence is the session's, and one that is code or a test an agent's, as `CLAUDE.md`'s *The work* has it. An agent runs the program or the command a finding gives before it makes the fix, and hands back a line whose program does not show the defect.
+- A reader's line or a build's finding that someone could use against a release stands outside the repository, in the session's notes, until its fix is made. Its text enters `findings.md`, while that file stands, and otherwise the log, in the commit of its fix. That commit is pushed only with the release that carries the fix, and until then the line is said in no issue, page or message. A fault of Ernest's or of the host's that it shows is the user's to report, by the private route of each, Ernest's as its `SECURITY.md` says, and is written nowhere public before.
+- A fix that adds a function or a test is an agent's, and any other the session's, as `CLAUDE.md`'s *The work* has it. An agent runs the program or the command a finding gives before it makes the fix, and hands back a line whose program does not show the defect.
 - A decision among the lines is argued as `CLAUDE.md`'s *Who decides* says. A name a reader lists is decided after the word is searched across the design, the code and the pages, never from its module alone.
 - The log gains an entry for the review: its date and commit, and how many findings took each decision.

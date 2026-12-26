@@ -136,7 +136,7 @@ A program that names the library in its `package.conf` takes it from the release
 
 ## The documents
 
-`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design. [`CHANGES.md`](CHANGES.md) says what each release changes, and what a program on the release before changes. In the repository, `docs/README.md` says what each other document is, and `SECURITY.md` where a security hole is reported.
+`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design. [`CHANGES.md`](CHANGES.md) says what each release changes, and what a user of the release before must change. In the repository, `docs/README.md` says what each other document is, and `SECURITY.md` where a security hole is reported.
 
 The tests live in the modules they test, which `make test` runs. `tools/` holds the checker of the documents, which `make test` runs last.
 
