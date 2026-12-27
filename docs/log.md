@@ -469,3 +469,9 @@ The README takes *The documents*' sentence on `CHANGES.md` in the template's wor
 A release now runs S, the security reader, where the program takes input from another party, from the first release recommended to others on. This library takes such input: its modules read ciphertexts, signatures, public keys and stored password texts that another party may have written. It is not yet recommended to others, so S waits for the release that is. The full review's S read its whole area at `25e5c9a`, so S then reads what has changed since, and not the whole.
 
 By the step's words that is what changed since the last release's tag, whether or not S or C read that release. Releases 0.1.0 and 0.2.0 ran K alone. So `2948399` and `d56c2ff`, which made the review's fixes in modules that read such input, would be read by neither reader until a full review. ernest-language/ernest-template#69 asks that the diff be counted from the last release or full review the reader read. For S and C here that is `25e5c9a`.
+
+## Template v0.16.9 taken
+
+*2026-12-27.* ernest-template's tag v0.16.9 is taken over v0.16.8 and answers its issue #69. `docs/release.md` is taken whole, and no other file a copy takes changed. C and S each read what changed since the commit the last reader of the kind read, at a release or in a full review, and no longer since the last release's tag. The release's log entry names the commit they read. S also reads the code that a change newly lets another party's input reach, and counts a moved pin of `erl/libsodium` as a change.
+
+The last C and the last S here read their whole areas at `25e5c9a`, as *The full review of 2026-12-20* says, and no release has run either since. So the first release that runs them has each read what changed since `25e5c9a`, `2948399` and `d56c2ff` among it. The floor stays 0.16.0, and nothing changes for a user, so `CHANGES.md` gains no line.
