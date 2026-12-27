@@ -24,7 +24,7 @@ Each fact has one owner, and every other document points at it.
 - **[`CHANGES.md`](CHANGES.md)**: what the next release changes for a user, written by each item's build in its commit.
 - **`known_issues.md`**, under `docs/` from its first line: what is known to be wrong or missing and not planned, a line each.
 - **`language_feedback.md`**, under `docs/` from its first line: what writing Ernest felt against the principles, a line each, kept as *The work* says.
-- **`findings.md`**, under `docs/` while a review's findings are open: the findings, a line each until it is done, dropped or planned.
+- **`findings.md`**, under `docs/` while a review's findings are open: the findings, a line each until it is done, dropped, planned or a known issue.
 - **`docs/proposals/`**: what is designed and not built. Nothing in it is authoritative.
 - **A document a copy adds**: what [`docs/README.md`](docs/README.md) says it holds.
 
