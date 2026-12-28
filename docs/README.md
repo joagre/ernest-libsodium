@@ -15,7 +15,7 @@ What each document of this repository is. [`README.md`](../README.md) says what 
 - **`language_feedback.md`**, from its first line: what writing Ernest felt against the principles, carried to Ernest as `CLAUDE.md`'s *The work* says.
 - **[`binding_defects.md`](binding_defects.md)**: what the Erlang binding at `erl/libsodium` does wrong, a line each, kept to be carried to its maintainer on the user's word.
 - **[`known_issues.md`](known_issues.md)**: what is known to be wrong or missing and not planned, a line each under its family's heading, until it leaves by its kind, as the file says.
-- **`findings.md`**, while a review's findings are open: the findings, a line each.
+- **[`findings.md`](findings.md)**, while a review's findings are open: the findings, a line each.
 - **[`CLAUDE.md`](../CLAUDE.md)**: the working rules.
 - **[`SECURITY.md`](../SECURITY.md)**: where a security hole is reported.
 - **[`LICENSE`](../LICENSE)**: the program's license.
