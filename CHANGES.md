@@ -2,6 +2,8 @@
 
 Each release's note, newest first, from the first release on. Between releases, the first section says what the next release will change. In the repository, `docs/release.md` says what a section holds and when it is written.
 
+## 0.3.1, unreleased
+
 ## 0.3.0, 2026-12-28
 
 The library brought to Ernest 0.17.0, and mended after a review of the whole. Two functions refuse what they took before, a key no longer keeps the message it was cut from, and the pages say plainly what a program does beside what the library does for it. No function is new and none is gone.
