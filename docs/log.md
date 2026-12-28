@@ -548,3 +548,9 @@ The ten on clarity are fixed too. A program that takes over password texts of mo
 **The nonce after the stored one.** The page told a program to store each nonce before it seals, and not where it goes on after a restart. One that went on from the stored nonce sealed twice under it. The reader's program puts one restart and two at every place of a conversation with messages sent back and sent again, 10297 scripts. Under the page's words as they stood 9264 went wrong, and under the words it has now, with two keys derived from one, none did.
 
 **The rest.** The note names the group beside the owner of the old archives' files, since a member of the group could write them too, and says that a nonce used twice lets a reader forge. The session read these fixes back, and a third round waits on the user's word.
+
+## Release 0.3.0 published
+
+*2026-12-28.* Ernest's session checked the release commit, the tag and the archive, and passed them with nothing to stop the release. The tracked files match the tag, every entry names root, the NIF needs glibc 2.33 at most, and no file names a home directory. The library's tests passed on the archive's own build. On the user's word, `main` and the signed tag `v0.3.0`, on `a7a9ec1`, were pushed together, since the log and the note say what someone could use against 0.1.0 and 0.2.0.
+
+Release 0.3.0 was published on GitHub with `libsodium-0.3.0.tar.gz`, made by `make release` in a fresh clone of the tag, and its `.sha256`, the notes being `CHANGES.md`'s section. The archive downloaded from the release matches its checksum, GitHub marks the tag verified, and a program naming the archive in its `package.conf` unpacked, built and ran on it. No open issue of the tracker waited on the release. Milestone 10 is done.

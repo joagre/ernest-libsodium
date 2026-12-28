@@ -6,9 +6,7 @@ Read *Where we are* first, then the milestones to come, in order, where there ar
 
 ## Where we are
 
-The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 9 are built, and release 0.2.0 was published on 2026-12-23.
-
-Release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, is made and not yet published. Its commit, its tag and its archive wait for the user's word. No milestone is open.
+The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 10 are built, and release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, was published on 2026-12-28. No milestone is open.
 
 ## Milestones
 
@@ -23,3 +21,4 @@ Release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, is made and not yet
 | Milestone 7 | the advanced sections: X25519, Ed25519, Ristretto255, scrypt, SHA-2 and SHA-3, one-time authentication, ML-KEM768, the stream ciphers, HChaCha20 and Keccak-f[1600] | 2026-12-20 | *Milestones 6 and 7 decided*, *Curves built*, *Scrypt built*, *SHA-2 and SHA-3 built*, *One-time authentication built*, *ML-KEM768 built*, *Stream ciphers built*, *HChaCha20 and Keccak-f[1600] built* |
 | Milestone 8 | the first release: Ernest 0.15.0, the examples, and release 0.1.0 | 2026-12-20 | *Examples decided*, *Examples built*, *Three more examples decided*, *Ernest 0.15.0*, *Release 0.1.0's reading*, *Release 0.1.0 published* |
 | Milestone 9 | release 0.2.0 on Ernest 0.16.0: the floor, `use` in the examples, and the release | 2026-12-23 | *Ernest 0.16.0 and template v0.16.2*, *`use` in the examples*, *Release 0.2.0's reading*, *Release 0.2.0 published* |
+| Milestone 10 | release 0.3.0 on Ernest 0.17.0: the floor, the full review of `88f175c`, and the release | 2026-12-28 | *Ernest 0.17.0 and template v0.17.0, v0.17.1 and v0.17.2*, *The full review of 88f175c*, *Release 0.3.0's reading*, *Release 0.3.0 published* |
