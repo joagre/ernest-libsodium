@@ -16,7 +16,7 @@ It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repo
 
 Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and copies its `ebin` and `priv` to the top, `ebin/` and `priv/`, from where `make install` and the archive take them. The tests, and a program run against the checkout, take the binding's own under `erl/`, by `--libs-dir`. `lib/` would hold the packages `package.conf` names. It names none, so there is no `lib/`.
 
-The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The Erlang/OTP that Ernest runs on builds the binding. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
+The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding is built with the Erlang/OTP that Ernest runs on, and needs no other. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
 
 Where only root may write, as under `/usr/local`, run `make` as yourself first, then `sudo env PATH="$PATH" make install`, so that nothing in the checkout is compiled again and its files stay yours. Run `make uninstall` as `sudo env PATH="$PATH" make uninstall`. `env PATH="$PATH"` gives root your `ern` and `erl`, which its own `PATH` may lack. Where you built with `ERN=path/to/ern`, each `sudo` line ends with the same `ERN=path/to/ern`. Both take no `PREFIX` and no `DESTDIR`, and stop where one is given, since they work on the installation of the `ern` that runs.
 
@@ -57,7 +57,7 @@ ern test --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ern shell --load-path <repo>/build --libs-dir <repo>/erl
 ```
 
-In the shell, `:load Libsodium.SecretBox` puts a module in scope before a line names it.
+In the shell, `:load Libsodium.SecretBox` loads the module, and `use Libsodium.SecretBox` then lets a line name it `SecretBox`.
 
 A program that uses the library must have no module `Crypto` of its own. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide: `ChaCha20`, `ChaCha20Ietf`, `Salsa20`, `Salsa2012`, `SecretStream`, `Sha256`, `XChaCha20` and `XSalsa20`. A program that names one of the eight is then refused, by its build or only by its run, in words that differ with how it reaches the library. The remedy is to give the program's `Crypto` another name.
 

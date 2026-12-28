@@ -79,7 +79,9 @@
 //! **Long calls.** A call over more than 64 KiB of bytes, and each call that
 //! hashes a password, runs on a dirty scheduler of the host, so the node's
 //! other processes keep running meanwhile. An `addPart` of a large part gives
-//! way to them between pieces.
+//! way to them between pieces. `Libsodium.Padding.pad` alone goes by its
+//! message's size, so a small message padded to a large block holds a
+//! scheduler meanwhile.
 //!
 //! **Memory.** A call that answers bytes, such as a seal, asks the host for
 //! their memory. Where the host refuses it, the call faults with a cause that

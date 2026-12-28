@@ -1,7 +1,7 @@
 //! SHA3-512, FIPS 202, from libsodium's SHA-3 hashes, `crypto_hash_sha3512`.
 //!
 //! A digest stands for a message: the same message always has the same digest,
-//! and no one is known to find two messages with one digest. libsodium has
+//! and no way is known to find two messages with one digest. libsodium has
 //! SHA3-512 for interoperability, where a protocol, a file format or another
 //! program names it. For a program's own hashes, use `Libsodium.GenericHash`,
 //! as libsodium asks.

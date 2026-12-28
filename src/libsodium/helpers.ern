@@ -40,13 +40,21 @@
 //! number wraps around past its largest value, to zero.
 //!
 //! **A nonce kept as a counter.** A party that numbers its messages keeps its
-//! nonce as such a number: `increment` gives each message the next nonce. Two
-//! parties who seal under one key never count through the same nonces: each
-//! direction has a key of its own, or one bit of the nonce is set in one
-//! direction and clear in the other. A counter that starts again after a
-//! restart repeats its nonces, so a program stores it, or draws a new key. The
-//! receiver refuses a message whose nonce `compareNumbers` does not find above
-//! the last one it opened, so a message replayed is refused.
+//! nonce as such a number: `increment` gives each message the next nonce. A
+//! counter that starts again after a restart repeats its nonces. So a program
+//! stores each nonce before it seals under it, or draws a new key when it
+//! starts.
+//!
+//! **Two parties that count.** Two parties who count under one key would use
+//! the same nonces, so a program gives each direction a key of its own. Where
+//! both directions must share one key, one party sets the highest bit of the
+//! nonce's last byte and the other leaves it clear. Each then refuses a nonce
+//! that carries its own mark, since its own message sent back to it would
+//! open.
+//!
+//! **A message sent again.** The receiver stores the last nonce it opened, for
+//! its own restart too. It refuses a message whose nonce `compareNumbers` does
+//! not find above that one.
 //!
 //! ## Examples
 //!

@@ -34,7 +34,8 @@
 //! **Two directions.** Two parties who seal under one key keep their nonces
 //! apart. libsodium advises a key for each direction, or else one bit of the
 //! nonce set in one direction and clear in the other, with a counter in the
-//! rest.
+//! rest. The page of `Libsodium.Helpers` says which bit, and which nonces a
+//! receiver refuses.
 //!
 //! **Messages under one key.** libsodium caps the messages that one key seals
 //! at 2^48, and recommends changing keys periodically.

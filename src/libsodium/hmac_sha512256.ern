@@ -50,10 +50,11 @@
 //! equality, and `Io.show` writes each as `<abstract>`.
 //!
 //! **Keys that give the same MACs.** HMAC fills a key with zeros to 128 bytes,
-//! so zeros added at a key's end change no MAC up to that size. A key of zeros
-//! alone therefore gives the MACs of an empty key, and a program refuses one
-//! that another party gives it. HMAC hashes a longer key first, so that key
-//! and its SHA-512 digest give the same MACs.
+//! so zeros added at a key's end change no MAC up to that size. A key of at
+//! most 128 bytes, all of them zero, therefore gives the MACs of an empty key.
+//! A program that takes its key from another party refuses such a key. HMAC
+//! hashes a longer key first, so that key and its SHA-512 digest give the same
+//! MACs.
 //!
 //! **No key is wiped.** A key's bytes stay in the node's memory until the host
 //! collects them, and nothing in the library erases them sooner.

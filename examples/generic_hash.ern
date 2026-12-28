@@ -2,7 +2,7 @@
 // Generic hash: a hash of some bytes, and one under a key
 //
 // A hash stands for a message: the same message has the same hash at every
-// call, and no one is known to find two messages with one hash. Under a key,
+// call, and no way is known to find two messages with one hash. Under a key,
 // the hash is one that only the key's holders compute, so a receiver who holds
 // the key checks that the message came from another holder unchanged. The
 // receiver compares a hash under a key with `Libsodium.Helpers.areEqual`,
