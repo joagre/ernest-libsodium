@@ -487,3 +487,27 @@ ernest-template's tags v0.17.0, v0.17.1 and v0.17.2 are taken over v0.16.9 at on
 **The README's paragraph on `-dev` waits.** The template has a copy say that `VERSION` ends in `-dev` between releases, and has `VERSION` do so only after the copy's first release on 0.17.0. Until 0.3.0 the sentence would be false here, since `VERSION` says 0.2.0 and `make release` does not refuse it. So the README keeps the paragraph it has, which is true, and the release commit of 0.3.0 takes the template's.
 
 **The known issues.** The two lines on `tools/docs.ern` go. The floor is past the `Markdown` that read a table as a paragraph's text, and the checker now reads doc blocks by `Code.docBlocks`. The template's two lines on a checkout's path are written as they are here, each tried. A checkout at a path with a space, a quote, a backtick or a `$` stops at the binding's own `make`, before the compiler's option that the template's line names. An unpacked archive builds nothing of the binding's, so it installs from a path with a space. The template's sentence on `PREFIX` and `DESTDIR` is an application's.
+
+## The full review of 88f175c
+
+*2026-12-28.* Five readers read commit `88f175c` whole under Ernest 0.17.1, on the user's word: K, the cold reader; C, the code reader, in two halves; D, the documents' reader; and S, the security reader. C and S each read their whole area. They found 95 things. The template's files and the log were left out.
+
+**Three decisions of the user's.** Each was taken as recommended.
+
+- **`KeyEncapsulation.publicKeyFromBytes` refuses a second encoding of the X25519 part.** X-Wing hashes those bytes into the key, so a sender who held a second encoding sealed under a key the recipient never got, and nothing said why. The function asks `Box`, so one rule has one owner (principle 1). Saying it on the page alone would leave a bad key to fail far from where it came in. libsodium takes such a key, and none of its key pairs has one.
+- **`needsRehash` answers `true` for a text of more lanes than one.** libsodium compares passes and memory alone. A text of 8000 lanes passed the guard and cost `matches` about four times as much, 1381 ms for ten against 365. `Scrypt.needsRehash` compares its p already. The cost is that a program that guards texts hashed elsewhere in more lanes refuses them. The module still answers no text's limits, as decided before.
+- **The README names the library's families, and the page of `Libsodium` owns the list of modules.** The list stood in both, 30 lines before the README's first command.
+
+**What someone could use against 0.1.0 and 0.2.0.** These stood outside the repository until this commit, which is pushed with the release that carries it.
+
+- A key of more than 64 bytes made from bytes held the whole message it was cut from, so a peer chose the memory a server kept for its key: 100 keys of 1216 bytes held 400 MB. The constructors copy, by `Bytes.repeat(bytes, 1)`, which Ernest names as the way in its #165. The host copies a shorter part itself, which was measured.
+- The pages and `examples/box.ern` let a reader think that an opened message shows its sender. Under a key that both directions share, a ciphertext opens at its own sealer's end, and again each time it is sent, and so does a whole stream. The pages say it now, and what a program does about it.
+- The page of `Helpers` taught a nonce kept as a counter and said nothing of two parties under one key, nor of a restart. Two parties who both count from zero seal two messages under one nonce.
+- The example of `OneTimeAuthentication.addPart` made two MACs under one key, from which the reader computed the key.
+- The page of `Shake256` called the output under every domain but 31 libsodium's own. Under 6 it is the message's SHA3-256 digest, and under 1 its Keccak-256 digest.
+- The pages promised a fault for a size the host cannot hold. A host that overcommits grants it and ends the node, as design §2 said and no page did.
+- The binding pads on a normal scheduler whatever the block size, which `binding_defects.md` now holds and the page of `Padding` says.
+
+**An HMAC key of zeros is stated and not refused.** It gives the MACs of the empty key, which `keyFromBytes` refuses. A refusal of zeros alone would still take every other weak key, and would tell a service's user that a key HMAC takes is none.
+
+**Lines that go to Ernest** are its #196, #197 and #198. Its #165 and #166 held two others already.

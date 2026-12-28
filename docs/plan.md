@@ -6,11 +6,7 @@ Read *Where we are* first, then the milestones to come, in order, where there ar
 
 ## Where we are
 
-Begun from `ernest-template` on 2026-12-19 as the library `libsodium`. `make` builds the binding at `erl/libsodium`, pinned at its tag 3.0.1, and `Libsodium.version()` answers libsodium's version through it. The library runs libsodium in the node, through the binding's NIF.
-
-Milestone 2 is built: box, sealed box, secret box, password hashing and random data, as `Libsodium.Box`, `Libsodium.SealedBox`, `Libsodium.SecretBox`, `Libsodium.PasswordHash` and `Libsodium.RandomBytes`. Milestone 3 is built: signatures, key exchange and key encapsulation, as `Libsodium.Signature`, `Libsodium.KeyExchange` and `Libsodium.KeyEncapsulation`. Milestone 4 is built: encrypted streams, AEAD, authentication and IP address encryption. Milestone 5 is built: generic hashing, key derivation, short-input hashing and extendable output. Milestone 6 is built: the helpers and padding. Milestone 7 is built: X25519, Ed25519, Ristretto255, scrypt, SHA-2 and SHA-3, one-time authentication, ML-KEM768, the stream ciphers, HChaCha20 and Keccak-f[1600]. Every section of libsodium's documentation that the binding covers is bound. Milestone 8 is built: the first release, 0.1.0, on Ernest 0.15.0, published on 2026-12-20 with its archive and its checksum.
-
-Milestone 9 is built: the library rose to Ernest 0.16.0, over ernest-template v0.16.2, its examples name a module through a `use`, and release 0.2.0 was published on 2026-12-23 with its archive and its checksum.
+The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 9 are built, and release 0.2.0 was published on 2026-12-23.
 
 The library is now written for Ernest 0.17.0, over ernest-template v0.17.2, its code unchanged since 0.2.0. The risen floor makes the next release a minor one, 0.3.0, and no milestone is open. Its release commit takes the template's README paragraph on a `VERSION` that ends in `-dev`, and the commit after its tag sets the first such `VERSION`, as [`release.md`](release.md) says.
 

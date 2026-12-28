@@ -43,6 +43,12 @@
 //! MAC under an empty key is one anyone makes. A `Key` and a `Parts` have no
 //! equality, and `Io.show` writes each as `<abstract>`.
 //!
+//! **Keys that give the same MACs.** HMAC fills a key with zeros to 64 bytes,
+//! so zeros added at a key's end change no MAC up to that size. A key of zeros
+//! alone therefore gives the MACs of an empty key, and a program refuses one
+//! that another party gives it. HMAC hashes a longer key first, so that key
+//! and its SHA-256 digest give the same MACs.
+//!
 //! **No key is wiped.** A key's bytes stay in the node's memory until the host
 //! collects them, and nothing in the library erases them sooner.
 //!
@@ -246,8 +252,8 @@ foreign fn rawFinal(state : State) : Bytes =
 export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
     Helpers.areEqual(mac, authenticateParts(parts))
 
-/// The key that bytes hold, of any length, as HMAC takes one. No bytes answer
-/// `None`, since a MAC under an empty key is one anyone makes.
+/// The key that bytes hold, of any length, as HMAC takes one. Empty bytes
+/// answer `None`, since a MAC under an empty key is one anyone makes.
 ///
 /// ### Examples
 ///
@@ -262,7 +268,8 @@ export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
 /// // => #(true, false)
 /// ```
 export fn keyFromBytes(bytes : Bytes) : Option(Key) =
-    if Bytes.isEmpty(bytes) then None else Some(Key(bytes))
+    // A copy, since the host keeps the whole message behind a part of more than 64 bytes.
+    if Bytes.isEmpty(bytes) then None else Some(Key(Bytes.repeat(bytes, 1)))
 
 /// The bytes of a key, as they were given or drawn.
 export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
@@ -388,6 +395,20 @@ let keysOfAnyLength =
                      Bytes.size(keyToBytes(drawn))),
                    #(Some(short), Some(long), None, Some(true), Some(true), true, 32))
     })
+
+// design §4: a key of 65 bytes cut from a message of 1,000,000 holds its own
+// bytes alone.
+let keyHoldsItself =
+    Test.Case(name = "a key cut from a long message holds its own size", run = fn() = {
+        let cut = Bytes.slice(Bytes.repeat(<<7>>, 1_000_000), 0, 65);
+        Test.equal(Option.map(keyFromBytes(cut), fn(key) = referencedSize(keyToBytes(key))),
+                   Some(65))
+    })
+
+// The size of what the host keeps for bytes: of the whole message they were cut
+// from, where they refer to it.
+foreign fn referencedSize(bytes : Bytes) : Int =
+    "binary:referenced_byte_size/1"
 
 foreign fn rawSinglePart(message : Bytes, keyBytes : Bytes) : Bytes =
     "libsodium_crypto_auth_hmacsha256:crypto_auth_hmacsha256/2"

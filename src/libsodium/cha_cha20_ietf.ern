@@ -22,13 +22,14 @@
 //! `--libs-dir`.
 //!
 //! **Nonces.** Use a nonce for one message under a key, which nothing checks.
-//! Two messages under one key and nonce share a keystream, so the exclusive
-//! or of their ciphertexts is that of the messages. At 12 bytes, nonces drawn
-//! at random may repeat, so the module draws none. A program makes each nonce
-//! by `nonceFromBytes`, from a counter or from what its protocol gives.
-//! libsodium advises incrementing the previous nonce for each message under
-//! the key. `Libsodium.Helpers.increment` answers the next nonce's bytes from
-//! the previous nonce's bytes.
+//! Two messages under one key and nonce share a keystream, so the exclusive or
+//! of their ciphertexts is that of the messages. At 12 bytes, nonces drawn at
+//! random may repeat, so the module draws none. A program makes each nonce by
+//! `nonceFromBytes`, from a counter or from what its protocol gives. libsodium
+//! advises incrementing the previous nonce for each message under the key.
+//! `Libsodium.Helpers.increment` answers the next nonce's bytes from the
+//! previous nonce's bytes. Its page says how two parties under one key count
+//! apart, and what a restart does.
 //!
 //! **Blocks.** The keystream comes in blocks of 64 bytes, counted from 0.
 //! `xorFromBlock` starts a message at a block, such as to decrypt the middle
@@ -141,11 +142,12 @@ foreign fn rawKeygen() : Bytes =
 ///
 /// ### Errors
 ///
-/// Faults where the size is above 274877906944, with the cause `a keystream
-/// is 274877906944 bytes or shorter`. Faults where the host refuses the
-/// memory for `size` bytes, with the cause the binding raises, which begins
-/// `foreign function libsodium_crypto_stream_chacha20:ietf/3 raised error:`
-/// and holds `Can't allocate memory`.
+/// Faults where the size is above 274877906944, with the cause `a keystream is
+/// 274877906944 bytes or shorter`. Faults where the host refuses the memory
+/// for `size` bytes, with the cause the binding raises, which begins `foreign
+/// function libsodium_crypto_stream_chacha20:ietf/3 raised error:` and holds
+/// `Can't allocate memory`. A host may also grant memory it cannot back, and
+/// the node then ends, so a program bounds a size that another party names.
 ///
 /// ### Examples
 ///
@@ -208,10 +210,11 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
     "libsodium_crypto_stream_chacha20:ietf_xor/3"
 
 /// What `xor` answers for a message that begins `block` blocks of 64 bytes
-/// into the keystream, so the message is combined with the keystream from
-/// that block on. A block below 0 answers `None`, and so does a block from
-/// which the message would run past the counter's last block, 2^32 − 1. A
-/// message longer than 274877906944 bytes runs past it from every block.
+/// into the keystream, so the message is combined with the keystream from that
+/// block on. A block below 0 answers `None`, and so does a block from which
+/// the message would run past the counter's last block, 2^32 − 1. A message
+/// longer than 274877906944 bytes runs past it from every block. A message of
+/// no bytes answers no bytes at every block from 0 to 2^32.
 ///
 /// ### Examples
 ///

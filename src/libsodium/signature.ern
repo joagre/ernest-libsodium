@@ -25,6 +25,9 @@
 //! **Signing is deterministic.** One message and one secret key always give
 //! the same signature, and signing draws nothing at random.
 //!
+//! **Not post-quantum.** libsodium notes that its signatures, over Ed25519,
+//! are not secure against a quantum computer.
+//!
 //! **Messages in parts.** `startParts`, `addPart` and `signParts` sign a
 //! message given a part at a time. Use them for a message too large to hold
 //! in memory, and only then: a message the program holds whole is signed
@@ -578,10 +581,10 @@ let publicKeyOfSecret =
     })
 
 // design §10: a message signed in parts verifies in parts, split anywhere,
-// the message of no parts too, and not as one part, detached or combined; a
-// detached signature does not verify in parts.
+// in one part and in no parts too. Its signature is no detached and no
+// combined signature, and a detached signature does not verify in parts.
 let partsVerify =
-    Test.Case(name = "signParts and verifiesParts round-trip, and a single part does not",
+    Test.Case(name = "a signature in parts verifies in parts, and is no detached or combined one",
               run = fn() = {
                   let #(signerPublic, signerSecret) = keyPair();
                   let parts = partsOf([<<1, 2>>, <<3>>, <<>>, <<4, 5, 6>>]);

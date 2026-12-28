@@ -1,56 +1,23 @@
 # Findings
 
-The full review of commit `88f175c`, under Ernest 0.17.1, as [`full_review.md`](full_review.md) runs it: K, C in two halves (C1 to C25, and C101 to C121), D and S, whose lists stand whole below the lines. A line stands until it is done, dropped, planned or a known issue. S1 to S7, S11, C101, C102 and C107 wait outside the repository for their fixes' commit, as *The findings* there says.
-
-## The user decides
-
-- **C1, S8**: `KeyEncapsulation.publicKeyFromBytes` takes a second encoding of the X25519 part, for which no secret key decapsulates.
-- **D13**: the list of modules stands in the README and on the page of `Libsodium`.
+The full review of commit `88f175c`, under Ernest 0.17.1, as [`full_review.md`](full_review.md) runs it: K, C in two halves (C1 to C25, and C101 to C121), D and S, whose lists stand whole below the lines. A line stands until it is done, dropped, planned or a known issue. The log's *The full review of 88f175c* says what stood outside the repository until its fix.
 
 ## Fixes, code and tests
 
-- **C4**: a test holds X25519's prime, in `Box` and `KeyExchange`.
-- **C5**: tests hold the two bounds of `Scrypt.deriveKeyWithParameters`, and its `None` before a size.
 - **C103**: a published vector for each AEAD module, which holds the order of nonce and key.
 - **C104**: `Authentication` is held to HMAC-SHA-512-256, whose module has published vectors.
 - **C105**: a test holds `xorFromBlock` at blocks from 2^32 on, in `ChaCha20`, `Salsa20` and `XChaCha20`.
-- **C7, C11, C12, C13, C14, C16, C17**: names, comments and forms in the first half.
 - **C109, D18, K7**: the example nonces count from the end `Helpers.increment` counts from.
 - **C110, C111, C113, C114**: names and comments in the second half.
-
-## Fixes, sentences
-
-- **C2**: `PasswordHash.deriveKey` faults where the host refuses the memory of the size too: §8 and the page.
-- **C6**: `fromHex` runs in constant time for a text of digits alone: §21 and the page.
-- **C8, C9, C10**: what `fromBase64` refuses, Ernest's own Base64, and HKDF-SHA-512's page.
-- **C112, D8**: *fingerprint* against the glossary. **D9**: a hash another message can share.
-- **C116**: a seal and a stream cipher ask the host for memory too: the page of `Libsodium`.
-- **D1**: the three ChaCha20-Poly1305 pages take libsodium's limit of 2^48 messages under a key.
-- **D2**: the classical public-key pages say that they are not post-quantum secure.
-- **D3**: the known issue on `make format` under an old `ern` is false, and goes.
-- **D4**: two calls more that end the node stand in [`binding_defects.md`](binding_defects.md).
-- **D5**: §1 and the plan name what is left unbound. **D16**: §1 leaves the list of examples to the README.
-- **D6, D10**: what the NIF holds, and the terms of libsodium's parts. **D7**: Ristretto255's page. **D11**: the defect form's placeholder.
-- **D12, K13**: the shell's `:load`. **D14**: the plan says its milestones once. **D19, D20**: a repeated nonce, and who draws by `draw`.
-- **K2**: the README says that `make install` takes no `PREFIX` and no `DESTDIR`. **K4, K5, K6**: its sentences on `Crypto`, on the two copies of the binding and on Erlang.
-- **K8, K12, K13**: page sentences. **K9**: which calls run on a dirty scheduler, on the page of `Libsodium`.
-- **S9**: the README checks the archive's digest before `ern install`.
-
-## Known issues
-
-- **C106**: the line on the length checks gains `open`'s upper bound, and `Aes256Gcm`'s public functions on a processor with the instructions.
 
 ## The release's
 
 - **C3, K1**: `VERSION` ends in `-dev` from the commit after 0.3.0's tag and not before, as the log's *Ernest 0.17.0 and template v0.17.0, v0.17.1 and v0.17.2* says.
 
-## Ernest's
-
-- **K15**, **C19**, **C23 with C119**, and **C121** are read against its tracker and filed. **C24** is its #166, and **S10** its #165.
-
 ## Dropped
 
 - **C15**, **C18**, **C108**: the order of `Box.sharedKey`'s arguments is libsodium's, as the review of 2026-12-20 sorted it. Each example reads alone. The AEAD modules keep one shape, and a limit no host reaches costs one comparison.
+- **C19**: Ernest declined a reader of tuples in #14. **D11**: the placeholder shows a version's form, and is the template's.
 - **C115**: each `randomKey` calls the function libsodium gives for that key, which is libsodium's to change.
 - **C20, C21, C22, C117, C118, K16**: Ernest has answered each, in #13, #49, #98, #99 and #134. **C120, K17**: the report's own rules, §8.4 and §2.1. **K14**: Ernest's #75 and #129 decided the *Since* line.
 - **C25, D15**: two cold readers asked where the binding's `ebin` comes from on the page they had open.

@@ -21,7 +21,8 @@
 //!
 //! **No sender.** Anyone who holds the public key can encapsulate to it, so
 //! the recipient learns nothing of who sent a ciphertext. A program that must
-//! know the sender signs as well, with `Libsodium.Signature`.
+//! know the sender signs as well, with `Libsodium.Signature`, whose signatures
+//! are not post-quantum secure.
 //!
 //! **A secret box's key, fresh for each message.** `encapsulate` answers a
 //! `Libsodium.SecretBox.Key`, another at each call, which seals and opens with
@@ -39,8 +40,13 @@
 //! **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
 //! module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
 //! outside bytes. `publicKeyFromBytes` refuses a public key that libsodium
-//! refuses to encapsulate to, so `encapsulate` never fails. A `PublicKey` has
-//! equality, and a `SecretKey` has none. `Io.show` writes each as `<abstract>`.
+//! refuses to encapsulate to, so `encapsulate` never fails. It also refuses one
+//! whose last 32 bytes, its X25519 part, are a key that
+//! `Libsodium.Box.publicKeyFromBytes` refuses, so a public key has one
+//! encoding. X-Wing hashes that part into the key it encapsulates, so a sender
+//! who held a second encoding would seal under another key than the recipient
+//! gets. A `PublicKey` has equality, and a `SecretKey` has none. `Io.show`
+//! writes each as `<abstract>`.
 //!
 //! **No key is wiped.** A key's bytes, an encapsulated key's among them, stay
 //! in the node's memory until the host collects them, and nothing in the
@@ -232,6 +238,8 @@ export fn decapsulate(ciphertext : Bytes,
 foreign fn rawDecapsulate(ciphertext : Bytes, secretBytes : Bytes) : Foreign.Term =
     "libsodium_crypto_kem:dec/2"
 
+// The secret box's key that a shared secret's bytes are. Every shared secret
+// is 32 bytes, a secret box's key.
 fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
     match SecretBox.keyFromBytes(bytes) {
         Some(key) -> key
@@ -239,7 +247,10 @@ fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
     }
 
 /// The public key that bytes hold. Bytes that are not `publicKeySize` long, or
-/// that hold a key libsodium refuses to encapsulate to, answer `None`.
+/// that hold a key libsodium refuses to encapsulate to, answer `None`. So do
+/// bytes whose last 32, the key's X25519 part, are a key that
+/// `Libsodium.Box.publicKeyFromBytes` refuses, a second encoding of a key among
+/// them.
 ///
 /// ### Examples
 ///
@@ -256,14 +267,17 @@ fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
 /// }
 /// // => #(true, None)
 /// ```
-export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
-    if Bytes.size(bytes) == publicKeySize then
+export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) = {
+    let x25519Part = Bytes.drop(bytes, publicKeySize - Box.publicKeySize);
+    if Bytes.size(bytes) == publicKeySize && Option.isSome(Box.publicKeyFromBytes(x25519Part)) then
         match Foreign.toInt(rawEncapsulateDeterministic(bytes, probeSeed)) {
             Some(_) -> None
-          | None -> Some(PublicKey(bytes))
+          // A copy, since the host keeps the whole message behind a part of more than 64 bytes.
+          | None -> Some(PublicKey(Bytes.repeat(bytes, 1)))
         }
     else
         None
+}
 
 // The seed of the encapsulation that publicKeyFromBytes tries on a key.
 // libsodium refuses a key whose ML-KEM part is out of range, or whose X25519
@@ -430,6 +444,51 @@ let publicKeyConverts =
                                Option.map(publicKeyFromBytes(bytes), publicKeyToBytes)),
                              #(Some(pairPublic), None, None, None, None, None, Some(bytes)))
               })
+
+// design §12: publicKeyFromBytes refuses a key whose X25519 part is a second
+// encoding, as Box.publicKeyFromBytes does: a key pair's public key with its
+// highest bit set, and with 2^255 - 17 and 2^255 - 1 as its X25519 part. It
+// takes the key's own bytes, and 2^255 - 21 as that part.
+let secondEncodingsRefused =
+    Test.Case(name = "publicKeyFromBytes refuses a second encoding of the X25519 part",
+              run = fn() = {
+                  let #(pairPublic, _) = keyPair();
+                  let bytes = publicKeyToBytes(pairPublic);
+                  let mlKemPart = Bytes.slice(bytes, 0, publicKeySize - 32);
+                  let ones = Bytes.repeat(<<255>>, 30);
+                  let belowPrime = <<mlKemPart:bytes, 235, ones:bytes, 127>>;
+                  Test.equal(#(publicKeyFromBytes(bytes),
+                               publicKeyFromBytes(withHighestBit(bytes)),
+                               publicKeyFromBytes(<<mlKemPart:bytes, 239, ones:bytes, 127>>),
+                               publicKeyFromBytes(<<mlKemPart:bytes, 255, ones:bytes, 127>>),
+                               Option.map(publicKeyFromBytes(belowPrime), publicKeyToBytes)),
+                             #(Some(pairPublic), None, None, None, Some(belowPrime)))
+              })
+
+// The bytes of a public key with the highest bit of the last octet set, which
+// X25519 reads past.
+fn withHighestBit(bytes : Bytes) : Bytes =
+    match bytes {
+        <<first:bytes-size(publicKeySize - 1), last>> -> <<first:bytes, Int.bitOr(last, 128)>>
+      | _ -> fault("a public key is 1216 bytes")
+    }
+
+// design §4: a public key cut from a message of 1,000,000 bytes holds its own
+// bytes alone.
+let publicKeyHoldsItself =
+    Test.Case(name = "a public key cut from a long message holds its own size", run = fn() = {
+        let #(pairPublic, _) = keyPair();
+        let rest = Bytes.repeat(<<7>>, 1_000_000 - publicKeySize);
+        let message = <<publicKeyToBytes(pairPublic):bytes, rest:bytes>>;
+        let cut = publicKeyFromBytes(Bytes.slice(message, 0, publicKeySize));
+        Test.equal(Option.map(cut, fn(publicKey) = referencedSize(publicKeyToBytes(publicKey))),
+                   Some(publicKeySize))
+    })
+
+// The size of what the host keeps for bytes: of the whole message they were cut
+// from, where they refer to it.
+foreign fn referencedSize(bytes : Bytes) : Int =
+    "binary:referenced_byte_size/1"
 
 // design §4, §12: secretKeyFromBytes checks the length alone, and
 // secretKeyToBytes answers the bytes it took.

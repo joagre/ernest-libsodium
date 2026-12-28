@@ -1,10 +1,10 @@
 //! SHA-256, FIPS 180-4, from libsodium's SHA-2 hashes, `crypto_hash_sha256`.
 //!
-//! A digest is a fingerprint of a message: the same message always has the
-//! same digest, and a message changed in any byte has another. libsodium
-//! binds SHA-256 for interoperability, where a protocol, a file format or
-//! another program names it. For a program's own fingerprints, use
-//! `Libsodium.GenericHash`, as libsodium asks.
+//! A digest stands for a message: the same message always has the same digest,
+//! and no one is known to find two messages with one digest. libsodium has
+//! SHA-256 for interoperability, where a protocol, a file format or another
+//! program names it. For a program's own hashes, use `Libsodium.GenericHash`,
+//! as libsodium asks.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
 //! path, as the page of `Libsodium` says. A program that names the library in
@@ -49,9 +49,8 @@
 //! ## See also
 //!
 //! `Libsodium.Sha512`, `Libsodium.Sha3256` and `Libsodium.Sha3512`, the other
-//! SHA-2 and SHA-3 hashes, `Libsodium.GenericHash` for a program's own
-//! fingerprints, and `Libsodium.HmacSha256` and `Libsodium.Authentication`
-//! for a MAC.
+//! SHA-2 and SHA-3 hashes, `Libsodium.GenericHash` for a program's own hashes,
+//! and `Libsodium.HmacSha256` and `Libsodium.Authentication` for a MAC.
 //!
 //! since 0.1.0
 

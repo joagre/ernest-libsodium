@@ -19,22 +19,25 @@
 //! A run against a checkout of the library names the checkout's `erl` by
 //! `--libs-dir`.
 //!
-//! **Nonces.** Seal at most one message with a nonce under a key. At 8 bytes,
-//! nonces drawn at random repeat too soon, so the module draws none. A program
-//! makes each nonce by `nonceFromBytes`, from a counter or from what its
-//! protocol gives. libsodium advises drawing the first nonce at random and
-//! incrementing it for each later message under the key.
-//! `Libsodium.RandomBytes.draw(nonceSize)` draws the first nonce's bytes, and
-//! `Libsodium.Helpers.increment` answers each later nonce's bytes from the
-//! previous nonce's bytes.
+//! **Nonces.** Seal at most one message with a nonce under a key. A nonce used
+//! twice shows anyone who sees both ciphertexts how the messages differ, and
+//! lets them forge others under that nonce. At 8 bytes, nonces drawn at random
+//! repeat too soon, so the module draws none. A program makes each nonce by
+//! `nonceFromBytes`, from a counter or from what its protocol gives. libsodium
+//! advises drawing the first nonce at random and incrementing it for each
+//! later message under the key. `Libsodium.RandomBytes.draw(nonceSize)` draws
+//! the first nonce's bytes, and `Libsodium.Helpers.increment` answers each
+//! later nonce's bytes from the previous nonce's bytes. A counter that starts
+//! again after a restart repeats its nonces, so a program stores it, or draws
+//! a new key.
 //!
 //! **Two directions.** Two parties who seal under one key keep their nonces
 //! apart. libsodium advises a key for each direction, or else one bit of the
 //! nonce set in one direction and clear in the other, with a counter in the
 //! rest.
 //!
-//! **Messages under one key.** libsodium sets no practical limit on how many
-//! messages one key seals.
+//! **Messages under one key.** libsodium caps the messages that one key seals
+//! at 2^48, and recommends changing keys periodically.
 //!
 //! **One purpose to a key.** libsodium asks that a key be used for one purpose
 //! only, so a key that seals ChaCha20-Poly1305 messages is used for nothing
@@ -43,7 +46,9 @@
 //! **Additional data.** `seal` and `open` take additional data, bytes the
 //! message is authenticated with and not encrypted with, such as a header that
 //! travels in the clear. It is the same at both ends, and `<<>>` where there
-//! is none.
+//! is none. Nothing in a ciphertext says who sealed it or when, so one sent
+//! back to its sealer, or sent twice, opens. A program that must refuse those
+//! puts the sender and a number in the additional data, and checks both.
 //!
 //! **The largest message.** `seal` and `sealDetached` fault for a message
 //! longer than 18446744073709551599 bytes, past which libsodium ends the node.

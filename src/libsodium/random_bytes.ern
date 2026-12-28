@@ -62,8 +62,8 @@
 //!
 //! ## See also
 //!
-//! `Libsodium.Box`, `Libsodium.SecretBox` and `Libsodium.PasswordHash`, whose
-//! nonces and salts are drawn by `draw`.
+//! `Libsodium.Box`, `Libsodium.SecretBox` and `Libsodium.PasswordHash`, among
+//! the modules whose nonces and salts `draw` draws.
 //!
 //! since 0.1.0
 
@@ -76,11 +76,12 @@ export let seedSize : Int = 32
 /// ### Errors
 ///
 /// Faults where the host refuses the memory for `count` bytes, with the cause
-/// the binding raises. For a count below 18446744073709551616, 2^64, the
-/// cause begins `foreign function libsodium_randombytes:buf/1 raised error:`
-/// and holds `Can't allocate memory`. For a count of 2^64 or more, which no
-/// host holds, the cause is `foreign function libsodium_randombytes:buf/1
-/// raised error:badarg`.
+/// the binding raises. For a count below 18446744073709551616, 2^64, the cause
+/// begins `foreign function libsodium_randombytes:buf/1 raised error:` and
+/// holds `Can't allocate memory`. For a count of 2^64 or more, which no host
+/// holds, the cause is `foreign function libsodium_randombytes:buf/1 raised
+/// error:badarg`. A host may also grant memory it cannot back, and the node
+/// then ends, so a program bounds a count that another party names.
 ///
 /// ### Examples
 ///
@@ -149,7 +150,8 @@ foreign fn rawRandom() : Int =
 /// Faults where the host refuses the memory for `count` bytes, with a cause
 /// the binding raises, which begins `foreign function
 /// libsodium_randombytes:buf_deterministic/2 raised error:` and holds `Can't
-/// allocate memory`.
+/// allocate memory`. A host may also grant memory it cannot back, and the node
+/// then ends, so a program bounds a count that another party names.
 ///
 /// ### Examples
 ///
@@ -201,18 +203,17 @@ let drawsDiffer = Test.Case(name = "two draws of 32 bytes differ", run = fn() = 
 // design §9: drawInt answers a number from 0 to below the bound, 0 for a bound
 // of 1, and below 2^32 for the bounds 2^32 and 2^32 - 1. Over 300 draws below
 // 3 each of 0, 1 and 2 comes, and one fails to with a chance below 10^-52.
-let drawIntRanges =
-    Test.Case(name = "drawInt answers a number below the bound, each in time", run = fn() = {
-        let draws = fn(bound, count) = List.map(List.range(1, count), fn(_) = drawInt(bound));
-        let below = fn(bound) = List.all(draws(bound, 20), fn(drawn) = drawn >= 0 && drawn < bound);
-        Test.equal(#(List.sort(List.unique(draws(3, 300))),
-                     List.unique(draws(1, 20)),
-                     below(2),
-                     below(1000),
-                     below(maximumBound - 1),
-                     below(maximumBound)),
-                   #([0, 1, 2], [0], true, true, true, true))
-    })
+let drawIntRanges = Test.Case(name = "drawInt answers a number below the bound", run = fn() = {
+    let draws = fn(bound, count) = List.map(List.range(1, count), fn(_) = drawInt(bound));
+    let below = fn(bound) = List.all(draws(bound, 20), fn(drawn) = drawn >= 0 && drawn < bound);
+    Test.equal(#(List.sort(List.unique(draws(3, 300))),
+                 List.unique(draws(1, 20)),
+                 below(2),
+                 below(1000),
+                 below(maximumBound - 1),
+                 below(maximumBound)),
+               #([0, 1, 2], [0], true, true, true, true))
+})
 
 // design §9: drawInt faults for a bound below 1 with Random.nextInt's cause,
 // and for a bound above 2^32 with a cause of the same form.

@@ -1,13 +1,12 @@
 //! HKDF-SHA-512, RFC 5869, from libsodium's HKDF,
 //! `crypto_kdf_hkdf_sha512`.
 //!
-//! Use it for keys from material that is not a uniform key, such as the
-//! shared secret of a Diffie-Hellman exchange or a secret a protocol hands
-//! over. Use it too where a protocol names HKDF over SHA-512.
-//! libsodium binds it for such protocols, and recommends
-//! `Libsodium.HkdfSha256` where a program has the choice. Where no protocol
-//! asks for HKDF and the program holds a uniform master key,
-//! `Libsodium.KeyDerivation` is simpler.
+//! Use it for keys from material that is not a uniform key, such as the shared
+//! secret of a Diffie-Hellman exchange or a secret a protocol hands over. Use
+//! it too where a protocol names HKDF over SHA-512. libsodium has it for such
+//! protocols, and recommends `Libsodium.HkdfSha256` where a program has the
+//! choice. Where no protocol asks for HKDF and the program holds a uniform
+//! master key, `Libsodium.KeyDerivation` is simpler.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
 //! path, as the page of `Libsodium` says. A program that names the library in

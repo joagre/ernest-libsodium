@@ -19,6 +19,10 @@
 //! **What does not open.** `open` answers `None` for a ciphertext that was
 //! forged, cut short or sealed to another public key, whatever its length.
 //!
+//! **Not post-quantum.** libsodium notes that sealed boxes, over X25519, are
+//! not secure against a quantum computer. For a new protocol it names key
+//! encapsulation, `Libsodium.KeyEncapsulation`.
+//!
 //! **Keys.** The keys are `Libsodium.Box.PublicKey` and
 //! `Libsodium.Box.SecretKey`, whose rules hold here: a `PublicKey` has
 //! equality and a `SecretKey` none, and `Io.show` writes each as `<abstract>`.

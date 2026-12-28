@@ -252,7 +252,7 @@ fn pointUnlessIdentity(bytes : Bytes) : Option(Point) =
     if bytes == identityBytes then None else Some(Point(bytes))
 
 // The identity's canonical encoding: y is 1 and x is 0.
-let identityBytes : Bytes = <<1, 0:size(248)>>
+let identityBytes : Bytes = <<1, Bytes.repeat(<<0>>, 31):bytes>>
 
 /// The point multiplied by the scalar, and `None` for a scalar of zero, whose
 /// product is the identity.

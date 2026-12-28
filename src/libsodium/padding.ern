@@ -65,8 +65,11 @@
 /// block size added, with the cause the binding raises. For a sum below 2^64,
 /// the cause begins `foreign function libsodium_utils:pad/2 raised error:` and
 /// holds `Can't allocate memory`. For a sum of 2^64 or more, which no host
-/// holds, the cause is
-/// `foreign function libsodium_utils:pad/2 raised error:badarg`.
+/// holds, the cause is `foreign function libsodium_utils:pad/2 raised
+/// error:badarg`. A host may also grant memory it cannot back, and the node
+/// then ends. A large block size also holds one of the node's schedulers while
+/// the padding is written, half a second for 256 MiB. So a program bounds a
+/// block size that another party names.
 ///
 /// ### Examples
 ///
@@ -80,7 +83,7 @@ export fn pad(message : Bytes, blockSize : Int) : Option(Bytes) =
     if blockSize < 1 || blockSize > maximumBlockSize then None else Some(rawPad(message, blockSize))
 
 // The largest block size the binding takes, 2^64 - 1, a size_t's largest.
-let maximumBlockSize : Int = Int.shiftLeft(1, 64) - 1
+let maximumBlockSize : Int = 0xFFFF_FFFF_FFFF_FFFF
 
 foreign fn rawPad(message : Bytes, blockSize : Int) : Bytes =
     "libsodium_utils:pad/2"

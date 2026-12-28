@@ -20,10 +20,11 @@
 //! `--libs-dir`.
 //!
 //! **Nonces.** Use a nonce for one message under a key, which nothing checks.
-//! Two messages under one key and nonce share a keystream, so the exclusive
-//! or of their ciphertexts is that of the messages. `randomNonce` draws a
-//! nonce at random, which libsodium calls safe: at 24 bytes, two drawn nonces
-//! do not repeat in practice. A counter serves too.
+//! Two messages under one key and nonce share a keystream, so the exclusive or
+//! of their ciphertexts is that of the messages. `randomNonce` draws a nonce
+//! at random, which libsodium calls safe: at 24 bytes, two drawn nonces do not
+//! repeat in practice. A counter serves too, kept as the page of
+//! `Libsodium.Helpers` says.
 //!
 //! **From the first block.** libsodium's `crypto_stream` combines every
 //! message with the keystream from its first block, so the module has no
@@ -134,11 +135,12 @@ export fn randomNonce() : Nonce =
 ///
 /// Faults where the host refuses the memory for `size` bytes, with the cause
 /// the binding raises. For a size below 18446744073709551616, 2^64, the cause
-/// begins
-/// `foreign function libsodium_crypto_stream:crypto_stream/3 raised error:` and
-/// holds `Can't allocate memory`. For a size of 2^64 or more, which no host
-/// holds, the cause is `foreign function
-/// libsodium_crypto_stream:crypto_stream/3 raised error:badarg`.
+/// begins `foreign function libsodium_crypto_stream:crypto_stream/3 raised
+/// error:` and holds `Can't allocate memory`. For a size of 2^64 or more,
+/// which no host holds, the cause is `foreign function
+/// libsodium_crypto_stream:crypto_stream/3 raised error:badarg`. A host may
+/// also grant memory it cannot back, and the node then ends, so a program
+/// bounds a size that another party names.
 ///
 /// ### Examples
 ///

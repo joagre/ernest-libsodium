@@ -15,9 +15,21 @@
 //! `--libs-dir`.
 //!
 //! **Nonces.** Seal at most one message with a nonce between two key pairs, in
-//! either direction, since both directions share one key. `randomNonce` draws
-//! a nonce at random, as libsodium advises: at 24 bytes, two drawn nonces do
-//! not repeat in practice.
+//! either direction, since both directions share one key. A nonce used twice
+//! shows anyone who sees both ciphertexts how the messages differ, and lets
+//! them forge others under that nonce. `randomNonce` draws a nonce at random,
+//! as libsodium advises: at 24 bytes, two drawn nonces do not repeat in
+//! practice.
+//!
+//! **At either end, and again.** A box that opens was sealed by one of the two
+//! parties, and nothing in it says which, or when. One sent back to its sealer
+//! opens there, and one sent twice opens twice. So a program names the sender
+//! in the message and numbers its messages, or seals under the two keys of
+//! `Libsodium.KeyExchange`, one for each direction.
+//!
+//! **Not post-quantum.** libsodium notes that boxes, over X25519, are not
+//! secure against a quantum computer. For a new protocol it names key
+//! encapsulation, `Libsodium.KeyEncapsulation`.
 //!
 //! **What does not open.** `open` and its kin answer `None` for a ciphertext
 //! that was forged, cut short or sealed under other keys or another nonce,
@@ -457,10 +469,7 @@ foreign fn rawOpenDetachedAfternm(ciphertext : Bytes,
 export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
     match bytes {
         <<number:size(publicKeySize * 8)-little>> when number < fieldPrime ->
-            match Foreign.toBytes(rawScalarmult(probeScalar, bytes)) {
-                Some(_) -> Some(PublicKey(bytes))
-              | None -> None
-            }
+            Option.map(Foreign.toBytes(rawScalarmult(probeScalar, bytes)), fn(_) = PublicKey(bytes))
       | _ ->
             None
     }
@@ -480,7 +489,7 @@ foreign fn rawScalarmult(scalar : Bytes, point : Bytes) : Foreign.Term =
     "libsodium_crypto_scalarmult:crypto_scalarmult/2"
 
 /// The bytes of a public key, as libsodium writes them.
-export fn publicKeyToBytes(PublicKey(bytes) as key : PublicKey) : Bytes =
+export fn publicKeyToBytes(PublicKey(bytes) as publicKey : PublicKey) : Bytes =
     bytes
 
 /// The secret key that bytes hold. Bytes that are not `secretKeySize` long
@@ -502,7 +511,7 @@ export fn secretKeyFromBytes(bytes : Bytes) : Option(SecretKey) =
     if Bytes.size(bytes) == secretKeySize then Some(SecretKey(bytes)) else None
 
 /// The bytes of a secret key, as libsodium writes them.
-export fn secretKeyToBytes(SecretKey(bytes) as key : SecretKey) : Bytes =
+export fn secretKeyToBytes(SecretKey(bytes) as secretKey : SecretKey) : Bytes =
     bytes
 
 /// The nonce that bytes hold. Bytes that are not `nonceSize` long answer
@@ -806,9 +815,9 @@ let publicKeyConverts =
 
 // design §5: publicKeyFromBytes refuses a second encoding of a key: a key
 // pair's public key with the highest bit set, 2^255 - 19, which encodes 0,
-// and 2^255 - 1, the highest bit cleared, which encodes 18; it takes the
-// key's own bytes, and 2^255 - 21, the highest number below the prime that is
-// of no low order.
+// 2^255 - 17, which encodes 2, and 2^255 - 1, the highest bit cleared, which
+// encodes 18; it takes the key's own bytes, and 2^255 - 21, the highest number
+// below the prime that is of no low order.
 let secondEncodingsRefused =
     Test.Case(name = "publicKeyFromBytes refuses the highest bit and 2^255 - 19 or more",
               run = fn() = {
@@ -819,9 +828,10 @@ let secondEncodingsRefused =
                   Test.equal(#(publicKeyFromBytes(bytes),
                                publicKeyFromBytes(withHighestBit(bytes)),
                                publicKeyFromBytes(<<237, ones:bytes, 127>>),
+                               publicKeyFromBytes(<<239, ones:bytes, 127>>),
                                publicKeyFromBytes(<<255, ones:bytes, 127>>),
                                Option.map(publicKeyFromBytes(belowPrime), publicKeyToBytes)),
-                             #(Some(pairPublic), None, None, None, Some(belowPrime)))
+                             #(Some(pairPublic), None, None, None, None, Some(belowPrime)))
               })
 
 // The bytes of a public key with the highest bit of the last octet set, which

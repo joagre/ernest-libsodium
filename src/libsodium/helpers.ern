@@ -13,15 +13,18 @@
 //! rather than with `==`, whose time tells an attacker how many of the first
 //! bytes match.
 //!
-//! **Hexadecimal.** `toHex` and `fromHex` write and read bytes in hexadecimal
-//! in a time that depends on the size alone, so that writing a key out tells
-//! nothing of it by the time it takes. For any other bytes, Ernest's
+//! **Hexadecimal.** `toHex` writes bytes in hexadecimal in a time that depends
+//! on the size alone, so that writing a key out tells nothing of it by the
+//! time it takes. `fromHex` reads a text of digits alone in such a time too,
+//! and stops at the first character it refuses. For any other bytes, Ernest's
 //! `Bytes.toHex` and `Bytes.fromHex` serve as well.
 //!
 //! **Base64.** `toBase64` and `fromBase64` write and read bytes in one of the
 //! four variants of `Base64`. Base64 hides nothing: anyone who sees the text
 //! reads the bytes. To keep them secret, seal them first, with
-//! `Libsodium.SecretBox` or an AEAD module.
+//! `Libsodium.SecretBox` or an AEAD module. For the padded original alphabet
+//! and no skipped characters, Ernest's `Base64.encode` and `Base64.decode`
+//! serve as well.
 //!
 //! **Skipped characters.** `fromHex` and `fromBase64` skip the characters of
 //! `ignore` that they do not read, such as the colons of `69:fc` or the line
@@ -37,7 +40,11 @@
 //! number wraps around past its largest value, to zero.
 //!
 //! **A nonce kept as a counter.** A party that numbers its messages keeps its
-//! nonce as such a number: `increment` gives each message the next nonce. The
+//! nonce as such a number: `increment` gives each message the next nonce. Two
+//! parties who seal under one key never count through the same nonces: each
+//! direction has a key of its own, or one bit of the nonce is set in one
+//! direction and clear in the other. A counter that starts again after a
+//! restart repeats its nonces, so a program stores it, or draws a new key. The
 //! receiver refuses a message whose nonce `compareNumbers` does not find above
 //! the last one it opened, so a message replayed is refused.
 //!
@@ -56,8 +63,8 @@
 //! // => true
 //! ```
 //!
-//! A secret box's nonce kept as a counter, and the order in which a receiver
-//! checks that each nonce is above the last one it opened:
+//! A secret box's nonce that one party alone counts, and the order in which a
+//! receiver checks that each nonce is above the last one it opened:
 //!
 //! ```ernest
 //! use Libsodium.Helpers
@@ -137,11 +144,11 @@ export fn toHex(bytes : Bytes) : String =
 foreign fn rawBin2hex(bytes : Bytes) : String =
     "libsodium_utils:bin2hex/1"
 
-/// The bytes a text writes in hexadecimal, two digits a byte in either case,
-/// in a time that depends on the size alone. It skips each character of
-/// `ignore` that does not split a pair of digits, before the first pair and
-/// after the last too, and `""` skips none. It reads a hexadecimal digit of
-/// `ignore` as a digit.
+/// The bytes a text writes in hexadecimal, two digits a byte in either case. A
+/// text of digits alone takes a time that depends on the size alone. It skips
+/// each character of `ignore` that does not split a pair of digits, before the
+/// first pair and after the last too, and `""` skips none. It reads a
+/// hexadecimal digit of `ignore` as a digit.
 ///
 /// A text answers `None` for an odd count of digits, for a character of
 /// `ignore` between the two digits of a pair, and for any other character. An
@@ -194,9 +201,10 @@ foreign fn rawBin2base64(bytes : Bytes, variant : Foreign.Term) : String =
 /// without padding, and answers `None` under a padded one, which finds its
 /// padding missing.
 ///
-/// A text that is no Base64 of the variant answers `None`: one of another
-/// variant's alphabet, one whose padding is missing, extra or not wanted, and
-/// one that holds any other character. An `ignore` that holds a character
+/// A text that is no Base64 of the variant answers `None`. Such a text holds a
+/// character outside the variant's alphabet, or its padding is missing, extra
+/// or not wanted. Or it is a character too long, or its last character holds
+/// bits that no byte takes, as in `Zh==`. An `ignore` that holds a character
 /// outside ASCII or a NUL answers `None`.
 ///
 /// ### Examples

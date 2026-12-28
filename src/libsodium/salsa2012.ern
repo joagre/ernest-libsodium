@@ -20,13 +20,14 @@
 //! `--libs-dir`.
 //!
 //! **Nonces.** Use a nonce for one message under a key, which nothing checks.
-//! Two messages under one key and nonce share a keystream, so the exclusive
-//! or of their ciphertexts is that of the messages. At 8 bytes, nonces drawn
-//! at random repeat too soon, so the module draws none. A program makes each
+//! Two messages under one key and nonce share a keystream, so the exclusive or
+//! of their ciphertexts is that of the messages. At 8 bytes, nonces drawn at
+//! random repeat too soon, so the module draws none. A program makes each
 //! nonce by `nonceFromBytes`, from a counter or from what its protocol gives.
 //! libsodium advises incrementing the previous nonce for each message under
 //! the key. `Libsodium.Helpers.increment` answers the next nonce's bytes from
-//! the previous nonce's bytes.
+//! the previous nonce's bytes. Its page says how two parties under one key
+//! count apart, and what a restart does.
 //!
 //! **Fewer rounds.** Salsa20/12 runs 12 of Salsa20's 20 rounds, so it is
 //! faster and keeps a smaller margin of security. libsodium prefers the full
@@ -140,10 +141,11 @@ foreign fn rawKeygen() : Bytes =
 /// the binding raises. For a size below 18446744073709551616, 2^64, the cause
 /// begins `foreign function
 /// libsodium_crypto_stream_salsa2012:crypto_stream_salsa2012/3 raised error:`
-/// and holds `Can't allocate memory`. For a size of 2^64 or more, which no host
-/// holds, the cause is `foreign function
+/// and holds `Can't allocate memory`. For a size of 2^64 or more, which no
+/// host holds, the cause is `foreign function
 /// libsodium_crypto_stream_salsa2012:crypto_stream_salsa2012/3 raised
-/// error:badarg`.
+/// error:badarg`. A host may also grant memory it cannot back, and the node
+/// then ends, so a program bounds a size that another party names.
 ///
 /// ### Examples
 ///

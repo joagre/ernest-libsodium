@@ -2,38 +2,9 @@
 
 *The Importance of Being Ernest, a Trivial Comedy for Serious People*
 
-This library is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium 1.0.22 into a NIF. `Libsodium.version()` answers the version of libsodium that the binding compiles in, and the library has a module for each of these pages of libsodium's documentation:
+This library is [libsodium](https://libsodium.org), the cryptography library, for [Ernest](https://ernest-lang.org). It stands over the Erlang binding [`libsodium`](https://github.com/potatosalad/erlang-libsodium), which compiles libsodium 1.0.22 into a NIF. `Libsodium.version()` answers the version of libsodium that the binding compiles in.
 
-- public-key authenticated encryption, `Libsodium.Box`;
-- sealed boxes, `Libsodium.SealedBox`;
-- secret-key authenticated encryption, `Libsodium.SecretBox`;
-- password hashing, `Libsodium.PasswordHash`;
-- random data, `Libsodium.RandomBytes`;
-- public-key signatures, `Libsodium.Signature`;
-- key exchange, `Libsodium.KeyExchange`;
-- key encapsulation, `Libsodium.KeyEncapsulation`;
-- encrypted streams, `Libsodium.SecretStream`;
-- authenticated encryption with additional data, a module for each construction: `Libsodium.XChaCha20Poly1305`, `Libsodium.Aegis256`, `Libsodium.Aegis128L`, `Libsodium.Aes256Gcm`, `Libsodium.ChaCha20Poly1305Ietf` and `Libsodium.ChaCha20Poly1305`;
-- secret-key authentication, `Libsodium.Authentication`;
-- HMAC-SHA-2, a module for each function: `Libsodium.HmacSha256`, `Libsodium.HmacSha512` and `Libsodium.HmacSha512256`;
-- IP address encryption, a module for each variant: `Libsodium.IpCrypt.Deterministic`, `Libsodium.IpCrypt.NonDeterministic`, `Libsodium.IpCrypt.ExtendedNonDeterministic` and `Libsodium.IpCrypt.PrefixPreserving`;
-- generic hashing, `Libsodium.GenericHash`;
-- key derivation, `Libsodium.KeyDerivation`;
-- HKDF, a module for each hash function: `Libsodium.HkdfSha256` and `Libsodium.HkdfSha512`;
-- short-input hashing, `Libsodium.ShortHash`;
-- extendable output functions, a module for each function: `Libsodium.TurboShake128`, `Libsodium.TurboShake256`, `Libsodium.Shake128` and `Libsodium.Shake256`;
-- helpers, `Libsodium.Helpers`;
-- padding, `Libsodium.Padding`;
-- point multiplication over Curve25519, `Libsodium.X25519`;
-- arithmetic over edwards25519, `Libsodium.Ed25519`;
-- the ristretto255 group, `Libsodium.Ristretto255`;
-- the scrypt memory-hard function, `Libsodium.Scrypt`;
-- the SHA-2 and SHA-3 hashes, a module for each function: `Libsodium.Sha256`, `Libsodium.Sha512`, `Libsodium.Sha3256` and `Libsodium.Sha3512`;
-- single-message authentication, `Libsodium.OneTimeAuthentication`;
-- key encapsulation by ML-KEM768 alone, `Libsodium.MlKem768`;
-- stream ciphers, a module for each cipher: `Libsodium.XSalsa20`, `Libsodium.XChaCha20`, `Libsodium.ChaCha20`, `Libsodium.ChaCha20Ietf`, `Libsodium.Salsa20` and `Libsodium.Salsa2012`;
-- HChaCha20, which libsodium's page of key derivation describes for extending a nonce, `Libsodium.HChaCha20`;
-- the Keccak-f[1600] permutation, `Libsodium.Keccak1600`.
+It covers public-key and secret-key encryption, sealed boxes, encrypted streams, signatures, key exchange, key encapsulation, password hashing, hashing and key derivation, message authentication, random data, and libsodium's advanced functions, such as the curves and the stream ciphers. The page of [`Libsodium`](https://ernest-lang.org/packages/ernest-libsodium/libsodium.html) lists every module.
 
 The module pages stand at [ernest-lang.org/packages/ernest-libsodium/](https://ernest-lang.org/packages/ernest-libsodium/). Each page there names its release, and `make doc` writes this checkout's under `build/doc/`.
 
@@ -43,11 +14,11 @@ The module pages stand at [ernest-lang.org/packages/ernest-libsodium/](https://e
 
 It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one. Before Ernest's 1.0 a later release may refuse the library: use the release `package.conf` names until a release of the library names the later one. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts. In a checkout, `make test`, `make format`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
 
-Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and lays its `ebin` and `priv` out at the top, `ebin/` and `priv/`, as the archive holds them. The tests take the binding's own `ebin` and `priv` under `erl/` by `--libs-dir erl`, in place of the top ones. `lib/` holds the packages `package.conf` names, and it names none.
+Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and copies its `ebin` and `priv` to the top, `ebin/` and `priv/`, from where `make install` and the archive take them. The tests, and a program run against the checkout, take the binding's own under `erl/`, by `--libs-dir`. `lib/` would hold the packages `package.conf` names. It names none, so there is no `lib/`.
 
-The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding's own README names a C compiler, make and Erlang/OTP 27, and not the autotools. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
+The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The Erlang/OTP that Ernest runs on builds the binding. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
 
-Where only root may write, as under `/usr/local`, run `make` as yourself first, then `sudo env PATH="$PATH" make install`, so that nothing in the checkout is compiled again and its files stay yours. Run `make uninstall` as `sudo env PATH="$PATH" make uninstall`. `env PATH="$PATH"` gives root your `ern` and `erl`, which its own `PATH` may lack. Where you built with `ERN=path/to/ern`, each `sudo` line ends with the same `ERN=path/to/ern`.
+Where only root may write, as under `/usr/local`, run `make` as yourself first, then `sudo env PATH="$PATH" make install`, so that nothing in the checkout is compiled again and its files stay yours. Run `make uninstall` as `sudo env PATH="$PATH" make uninstall`. `env PATH="$PATH"` gives root your `ern` and `erl`, which its own `PATH` may lack. Where you built with `ERN=path/to/ern`, each `sudo` line ends with the same `ERN=path/to/ern`. Both take no `PREFIX` and no `DESTDIR`, and stop where one is given, since they work on the installation of the `ern` that runs.
 
 ```
 make            # builds: the binding under erl/ by its own make, then the library compiled
@@ -86,7 +57,9 @@ ern test --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ern shell --load-path <repo>/build --libs-dir <repo>/erl
 ```
 
-A program that uses the library has no module `Crypto` of its own. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide. A program that names one of the eight is then refused, by its build or only by its run, in words that differ with how it reaches the library. The remedy is to give the program's `Crypto` another name.
+In the shell, `:load Libsodium.SecretBox` puts a module in scope before a line names it.
+
+A program that uses the library must have no module `Crypto` of its own. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide: `ChaCha20`, `ChaCha20Ietf`, `Salsa20`, `Salsa2012`, `SecretStream`, `Sha256`, `XChaCha20` and `XSalsa20`. A program that names one of the eight is then refused, by its build or only by its run, in words that differ with how it reaches the library. The remedy is to give the program's `Crypto` another name.
 
 `examples/secret_box.ern` is a whole program over the library. Its heart seals a message under a secret key, opens it, and shows that a changed ciphertext does not open; the file holds the rest, which prints the lines and checks each:
 
@@ -114,7 +87,7 @@ Beside it, `examples/box.ern` seals a message from one key pair to another, and 
 
 The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from. A page's *Since* line gives this library's version, not the C library's.
 
-`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. While the library is installed, the four commands at this section's start are refused, since `--load-path` and `--libs-dir` would load it a second time. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out. Without a checkout, `ern install libsodium-0.2.0.tar.gz` enters the release's archive, below, into the installation as `make install` does, and `ern uninstall libsodium` takes it out.
+`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. While the library is installed, the four commands at this section's start are refused, since `--load-path` and `--libs-dir` would load it a second time. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out. Without a checkout, `ern install libsodium-0.2.0.tar.gz` enters the release's archive, below, into the installation as `make install` does, and `ern uninstall libsodium` takes it out. `ern install` does not check the archive's digest, so run `sha256sum -c libsodium-0.2.0.tar.gz.sha256` beside the archive first.
 
 A program that names the library in its `package.conf` takes it from the release's archive, which stands with its checksum on the repository's [releases page](https://github.com/joagre/ernest-libsodium/releases), its `sha256` in the `.sha256` file beside it. The program's whole `package.conf`:
 
@@ -144,4 +117,4 @@ Report a security hole privately, through the *Security* tab of [the repository]
 
 ## License
 
-This library is released under the Zero-Clause BSD license, 0BSD, the terms in [`LICENSE`](LICENSE). The C library libsodium is under the ISC license, some of its parts under the two-clause BSD license or dedicated to the public domain. The binding is under the MIT license. All are carried with their notices in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). [`ACKNOWLEDGMENTS.md`](ACKNOWLEDGMENTS.md) names the people the library stands on.
+This library is released under the Zero-Clause BSD license, 0BSD, the terms in [`LICENSE`](LICENSE). The C library libsodium is under the ISC license, and some of its parts are under other free licenses or dedicated to the public domain. The binding is under the MIT license. All are carried with their notices in [`THIRD_PARTY_LICENSES`](THIRD_PARTY_LICENSES). [`ACKNOWLEDGMENTS.md`](ACKNOWLEDGMENTS.md) names the people the library stands on.

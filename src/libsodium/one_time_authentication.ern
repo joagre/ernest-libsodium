@@ -14,10 +14,11 @@
 //! `--libs-dir`.
 //!
 //! **A key authenticates one message.** Two MACs under one key give the key
-//! away, and with it a forger makes a MAC of any message. So a key is drawn
-//! at random for each message, or taken from the first bytes of a stream
-//! cipher's output under a secret key and a nonce used once, as secret boxes
-//! do. Nothing checks which messages a key has met.
+//! away, and with it a forger makes a MAC of any message. So a key is drawn at
+//! random for each message, or taken from the first bytes of a stream cipher's
+//! output under a secret key and a nonce used once, as secret boxes do. Of the
+//! `Parts` that `addPart` makes from one key, one alone is authenticated, for
+//! the same reason. Nothing checks which messages a key has met.
 //!
 //! **A MAC hides nothing.** A MAC shows that a holder of the key made the
 //! message, and the message stays readable by anyone who sees it. To keep it
@@ -202,8 +203,9 @@ export fn startParts(Key(keyBytes) as key : Key) : Parts =
 foreign fn rawInit(keyBytes : Bytes) : State =
     "libsodium_crypto_onetimeauth:init/1"
 
-/// The parts with one more part after them. The parts it took are left as
-/// they were, and still authenticate as they did.
+/// The parts with one more part after them. The parts it took are left as they
+/// were. A program authenticates only one of the two, since a MAC of each,
+/// under one key, gives the key away.
 ///
 /// ### Examples
 ///
@@ -213,13 +215,11 @@ foreign fn rawInit(keyBytes : Bytes) : State =
 /// {
 ///     let key = OneTimeAuthentication.randomKey();
 ///     let first = OneTimeAuthentication.addPart(OneTimeAuthentication.startParts(key), <<1, 2>>);
-///     let before = OneTimeAuthentication.authenticateParts(first);
-///     let longer = OneTimeAuthentication.addPart(first, <<3>>);
-///     #(OneTimeAuthentication.authenticateParts(first) == before,
-///       OneTimeAuthentication.authenticateParts(longer)
-///           == OneTimeAuthentication.authenticate(<<1, 2, 3>>, key))
+///     let whole = OneTimeAuthentication.addPart(first, <<3>>);
+///     OneTimeAuthentication.authenticateParts(whole)
+///         == OneTimeAuthentication.authenticate(<<1, 2, 3>>, key)
 /// }
-/// // => #(true, true)
+/// // => true
 /// ```
 export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
     Parts(rawUpdate(state, part))

@@ -20,13 +20,14 @@
 //! `--libs-dir`.
 //!
 //! **Nonces.** Use a nonce for one message under a key, which nothing checks.
-//! Two messages under one key and nonce share a keystream, so the exclusive
-//! or of their ciphertexts is that of the messages. At 8 bytes, nonces drawn
-//! at random repeat too soon, so the module draws none. A program makes each
+//! Two messages under one key and nonce share a keystream, so the exclusive or
+//! of their ciphertexts is that of the messages. At 8 bytes, nonces drawn at
+//! random repeat too soon, so the module draws none. A program makes each
 //! nonce by `nonceFromBytes`, from a counter or from what its protocol gives.
 //! libsodium advises incrementing the previous nonce for each message under
 //! the key. `Libsodium.Helpers.increment` answers the next nonce's bytes from
-//! the previous nonce's bytes.
+//! the previous nonce's bytes. Its page says how two parties under one key
+//! count apart, and what a restart does.
 //!
 //! **Blocks.** The keystream comes in blocks of 64 bytes, counted from 0.
 //! `xorFromBlock` starts a message at a block, such as to decrypt the middle
@@ -140,7 +141,8 @@ foreign fn rawKeygen() : Bytes =
 /// holds `Can't allocate memory`. For a size of 2^64 or more, which no host
 /// holds, the cause is `foreign function
 /// libsodium_crypto_stream_salsa20:crypto_stream_salsa20/3 raised
-/// error:badarg`.
+/// error:badarg`. A host may also grant memory it cannot back, and the node
+/// then ends, so a program bounds a size that another party names.
 ///
 /// ### Examples
 ///
@@ -183,9 +185,10 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
     "libsodium_crypto_stream_salsa20:xor/3"
 
 /// What `xor` answers for a message that begins `block` blocks of 64 bytes
-/// into the keystream, so the message is combined with the keystream from
-/// that block on. A block below 0 answers `None`, and so does a block from
-/// which the message would run past the counter's last block, 2^64 − 1.
+/// into the keystream, so the message is combined with the keystream from that
+/// block on. A block below 0 answers `None`, and so does a block from which
+/// the message would run past the counter's last block, 2^64 − 1. A message of
+/// no bytes answers no bytes at every block from 0 to 2^64.
 ///
 /// ### Examples
 ///

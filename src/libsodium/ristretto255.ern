@@ -79,7 +79,7 @@
 //!
 //! ## See also
 //!
-//! `Libsodium.Ed25519`, the curve's main subgroup with its cofactor,
+//! `Libsodium.Ed25519`, the main subgroup of a curve with a cofactor,
 //! `Libsodium.X25519` for a protocol that names X25519, and
 //! `Libsodium.Signature`, which signs over edwards25519.
 //!

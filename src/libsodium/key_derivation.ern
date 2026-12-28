@@ -14,10 +14,10 @@
 //!
 //! **An id and a context.** A subkey is named by an id and a context. The id
 //! is a number from 0 to 18446744073709551615, 2^64 − 1, such as a counter or
-//! a user's number. The context names what the subkeys are for, in
-//! `contextSize`, 8, bytes of UTF-8, such as `"Messages"` or `"UserFile"`. One
-//! master key, one id and one context always give the same subkey, and
-//! another id or another context gives another.
+//! a user's number. The context names what the subkeys are for, in exactly 8
+//! bytes of UTF-8, `contextSize`, such as `"Messages"` or `"UserFile"`. One
+//! master key, one id and one context always give the same subkey, and another
+//! id or another context gives another.
 //!
 //! **What a subkey tells.** A subkey tells nothing of the master key, nor of
 //! any other subkey derived from it.

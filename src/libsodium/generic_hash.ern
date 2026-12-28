@@ -1,9 +1,9 @@
 //! Generic hashing, libsodium's `crypto_generichash`, over BLAKE2b.
 //!
-//! A hash is a fingerprint of a message: the same message always has the
-//! same hash, and a message changed in any byte has another. Use it to
-//! identify a message, or a file read in parts, by a short value. Under a key,
-//! the hash is one that only the key's holders compute, a MAC or a PRF.
+//! A hash stands for a message: the same message always has the same hash, and
+//! no one is known to find two messages with one hash. Use it to identify a
+//! message, or a file read in parts, by a short value. Under a key, the hash
+//! is one that only the key's holders compute, a MAC or a PRF.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
 //! path, as the page of `Libsodium` says. A program that names the library in
@@ -47,7 +47,7 @@
 //!
 //! ## Examples
 //!
-//! The fingerprint of a message, 32 bytes in hexadecimal:
+//! The hash of a message, 32 bytes in hexadecimal:
 //!
 //! ```ernest
 //! Option.map(Libsodium.GenericHash.hash(String.toUtf8("hello"), 32), Bytes.toHex)

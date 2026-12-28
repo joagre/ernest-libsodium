@@ -21,6 +21,9 @@
 //! public key gives the same product. Hash it with both public keys before it
 //! serves as a key, as `Libsodium.KeyExchange` does.
 //!
+//! **Not post-quantum.** libsodium notes that X25519 is not secure against a
+//! quantum computer.
+//!
 //! **Keys.** The keys are those of `Libsodium.Box`. `Libsodium.Box.keyPair`
 //! draws a key pair, and `Libsodium.Box.publicKey` answers the public key of
 //! a secret key, the base point multiplied by it. `multiply` never fails,
@@ -167,7 +170,7 @@ let bothEndsAgree =
 // Box makes a public key, a key pair drawn or from a seed, a secret key's
 // public key, bytes and a signing key, and each way it makes a secret key,
 // the all-zero key among them; Box refuses libsodium's list of public keys
-// of low order, the top bit clear and set.
+// of low order, the highest bit clear and set.
 let neverZero = Test.Case(name = "every key Box makes multiplies to no zeros", run = fn() = {
     let #(pairPublic, pairSecret) = Box.keyPair();
     let #(seedPublic, seedSecret) = seedKeyPair(Bytes.repeat(<<42>>, Box.seedSize));
@@ -200,7 +203,8 @@ let neverZero = Test.Case(name = "every key Box makes multiplies to no zeros", r
     let refused =
         List.flatMap(List.map(lowOrder, bytesOf),
                      fn(bytes) =
-                         [Box.publicKeyFromBytes(bytes), Box.publicKeyFromBytes(topBitSet(bytes))]);
+                         [Box.publicKeyFromBytes(bytes),
+                          Box.publicKeyFromBytes(withHighestBit(bytes))]);
     Test.equal(#(List.size(products),
                  List.filter(products,
                              fn(product) =
@@ -218,9 +222,9 @@ fn seedKeyPair(seed : Bytes) : #(Box.PublicKey, Box.SecretKey) =
       | None -> fault("a seed of seedSize bytes gives a key pair")
     }
 
-// The 32 bytes of a public key with the top bit of the last octet set, which
+// The bytes of a public key with the highest bit of the last octet set, which
 // X25519 reads past.
-fn topBitSet(bytes : Bytes) : Bytes =
+fn withHighestBit(bytes : Bytes) : Bytes =
     match bytes {
         <<first:bytes-size(31), last>> -> <<first:bytes, Int.bitOr(last, 128)>>
       | _ -> fault("a key of low order is 32 bytes")

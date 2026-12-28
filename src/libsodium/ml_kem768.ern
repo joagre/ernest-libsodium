@@ -282,7 +282,8 @@ export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) =
     if Bytes.size(bytes) == publicKeySize then
         match Foreign.toInt(rawEncapsulateDeterministic(bytes, probeSeed)) {
             Some(_) -> None
-          | None -> Some(PublicKey(bytes))
+          // A copy, since the host keeps the whole message behind a part of more than 64 bytes.
+          | None -> Some(PublicKey(Bytes.repeat(bytes, 1)))
         }
     else
         None
@@ -536,6 +537,30 @@ let publicKeyConverts =
                                Some(zeros),
                                Some(bytes)))
               })
+
+// design §4: a public key and a secret key, each cut from a message of
+// 1,000,000 bytes, hold their own bytes alone.
+let keysHoldThemselves =
+    Test.Case(name = "a key cut from a long message holds its own size", run = fn() = {
+        let #(pairPublic, pairSecret) = keyPair();
+        let cut = fn(bytes) = {
+            let size = Bytes.size(bytes);
+            let message = <<bytes:bytes, Bytes.repeat(<<7>>, 1_000_000 - size):bytes>>;
+            Bytes.slice(message, 0, size)
+        };
+        let publicCut = publicKeyFromBytes(cut(publicKeyToBytes(pairPublic)));
+        let secretCut = secretKeyFromBytes(cut(secretKeyToBytes(pairSecret)));
+        Test.equal(#(Option.map(publicCut,
+                                fn(publicKey) = referencedSize(publicKeyToBytes(publicKey))),
+                     Option.map(secretCut,
+                                fn(secretKey) = referencedSize(secretKeyToBytes(secretKey)))),
+                   #(Some(publicKeySize), Some(secretKeySize)))
+    })
+
+// The size of what the host keeps for bytes: of the whole message they were cut
+// from, where they refer to it.
+foreign fn referencedSize(bytes : Bytes) : Int =
+    "binary:referenced_byte_size/1"
 
 // design §28: encapsulate answers for every key publicKeyFromBytes takes, the
 // all-zero key and one with its first number 3328 among them.

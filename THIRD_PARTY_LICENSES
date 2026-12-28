@@ -1,6 +1,6 @@
 # Third-party licenses
 
-The code this library stands on that is not its own, each with its license, as the release archive carries it: the archive's `ebin/` holds the binding compiled from the submodule `erl/libsodium`, which `make lib` builds, and its `priv/` the binding's NIF, `libsodium_nif.so`, with libsodium compiled in. libsodium is built whole, so every part named below is in the NIF.
+The code this library stands on that is not its own, each with its license, as the release archive carries it: the archive's `ebin/` holds the binding compiled from the submodule `erl/libsodium`, which `make lib` builds, and its `priv/` the binding's NIF, `libsodium_nif.so`, with libsodium compiled in. The parts named below are those that libsodium's source holds, and a build for one processor leaves some of them out.
 
 ## The binding
 

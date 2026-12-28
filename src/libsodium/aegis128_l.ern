@@ -21,7 +21,8 @@
 //! **Nonces.** Seal at most one message with a nonce under a key.
 //! `randomNonce` draws a nonce at random, which libsodium calls safe for up to
 //! 2^48 messages under one key. A counter serves too, since a nonce must be
-//! unique under its key and need not be unpredictable.
+//! unique under its key and need not be unpredictable. The page of
+//! `Libsodium.Helpers` says how to keep one.
 //!
 //! **Messages under one key.** Under nonces from a counter, libsodium sets no
 //! practical limit on how many messages one key seals.
@@ -33,7 +34,9 @@
 //! **Additional data.** `seal` and `open` take additional data, bytes the
 //! message is authenticated with and not encrypted with, such as a header that
 //! travels in the clear. It is the same at both ends, and `<<>>` where there
-//! is none.
+//! is none. Nothing in a ciphertext says who sealed it or when, so one sent
+//! back to its sealer, or sent twice, opens. A program that must refuse those
+//! puts the sender and a number in the additional data, and checks both.
 //!
 //! **The largest message.** `seal` and `sealDetached` fault for a message
 //! longer than 2305843009213693951 bytes, past which libsodium ends the node.

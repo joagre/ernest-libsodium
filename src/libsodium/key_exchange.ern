@@ -283,6 +283,8 @@ foreign fn rawScalarmultBase(secretBytes : Bytes) : Bytes =
 fn sessionKeysOf(#(incomingBytes, outgoingBytes) : #(Bytes, Bytes)) : SessionKeys =
     SessionKeys(incoming = sessionKey(incomingBytes), outgoing = sessionKey(outgoingBytes))
 
+// The secret box's key that a session key's bytes are. Every session key is 32
+// bytes, a secret box's key.
 fn sessionKey(bytes : Bytes) : SecretBox.Key =
     match SecretBox.keyFromBytes(bytes) {
         Some(key) -> key
@@ -488,8 +490,8 @@ let publicKeyConverts =
 
 // design §11: publicKeyFromBytes refuses every key Box.publicKeyFromBytes
 // refuses, a second encoding of a key among them: a key pair's public key
-// with the highest bit set, 2^255 - 19 and 2^255 - 1, the highest bit
-// cleared; it takes the key's own bytes, and 2^255 - 21, as Box does.
+// with the highest bit set, 2^255 - 19, 2^255 - 17 and 2^255 - 1, the highest
+// bit cleared; it takes the key's own bytes, and 2^255 - 21, as Box does.
 let secondEncodingsRefused =
     Test.Case(name = "publicKeyFromBytes refuses the highest bit and 2^255 - 19 or more",
               run = fn() = {
@@ -500,9 +502,10 @@ let secondEncodingsRefused =
                   Test.equal(#(publicKeyFromBytes(bytes),
                                publicKeyFromBytes(withHighestBit(bytes)),
                                publicKeyFromBytes(<<237, ones:bytes, 127>>),
+                               publicKeyFromBytes(<<239, ones:bytes, 127>>),
                                publicKeyFromBytes(<<255, ones:bytes, 127>>),
                                Option.map(publicKeyFromBytes(belowPrime), publicKeyToBytes)),
-                             #(Some(pairPublic), None, None, None, Some(belowPrime)))
+                             #(Some(pairPublic), None, None, None, None, Some(belowPrime)))
               })
 
 // The bytes of a public key with the highest bit of the last octet set, which

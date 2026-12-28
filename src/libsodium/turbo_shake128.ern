@@ -13,7 +13,7 @@
 //! A run against a checkout of the library names the checkout's `erl` by
 //! `--libs-dir`.
 //!
-//! **Which of the four.** libsodium binds TurboSHAKE128 and TurboSHAKE256, of
+//! **Which of the four.** libsodium has TurboSHAKE128 and TurboSHAKE256, of
 //! RFC 9861, and SHAKE128 and SHAKE256, of FIPS 202. TurboSHAKE runs about
 //! twice as fast as SHAKE, and libsodium recommends TurboSHAKE128 for most
 //! programs. Use SHAKE where a protocol or a standard names it. The number is
@@ -33,8 +33,8 @@
 //! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
 //! message given a part at a time, such as a file read in chunks. Where the
 //! message is split does not change its output, which is the one `hash` gives
-//! the whole. `hashParts` leaves the parts as they were, so asking again for
-//! a larger size answers more of the same output.
+//! the whole. `hashParts` leaves the parts as they were, so asking again for a
+//! larger size answers the same output, made longer.
 //!
 //! **No password hash.** The function is fast, so a guesser tries many
 //! passwords against its output. Hash a password with
@@ -97,11 +97,12 @@ foreign type State
 /// Faults where the host refuses the memory for `size` bytes, with the cause
 /// the binding raises. For a size below 18446744073709551616, 2^64, the cause
 /// begins `foreign function
-/// libsodium_crypto_xof_turboshake128:crypto_xof_turboshake128/2 raised error:`
-/// and holds `Can't allocate memory`. For a size of 2^64 or more, which no host
-/// holds, the cause is `foreign function
 /// libsodium_crypto_xof_turboshake128:crypto_xof_turboshake128/2 raised
-/// error:badarg`.
+/// error:` and holds `Can't allocate memory`. For a size of 2^64 or more,
+/// which no host holds, the cause is `foreign function
+/// libsodium_crypto_xof_turboshake128:crypto_xof_turboshake128/2 raised
+/// error:badarg`. A host may also grant memory it cannot back, and the node
+/// then ends, so a program bounds a size that another party names.
 ///
 /// ### Examples
 ///
@@ -207,16 +208,19 @@ foreign fn rawUpdate(state : State, part : Bytes) : State =
 /// make, under their domain. Where the message is split into parts does not
 /// change it, and `hash` gives the whole message the same output under the
 /// standard domain. The parts are left as they were, so asking again with a
-/// larger size answers more, and a size below 1 answers no bytes, `<<>>`.
+/// larger size answers the same output, made longer, and a size below 1
+/// answers no bytes, `<<>>`.
 ///
 /// ### Errors
 ///
 /// Faults where the host refuses the memory for `size` bytes, with the cause
 /// the binding raises. For a size below 18446744073709551616, 2^64, the cause
-/// begins `foreign function libsodium_crypto_xof_turboshake128:squeeze/2 raised
-/// error:` and holds `Can't allocate memory`. For a size of 2^64 or more, which
-/// no host holds, the cause is `foreign function
-/// libsodium_crypto_xof_turboshake128:squeeze/2 raised error:badarg`.
+/// begins `foreign function libsodium_crypto_xof_turboshake128:squeeze/2
+/// raised error:` and holds `Can't allocate memory`. For a size of 2^64 or
+/// more, which no host holds, the cause is `foreign function
+/// libsodium_crypto_xof_turboshake128:squeeze/2 raised error:badarg`. A host
+/// may also grant memory it cannot back, and the node then ends, so a program
+/// bounds a size that another party names.
 ///
 /// ### Examples
 ///
