@@ -20,10 +20,10 @@
 #                 a library: has nothing to run, and says so
 #   make lib      fills lib/: each package package.conf names unpacked there
 #                 from its archive by ern unpack, and then, in a checkout and
-#                 wherever erl/ stands, each Erlang application under erl/
-#                 built by its own make, the C it builds naming no path of
-#                 the checkout; it then lays the program's Erlang out at the
-#                 top, ebin/ and priv/, as a package holds it
+#                 wherever erl/ stands, each Erlang application ERL_DEPS names
+#                 built under erl/ by its own make, the C it builds naming no
+#                 path of the checkout; it then lays the program's Erlang out
+#                 at the top, ebin/ and priv/, as a package holds it
 #   make doc      the module pages, CommonMark under build/doc/, and the
 #                 manual pages, roff in one directory, build/man/man3/
 #   make format   lays every module out
@@ -42,13 +42,15 @@
 #                 in bin/, build/'s modules, package.conf, VERSION, lib/'s
 #                 packages and the program's Erlang in lib/NAME/, of its
 #                 priv/ what ERL_PRIV names, and the documents in
-#                 share/doc/NAME/
+#                 share/doc/NAME/; a DESTDIR given stands before PREFIX, as
+#                 where a package is staged
 #                 a library: builds, then enters the package, its manual
 #                 pages and its license notices into the installation of the
-#                 ern that runs, by ern install, and takes no PREFIX
+#                 ern that runs, by ern install, and takes no PREFIX and no
+#                 DESTDIR
 #   make uninstall  removes from PREFIX what make install put there, and then
 #                 share/doc, share, lib and bin under it, each where it is
-#                 empty
+#                 empty; it takes the DESTDIR the install was given
 #                 a library: takes the package and its pages out of the
 #                 installation of the ern that runs, by ern uninstall
 #   make clean    removes what the build wrote, stage/ among it, ebin/ and
@@ -85,6 +87,9 @@ export PATH := $(if $(findstring /,$(ERN)),$(abspath $(dir $(ERN))):)$(PATH)
 # Where an application's make install puts the program and make uninstall
 # removes it from; a library's refuses one given.
 PREFIX     ?= /usr/local
+# The directory a packager stages an application's installation in, nothing by
+# default; a library's make install and make uninstall refuse one given.
+DESTDIR    ?=
 
 # Ernest's own libraries stand on every job's load path, and so does each
 # package package.conf names, under lib/, for every job started here (report
@@ -96,14 +101,15 @@ PREFIX     ?= /usr/local
 # that ebin/, through --libs-dir erl, as the launcher has it. ern build and
 # ern doc read no application.
 RUN_LIBS      = $(if $(wildcard erl/.),--libs-dir erl)
-# The programs of examples/; what else stands under it is data, not built.
+# The programs of examples/. An .ern file in a directory under it is a module,
+# built and laid out with them and not run, and any other file is data.
 EXAMPLES      = $(wildcard examples/*.ern)
 VERSION       = $(shell cat VERSION)
 # The paths ERL_PRIV names, each quoted, so that the shell expands none.
 PRIV_PATHS    = $(patsubst %,'%',$(ERL_PRIV))
 # Git on the checkout, read as whoever runs make, whose checkout it need not
 # be, which git refuses unless told it is safe.
-GIT           = git -c safe.directory=$(CURDIR)
+GIT           = git -c safe.directory='$(CURDIR)'
 # The documents make release and make install take, the user's alone:
 # README.md, LICENSE, THIRD_PARTY_LICENSES, ACKNOWLEDGMENTS.md, CHANGES.md and
 # docs/design.md, each where it exists, and the files under examples/,
@@ -123,15 +129,23 @@ DOCS          = $(strip \
 # release is made in a checkout alone, where make test runs. Elsewhere git
 # is not asked, since make expands the recipe before make release refuses.
 SOURCES       = $(if $(wildcard .git),$(shell $(GIT) ls-files src 2>/dev/null))
+# Where make install writes and make uninstall removes: PREFIX, and where a
+# DESTDIR is given, PREFIX under it, one / between them, whether PREFIX begins
+# with one or not. Below, "under PREFIX" means under this directory.
+DEST          = $(if $(DESTDIR),$(DESTDIR:%/=%)/$(PREFIX:/%=%),$(PREFIX))
 # An installation's own directories under PREFIX, beside its launcher.
-TREE          = $(PREFIX)/lib/$(NAME)
-DOC_DIR       = $(PREFIX)/share/doc/$(NAME)
+TREE          = $(DEST)/lib/$(NAME)
+DOC_DIR       = $(DEST)/share/doc/$(NAME)
 # Whether the program is a library, with no launcher at bin/NAME: yes, or
-# nothing.
-LIBRARY      := $(shell test -x bin/$(NAME) || echo yes)
-# A PREFIX given to a library, on make's command line or in the environment,
-# which make install and make uninstall refuse; the default is not given.
-PREFIX_GIVEN  = $(and $(LIBRARY),$(filter command line environment%,$(origin PREFIX)))
+# nothing. A launcher that is not executable, as where a checkout dropped its
+# mode, is refused before any target runs.
+LIBRARY      := $(shell test -e bin/$(NAME) || echo yes)
+$(if $(shell test ! -e bin/$(NAME) || test -x bin/$(NAME) || echo no),\
+    $(error bin/$(NAME) is not executable: chmod +x bin/$(NAME)))
+# A PREFIX or a DESTDIR given to a library, on make's command line or in the
+# environment, which make install and make uninstall refuse; the default PREFIX
+# is not given, and neither is an empty DESTDIR.
+PLACE_GIVEN   = $(and $(LIBRARY),$(filter command line environment%,$(origin PREFIX))$(DESTDIR))
 
 .PHONY: all lib build test examples run doc format release install uninstall clean
 
@@ -156,10 +170,10 @@ all: lib build
 # release does. erlang then lays them out in a directory of mktemp's, removed
 # however the step ends, and the top is written only where it would change:
 # ebin/ and priv/ are each replaced whole by the layout's where same finds
-# them apart, and removed where the layout has none, so that no module
-# removed under erl/ stays, and a make run after make, as make install under
-# sudo, writes nothing there. Elsewhere, as in an unpacked archive, nothing
-# at the top is removed or written.
+# them apart, and removed where the layout has none, so that no module gone
+# from an application's ebin/ stays, and a make run after make, as make
+# install under sudo, writes nothing there. Elsewhere, as in an unpacked
+# archive, nothing at the top is removed or written.
 lib:
 	$(ERN) unpack
 	@test ! -e .git && test ! -d erl || for app in $(ERL_DEPS); do \
@@ -203,11 +217,11 @@ checkout = test -d tools || \
 
 # It runs in a checkout alone, since the checker of the documents stands under
 # tools/, which an archive does not carry, and reads what git tracks; it
-# refuses where tools/ or .git does not stand, and by listed where git does
-# not answer, before its build, which then runs as a make of its own, so that
-# the refusals come first under make -j too. ern format --check names a
-# module not in the layout, in its own words, with the command that lays it
-# out. The documents come last, since one may name what the examples wrote.
+# refuses where tools/ or .git does not stand, and what listed refuses, before
+# its build, which then runs as a make of its own, so that the refusals come
+# first under make -j too. ern format --check names a module not in the
+# layout, in its own words, with the command that lays it out. The documents
+# come last, since a library's doc blocks are read from its compiled modules.
 #
 # A dependent of the program is built too, in a directory of mktemp's removed
 # however the step ends: a package.conf that names the program and the
@@ -218,8 +232,10 @@ checkout = test -d tools || \
 # does, its package.conf names too each directory under lib/ that holds a
 # package.conf, a link put there by hand among them, by its name and its
 # VERSION, after the program's entry, and its lib/ links each to the
-# checkout's; an archive and the lock are passed over. Each ern job of the
-# step runs in the dependent, which takes ERN by its absolute path.
+# checkout's; an archive and the lock are passed over. An entry leaves out
+# the -dev that a VERSION between releases ends in, which no entry holds
+# (report §11.9). Each ern job of the step runs in the dependent, which
+# takes ERN by its absolute path.
 #
 # Where ERL_DEPS names an application, ern run runs the dependent too. Its
 # module holds, for each .beam of each application's ebin, the modules lib
@@ -254,13 +270,13 @@ test:
 	trap 'rm -rf "$$dependent"' EXIT; trap 'exit 1' HUP INT TERM; \
 	mkdir "$$dependent/src" "$$dependent/lib" && \
 	ln -s "$(CURDIR)" "$$dependent/lib/$(NAME)" || exit 1; \
-	entries='{"name": "$(NAME)", "version": "$(VERSION)"}'; \
+	entries='{"name": "$(NAME)", "version": "$(patsubst %-dev,%,$(VERSION))"}'; \
 	for dir in lib/*/; do \
 	    dir=$${dir%/}; \
 	    test -f "$$dir/package.conf" || continue; \
 	    version=$$(tr -d '[:space:]' < "$$dir/VERSION") && \
 	    ln -s "$(CURDIR)/$$dir" "$$dependent/$$dir" || exit 1; \
-	    entries="$$entries, {\"name\": \"$${dir#lib/}\", \"version\": \"$$version\"}"; \
+	    entries="$$entries, {\"name\": \"$${dir#lib/}\", \"version\": \"$${version%-dev}\"}"; \
 	done; \
 	printf '{"ernest": "%s", "packages": [%s]}\n' \
 	    "$$(sed -n 's/.*"ernest" *: *"\([^"]*\)".*/\1/p' package.conf)" "$$entries" \
@@ -298,8 +314,11 @@ else
 	done
 endif
 
-run: all $(RUN_NEEDS)
+# The targets RUN_NEEDS names are made by a make of their own once the program
+# is built, under make -j too.
+run: all
 	@test -x bin/$(NAME) || { echo "$(NAME) is a library: nothing to run"; exit 1; }
+	$(if $(strip $(RUN_NEEDS)),@$(MAKE) --no-print-directory $(RUN_NEEDS))
 	$(strip bin/$(NAME) $(RUN_ARGS))
 
 # The module pages, a CommonMark document for each module under build/doc/
@@ -311,7 +330,10 @@ doc: all
 	$(ERN) doc --doc-root build/doc src
 	$(ERN) doc --man --doc-root build/man src
 
+# The modules laid out in place, in a checkout once listed has passed, since
+# ern format writes a module through a link.
 format:
+	@$(call listed,format)
 	$(strip $(ERN) format src $(wildcard tools test) $(if $(EXAMPLES),examples))
 
 # What find selects under the directory $(1) copied into the directory $(2)
@@ -340,14 +362,15 @@ ercs = if test -d $(1)/build; then \
 # The packages under lib/ copied into $(1)/lib, each as report §11.9 has a
 # package: its package.conf, VERSION, src/, ebin/ and priv/, each where it
 # stands, and the compiled modules of its build/, links copied through and
-# empty directories kept. A name that begins with a dot is passed over at
-# any depth, with all under it, as ern install passes it over. Nothing else
-# of the package is copied: no archive and no lib/ of its own.
+# empty directories kept, with its LICENSE and THIRD_PARTY_LICENSES, whose
+# terms go with its code. A name that begins with a dot is passed over at any
+# depth, with all under it, as ern install passes it over. Nothing else of the
+# package is copied: no archive and no lib/ of its own.
 packages = for dir in lib/*/; do \
 	    test -d "$$dir" || continue; \
 	    dir=$${dir%/}; \
 	    mkdir -p $(1)/$$dir || exit 1; \
-	    for part in package.conf VERSION src ebin priv; do \
+	    for part in package.conf VERSION LICENSE THIRD_PARTY_LICENSES src ebin priv; do \
 	        test ! -e $$dir/$$part || \
 	            find -L $$dir/$$part -name '.?*' -prune -o $(call copy,$$dir,$(1)/$$dir) || \
 	            exit 1; \
@@ -454,29 +477,38 @@ stripped = erl -noshell -eval \
 	    Other -> io:format(standard_error, "~p~n", [Other]), halt(1) \
 	end' -extra
 
+# The files and directories given after it, with all under them, made readable
+# by every user and writable by their owner alone, whatever mask the checkout
+# was made under, a file one may execute executable by all.
+readable = chmod -R u+rwX,go+rX,go-w
+
 # The archive unpacks to NAME-VERSION/, a package as report §11.9 has one, so
 # that ern unpack takes it: package.conf and VERSION, the launcher where
 # there is one, the sources of SOURCES and the compiled modules, the program's
 # Erlang at its top, the packages under lib/, the documents of DOCS, and
 # the Makefile, so that make, make run and make install run in it; every
 # member a directory or a regular file. One shape for an application and a
-# library, so that any archive can be a dependency. Its checksum stands
-# beside it, for `sha256sum -c`. Its tree is staged in stage/NAME-VERSION/,
+# library, so that any archive can be a dependency. Every member is root's, by
+# number, and as readable leaves it, so that a tree root unpacks with tar is no
+# other user's to change, and names nobody. Its checksum stands beside it, for
+# `sha256sum -c`. Its tree is staged in stage/NAME-VERSION/,
 # outside every build root, so that a release cut short leaves nothing make
 # test runs: emptied first, and removed once the archive is written, with
 # stage/ where nothing else stands in it.
 #
-# Its refusals come first, before make test runs, under make -j too: outside a
-# checkout, where tools/ or .git does not stand, before anything else; a
-# development build of ern, whose version text has -dev or +commit after the
-# version (report §11.7); a PATH that finds no sha256sum, which writes the
-# archive's checksum, and then, where ERL_PRIV names anything, one that finds
-# no strip; a checkout where git does not list the files it tracks, by listed;
-# a tracked file changed and not committed, or a file the archive would carry
+# Its refusals come first, before make test runs, under make -j too: outside
+# a checkout, where tools/ or .git does not stand, before anything else; a
+# VERSION that ends in -dev, a version between releases, whose archive no
+# package.conf can name (report §11.9); a development build of ern, whose
+# version text has -dev or +commit after the version (report §11.7); a PATH
+# that finds no sha256sum, which writes the archive's checksum, and then,
+# where ERL_PRIV names anything, one that finds no strip; a checkout where
+# git does not list the files it tracks, and what else listed refuses; a
+# tracked file changed and not committed, or a file the archive would carry
 # that git does not track, ignored or not: one under src/, whose module ern
 # build would compile, a document of DOCS, package.conf, VERSION, the
-# Makefile, the launcher, and the ebin/ and priv/ at the top where ERL_DEPS is
-# empty; another application's priv/ under erl/; and a path ERL_PRIV names
+# Makefile, the launcher, and the ebin/ and priv/ at the top where ERL_DEPS
+# is empty; another application's priv/ under erl/; and a path ERL_PRIV names
 # that leaves priv/, absolute or through a .. component, or that holds a name
 # that begins with a dot. Once make test has built erl/, and before the stage
 # is written, it refuses an empty ERL_PRIV where erl/NAME has a priv/, one
@@ -501,6 +533,11 @@ stripped = erl -noshell -eval \
 # application's archive carries neither.
 release:
 	@$(call checkout,release)
+	@case "$(VERSION)" in *-dev) \
+	    echo "a release is not made of a version between releases," \
+	        "and VERSION holds $(VERSION)"; \
+	    exit 1 ;; \
+	esac
 	@version=$$($(ERN) --version) || exit 1; \
 	case $$version in *-dev|*+*) \
 	    echo "a release is not made with a development build of ern," \
@@ -533,8 +570,7 @@ release:
 	$(if $(strip $(ERL_PRIV)),find stage/$(NAME)-$(VERSION)/priv -type f -name '*.so' -exec strip -S {} +)
 	if test -x bin/$(NAME); then mkdir -p stage/$(NAME)-$(VERSION)/bin && \
 	    cp bin/$(NAME) stage/$(NAME)-$(VERSION)/bin/; fi
-	tar chf - $(SOURCES) $(DOCS) Makefile VERSION package.conf | \
-	    tar xf - -C stage/$(NAME)-$(VERSION)
+	@find $(SOURCES) $(DOCS) Makefile VERSION package.conf $(call copy,.,stage/$(NAME)-$(VERSION))
 	@if test ! -x bin/$(NAME); then \
 	    pages=stage/$(NAME)-$(VERSION)/docs; \
 	    mkdir -p $$pages/modules $$pages/man/man3 && \
@@ -555,7 +591,9 @@ release:
 	        "make release in a fresh clone at another, longer path"; \
 	    exit 1; \
 	fi
-	tar -czf build/$(NAME)-$(VERSION).tar.gz -C stage $(NAME)-$(VERSION)
+	@$(readable) stage/$(NAME)-$(VERSION)
+	tar --owner=0 --group=0 --numeric-owner -czf build/$(NAME)-$(VERSION).tar.gz \
+	    -C stage $(NAME)-$(VERSION)
 	cd build && sha256sum $(NAME)-$(VERSION).tar.gz > $(NAME)-$(VERSION).tar.gz.sha256
 	rm -rf stage/$(NAME)-$(VERSION)
 	@rmdir stage 2>/dev/null || true
@@ -579,116 +617,150 @@ adopted = test -L $(TREE) || test -f $(TREE)/package.conf || \
 emptied = test ! -d $(TREE) || test -L $(TREE) || \
 	find $(TREE) -mindepth 1 -maxdepth 1 ! -name package.conf -exec rm -rf {} +
 
-# A PREFIX given to a library refused, before anything is built or written:
-# a package goes into the tree of the ern that installs it (report §11.9).
-prefixed = test -z "$(PREFIX_GIVEN)" || \
+# A PREFIX or a DESTDIR given to a library refused, before anything is built
+# or written: a package goes into the tree of the ern that installs it (report
+# §11.9).
+placed = test -z "$(PLACE_GIVEN)" || \
 	{ echo "$(NAME) is a library, which ern install enters into the installation" \
-	    "of the ern that runs: PREFIX is not taken"; exit 1; }
+	    "of the ern that runs: it takes no PREFIX and no DESTDIR"; exit 1; }
 
 # Where .git stands, git asked for the files it tracks, which DOCS and
-# SOURCES read, and make $(1) refused where git does not answer, before
-# anything is tested, staged or written, the shell's or git's words standing
-# above its line.
-listed = test ! -e .git || $(GIT) ls-files >/dev/null || \
-	{ echo "make $(1) in a checkout asks git which files it tracks, and git did not answer"; exit 1; }
+# SOURCES read, and make $(1) refused where git does not answer or tracks
+# none, before anything is tested, staged, laid out or written, the shell's or
+# git's words standing above its line. Refused too are what could lead make
+# $(1) out of the checkout, a symbolic link git tracks and a submodule outside
+# erl/, whose own links git does not list here, and a file make release or
+# make install takes whose name holds a character that the shell may read as
+# its own, since make writes each name into the recipe as it stands. sed ends
+# each pipe, so that a PATH without it is refused and not read as no finding.
+listed = test ! -e .git || { \
+	tracked=$$($(GIT) ls-files -s) || \
+	    { echo "make $(1) in a checkout asks git which files it tracks, and git did not answer"; \
+	    exit 1; }; \
+	test -n "$$tracked" || \
+	    { echo "git tracks no file here; git add the repository's files first"; exit 1; }; \
+	links=$$(printf '%s\n' "$$tracked" | \
+	    sed -n 's|^120000 [0-9a-f]* [0-3][[:space:]]||p') || exit 1; \
+	test -z "$$links" || \
+	    { echo "git tracks these symbolic links, which could lead make $(1) out of the checkout;" \
+	        "track the files themselves:"; \
+	    printf '%s\n' "$$links"; exit 1; }; \
+	modules=$$(printf '%s\n' "$$tracked" | \
+	    sed -n -e '\|^160000 [0-9a-f]* [0-3][[:space:]]erl/|d' \
+	        -e 's|^160000 [0-9a-f]* [0-3][[:space:]]||p') || exit 1; \
+	test -z "$$modules" || \
+	    { echo "git tracks these submodules outside erl/, whose links could lead make $(1) out of" \
+	        "the checkout; a submodule stands under erl/:"; \
+	    printf '%s\n' "$$modules"; exit 1; }; \
+	names=$$($(GIT) ls-files src examples deploy assets | \
+	    LC_ALL=C sed -n '\|[^A-Za-z0-9._/+@=,-]|p') || exit 1; \
+	test -z "$$names" || \
+	    { echo "a file under src/, examples/, deploy/ or assets/ is named with ASCII letters, digits" \
+	        "and . _ - + @ = , alone; rename these:"; \
+	    printf '%s\n' "$$names"; exit 1; }; }
 
 # What make builds, installed: an installation already there replaced
 # whole, so that no module of an older one is left. Before anything under
-# PREFIX is removed or written, it refuses a checkout where git does not list
-# the files it tracks, another application's priv/ and ERL_PRIV as make
-# release does, a lib/NAME there that is not an installation, empty or
-# holding package.conf or build/NAME.erc, and, where there is no lib/NAME, a
-# launcher of another program's. Into one that holds build/NAME.erc and no
-# package.conf, it copies package.conf before anything there is removed. It
-# removes the launcher first and package.conf last, and copies package.conf
-# first, so that lib/NAME is an installation at every step and an install cut
-# short leaves one the next install replaces. The installation is a package,
-# as the archive is, which the launcher names its root package. It depends on
+# PREFIX is removed or written, it refuses what listed refuses, a program
+# whose own src/NAME.ern the build has not compiled, another application's
+# priv/ and ERL_PRIV as make release does, a lib/NAME there that is not an
+# installation, empty or holding package.conf or build/NAME.erc, and, where
+# there is no lib/NAME, a launcher or a share/doc/NAME of another program's.
+# Into one that holds build/NAME.erc and no package.conf, it copies
+# package.conf before anything there is removed. It removes the launcher
+# first, then what lib/NAME holds but package.conf, then share/doc/NAME, and
+# package.conf last, and copies package.conf first, so that lib/NAME is an
+# installation at every step and an install cut short leaves one the next
+# install replaces. What it wrote it makes readable,
+# whatever mask it runs under. The installation is a package, as the archive
+# is, which the launcher names its root package. It depends on
 # all: under the ern that built the modules, ern build compiles nothing again,
 # so that an archive installs as it was compiled, and under another ern it
 # builds them again from the sources the archive carries.
 #
 # A library's install builds it too, then enters it into the installation of
-# the ern that runs, by ern install (report §11.9). It refuses a PREFIX given
-# first, then a checkout where git does not list the files it tracks, and then
-# another application's priv/ and ERL_PRIV as make release does. From a
-# checkout it gives ern install a tree staged in stage/NAME-VERSION/ as make
-# release stages one: package.conf, VERSION, the sources of SOURCES and the
-# program's Erlang, with LICENSE and THIRD_PARTY_LICENSES where each exists,
-# which ern install copies with the package (report §11.9), emptied first and
-# removed however the step ends, with stage/ where nothing else stands in it.
-# From an unpacked archive it gives the archive's own directory, which holds
-# those at its top.
-install: $(if $(PREFIX_GIVEN),,all)
+# the ern that runs, by ern install (report §11.9). It refuses a PREFIX or a
+# DESTDIR given first, then what listed refuses, and then another
+# application's priv/ and ERL_PRIV as make release does. From a checkout and
+# from an unpacked archive it gives ern install a tree staged in
+# stage/NAME-VERSION/ as make release stages one: package.conf, VERSION, the
+# sources of SOURCES, or an archive's whole src/, and the program's Erlang,
+# with LICENSE and THIRD_PARTY_LICENSES where each exists, which ern install
+# copies with the package (report §11.9). The tree is made readable, since ern
+# install refuses a file under src/, ebin/ or priv/ that not every user may
+# read, and says nothing of a license it leaves out for that. It is emptied
+# first and removed however the step ends, with stage/ where nothing else
+# stands in it.
+install: $(if $(PLACE_GIVEN),,all)
 ifeq ($(LIBRARY),yes)
-	@$(prefixed)
+	@$(placed)
 	@$(call listed,install)
 	@$(privs)
 	@$(carried)
-	@if test -e .git; then \
-	    trap 'rm -rf stage/$(NAME)-$(VERSION); rmdir stage 2>/dev/null' EXIT; \
-	    trap 'exit 1' HUP INT TERM; \
-	    rm -rf stage/$(NAME)-$(VERSION) && mkdir -p stage/$(NAME)-$(VERSION) && \
-	    tar chf - $(SOURCES) VERSION package.conf $(wildcard LICENSE THIRD_PARTY_LICENSES) | \
-	        tar xf - -C stage/$(NAME)-$(VERSION) && \
-	    $(call erlang,stage/$(NAME)-$(VERSION)) && \
-	    echo "$(ERN) install stage/$(NAME)-$(VERSION)" && \
-	    $(ERN) install stage/$(NAME)-$(VERSION); \
-	else \
-	    echo "$(ERN) install ." && $(ERN) install .; \
-	fi
+	@trap 'rm -rf stage/$(NAME)-$(VERSION); rmdir stage 2>/dev/null' EXIT; \
+	trap 'exit 1' HUP INT TERM; \
+	rm -rf stage/$(NAME)-$(VERSION) && mkdir -p stage/$(NAME)-$(VERSION) && \
+	find $(if $(wildcard .git),$(SOURCES),src) VERSION package.conf $(wildcard LICENSE THIRD_PARTY_LICENSES) \
+	    $(call copy,.,stage/$(NAME)-$(VERSION)) && \
+	$(call erlang,stage/$(NAME)-$(VERSION)) && \
+	$(readable) stage/$(NAME)-$(VERSION) && \
+	echo "$(ERN) install stage/$(NAME)-$(VERSION)" && \
+	$(ERN) install stage/$(NAME)-$(VERSION)
 else
 	@$(call listed,install)
 	@test -f build/$(NAME).erc || \
 	    { echo "build/$(NAME).erc is not there: make builds it from src/$(NAME).ern"; exit 1; }
+	@$(privs)
+	@$(carried)
 	@if test -e $(TREE) || test -L $(TREE); then \
 	    $(installation) || \
 	        { echo "$(TREE) is there already and holds no installation of $(NAME)"; exit 1; }; \
 	else \
-	    test ! -e $(PREFIX)/bin/$(NAME) || \
-	        { echo "$(PREFIX)/bin/$(NAME) is there already and is not this program's"; exit 1; }; \
+	    for path in $(DEST)/bin/$(NAME) $(DOC_DIR); do \
+	        test ! -e $$path || \
+	            { echo "$$path is there already and is not this program's"; exit 1; }; \
+	    done; \
 	fi
-	@$(privs)
-	@$(carried)
 	@$(adopted)
-	rm -f $(PREFIX)/bin/$(NAME)
+	rm -f $(DEST)/bin/$(NAME)
 	@$(emptied)
-	rm -rf $(TREE) $(DOC_DIR)
-	mkdir -p $(PREFIX)/bin $(TREE) $(DOC_DIR)
+	rm -rf $(DOC_DIR) $(TREE)
+	umask 022 && mkdir -p $(DEST)/bin $(TREE) $(DOC_DIR)
 	cp package.conf $(TREE)/package.conf
 	cp VERSION $(TREE)/VERSION
-	cp bin/$(NAME) $(PREFIX)/bin/$(NAME)
+	cp bin/$(NAME) $(DEST)/bin/$(NAME)
 	@$(call ercs,.,$(TREE))
 	@$(call packages,$(TREE))
 	@$(call erlang,$(TREE))
 	@$(if $(DOCS),find -L $(DOCS) $(call copy,.,$(DOC_DIR)))
+	@$(readable) $(DEST)/bin/$(NAME) $(TREE) $(DOC_DIR)
 endif
 
 # What make install put under PREFIX removed: the launcher, lib/NAME and
 # share/doc/NAME, once lib/NAME is found an installation, empty or holding
 # package.conf or build/NAME.erc, and nothing of a lib/NAME that is not one.
 # Into one that holds build/NAME.erc and no package.conf, package.conf is
-# copied first, as make install copies it. The launcher goes first and
-# package.conf last, as make install removes them. Then share/doc, share,
-# lib and bin under PREFIX go, deepest first, each where it is empty,
-# whoever made it; PREFIX itself stays.
+# copied first, as make install copies it. They go in make install's order,
+# package.conf last. Then share/doc, share, lib and bin under PREFIX go,
+# deepest first, each where it is empty, whoever made it; PREFIX itself
+# stays.
 #
-# A library's uninstall refuses a PREFIX given, and then takes the package out
-# of the installation of the ern that runs, by ern uninstall NAME.
+# A library's uninstall refuses a PREFIX or a DESTDIR given, and then takes the
+# package out of the installation of the ern that runs, by ern uninstall NAME.
 uninstall:
 ifeq ($(LIBRARY),yes)
-	@$(prefixed)
+	@$(placed)
 	$(ERN) uninstall $(NAME)
 else
 	@test -e $(TREE) || test -L $(TREE) || \
-	    { echo "no installation of $(NAME) under $(PREFIX)"; exit 1; }
+	    { echo "no installation of $(NAME) under $(DEST)"; exit 1; }
 	@$(installation) || \
 	    { echo "$(TREE) holds no installation of $(NAME)"; exit 1; }
 	@$(adopted)
-	rm -f $(PREFIX)/bin/$(NAME)
+	rm -f $(DEST)/bin/$(NAME)
 	@$(emptied)
-	rm -rf $(TREE) $(DOC_DIR)
-	@for dir in $(PREFIX)/share/doc $(PREFIX)/share $(PREFIX)/lib $(PREFIX)/bin; do \
+	rm -rf $(DOC_DIR) $(TREE)
+	@for dir in $(DEST)/share/doc $(DEST)/share $(DEST)/lib $(DEST)/bin; do \
 	    rmdir $$dir 2>/dev/null || true; \
 	done
 endif

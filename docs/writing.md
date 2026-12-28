@@ -39,6 +39,15 @@ A sentence that belongs to another kind of document goes there, and a link point
 - **In the README and an example's page, the code comes first** and the rule it shows comes after.
 - **Parallel items are a list, and a comparison is a table.**
 
+## The log split by day
+
+`docs/log.md` holds the log until it nears 256 KB. The session then splits it by day once, into `docs/log/`, and the repository tracks one form, never both.
+
+- **`docs/log/README.md`** holds what stood above the entries, then `## Index`: a paragraph of one line for each day, newest first, `**2026-11-13.** [Title](2026-11-13.md#anchor); [Title](…)`.
+- **`docs/log/<date>.md`** holds the entries whose first paragraph opens with that date, as they stood and in their order, under the heading `# <the log's title>, <date>`.
+
+`make test` holds both forms, but for the heading of a day's file.
+
 ## Rereading
 
 After an edit, reread the whole paragraph as its reader would, not only the sentence that changed. A paragraph that grew one fact at a time reads well only if someone reads it again from the start.

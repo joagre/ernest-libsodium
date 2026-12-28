@@ -41,7 +41,7 @@ The module pages stand at [ernest-lang.org/packages/ernest-libsodium/](https://e
 
 ## Building
 
-It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one. Before Ernest's 1.0 a later release may refuse the library: use the release `package.conf` names until a release of the library names the later one. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts. In a checkout, `make test`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
+It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one. Before Ernest's 1.0 a later release may refuse the library: use the release `package.conf` names until a release of the library names the later one. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts. In a checkout, `make test`, `make format`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
 
 Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and lays its `ebin` and `priv` out at the top, `ebin/` and `priv/`, as the archive holds them. The tests take the binding's own `ebin` and `priv` under `erl/` by `--libs-dir erl`, in place of the top ones. `lib/` holds the packages `package.conf` names, and it names none.
 
@@ -60,18 +60,18 @@ make doc        # the module pages under build/doc/, and the manual pages under 
 make format     # lays every module out, as make test checks
 make release    # in a checkout: make test, then the archive, build/libsodium-<version>.tar.gz,
                 # and its checksum beside it; needs an ern from a release, not a development
-                # build, and every file it carries committed
+                # build, and every change committed
 make install    # builds, then enters the library, its manual pages and its license notices
                 # into the installation of the ern that runs, by ern install
 make uninstall  # takes the library and its pages out of that installation, by ern uninstall
 make clean      # removes what the build wrote, and leaves what the binding's own make built under erl/
 ```
 
-Each target that builds the library stops under an `ern` older than the release `package.conf` names, with a line that names both releases. An `ern` before 0.11.0 stops with `ern: no job unpack`.
-
-`make format` does not stop under an `ern` before 0.16.0. It lays out each module it can parse in that `ern`'s layout, and `make test` then fails its check of the layout. `make format` under the release `package.conf` names lays the modules out again in that release's layout, and `make test` then passes. An `ern` before 0.16.0 leaves a module it cannot parse, such as one that writes a `use`, as it stands, writes the error, and `make format` fails.
+Each target that builds the library stops under an `ern` older than the release `package.conf` names, with a line that names both releases.
 
 In a checkout between releases, `VERSION` still names the last release. `make release` there writes an archive under that release's name with other code, and `make install` enters the build under that release's number.
+
+`make release` carries the binding as it is built under `erl/`, and any package that stands under `lib/`. It does not check that git tracks each source under `erl/`, or that `package.conf` names each package. An archive to publish is therefore made in a fresh clone.
 
 `make doc` writes the module pages, CommonMark, under `build/doc/`, and the manual pages, roff, under `build/man/`, where `man -M build/man Ernest.Libsodium.Box` shows a module's page. The library's archive carries the module pages under `docs/modules/` and the manual pages under `docs/man/man3/`, which `man -M docs/man` reads in the unpacked archive. `make clean` also removes the `ebin/` and `priv/` that `make lib` lays out at the top.
 
@@ -136,9 +136,11 @@ A program that names the library in its `package.conf` takes it from the release
 
 ## The documents
 
-`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design. [`CHANGES.md`](CHANGES.md) says what each release changes, and what a user of the release before must change. In the repository, `docs/README.md` says what each other document is, and `SECURITY.md` where a security hole is reported.
+`src/libsodium.ern` is the library's root module, and [`docs/design.md`](docs/design.md) its design. [`CHANGES.md`](CHANGES.md) says what each release changes, and what a user of the release before must change. In the repository, `docs/README.md` says what each other document is.
 
 The tests live in the modules they test, which `make test` runs. `tools/` holds the checker of the documents, which `make test` runs last.
+
+Report a security hole privately, through the *Security* tab of [the repository](https://github.com/joagre/ernest-libsodium), *Report a vulnerability*, and not in an issue.
 
 ## License
 

@@ -1,6 +1,6 @@
 # The agents
 
-How a session works with its agents: what a brief holds, where an agent's report goes, what is checked before agents start and after they end, and the model each job gets. What goes to an agent is [`CLAUDE.md`](../CLAUDE.md)'s *The work*, which has a session read this file before it starts its first agent, and that its report is a claim is its *Honest reports*. This file is the template's, as `CLAUDE.md` is.
+How a session works with its agents: what a brief holds, where an agent's report goes, what is checked before agents start and after they end, and the model each job gets. [`CLAUDE.md`](../CLAUDE.md)'s *The work* says what goes to an agent, and has a session read this file before it starts its first. Its *Honest reports* says that an agent's report is a claim. This file is the template's, as `CLAUDE.md` is.
 
 ## The brief
 

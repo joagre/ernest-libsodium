@@ -1,17 +1,23 @@
 # What ern build writes, for each source root
-build/
+/build/
+/examples/build/
+/test/build/
+/tools/build/
 *.erc
 
 # The packages package.conf names, each archive and what ern unpack made of it
-lib/
+/lib/
 
 # What make release stages its archive in
-stage/
+/stage/
 
 # What make lib writes at the top from erl/, where ERL_DEPS names an
 # application
 /ebin/
 /priv/
+
+# What the make of each Erlang application under erl/ compiles
+/erl/*/ebin/
 
 # A node's private key, in its configuration directory
 private-key.pem

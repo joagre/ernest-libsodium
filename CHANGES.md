@@ -1,6 +1,12 @@
 # Changes
 
-Each release's note, newest first, from the first release on. Between releases the next release's section stands first, headed `## x.y.z, unreleased`, and each change writes its lines there in its commit; the release step dates the heading before its tag and copies the section to the release on GitHub, so that the note is written once (`docs/release.md`). In the repository, `docs/release.md` says what a section holds.
+Each release's note, newest first, from the first release on. Between releases, the first section says what the next release will change. In the repository, `docs/release.md` says what a section holds and when it is written.
+
+## 0.3.0, unreleased
+
+- The library needs `ern 0.17.0` or later, where 0.2.0 needed 0.16.0. A program that names it is brought to Ernest 0.17.0 as the 0.17.0 section of `share/doc/ernest/CHANGES.md` in Ernest's installation says, and an older `ern` stops `make` with a line that names both releases: README, *Building*.
+- `make install` and `make uninstall` refuse a `DESTDIR`, as they refuse a `PREFIX`, before anything is built. They passed over it without a word, and worked on the installation of the `ern` that runs: README, *Building*.
+- `make install` enters the library from a checkout made under a mask that hides files from other users, 077, where `ern install` refused each file: README, *Building*.
 
 ## 0.2.0, 2026-12-23
 
