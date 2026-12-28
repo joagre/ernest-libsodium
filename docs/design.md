@@ -26,7 +26,7 @@ A section's keys, nonces and salts are abstract types of the section's module, a
 
 A public key's type derives equality, and no other key's type, no nonce's and no salt's does.
 
-Two parties who seal under one key keep their nonces apart, and a nonce kept as a counter outlives a restart, which the pages that count nonces state. A ciphertext opens at either end of a key that both directions share, and any number of times, which the page of each module that seals under such a key states. `Io.show` writes each as `<abstract>`. No key is wiped: its bytes stay in the node until the host collects them. A section's constants are sizes in bytes, named for what they measure, `nonceSize`, but for the levels of §8 and §25.
+Two parties who count nonces have a key for each direction, and a nonce kept as a counter outlives a restart, which the page of `Helpers` states and the pages that count nonces point to. A ciphertext opens at either end of a key that both directions share, and any number of times, which the page of each module that seals under such a key states. `Io.show` writes each as `<abstract>`. No key is wiped: its bytes stay in the node until the host collects them. A section's constants are sizes in bytes, named for what they measure, `nonceSize`, but for the levels of §8 and §25.
 
 ## 5. Box
 

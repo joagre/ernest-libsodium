@@ -28,14 +28,12 @@
 //! later message under the key. `Libsodium.RandomBytes.draw(nonceSize)` draws
 //! the first nonce's bytes, and `Libsodium.Helpers.increment` answers each
 //! later nonce's bytes from the previous nonce's bytes. A counter that starts
-//! again after a restart repeats its nonces, so a program stores it, or draws
-//! a new key.
+//! again after a restart repeats its nonces, and the page of
+//! `Libsodium.Helpers` says how a program keeps one.
 //!
-//! **Two directions.** Two parties who seal under one key keep their nonces
-//! apart. libsodium advises a key for each direction, or else one bit of the
-//! nonce set in one direction and clear in the other, with a counter in the
-//! rest. The page of `Libsodium.Helpers` says which bit, and which nonces a
-//! receiver refuses.
+//! **Two directions.** Two parties who count under one key use the same
+//! nonces, so each direction has a key of its own, as libsodium advises. The
+//! page of `Libsodium.Helpers` says where the two keys come from.
 //!
 //! **Messages under one key.** libsodium caps the messages that one key seals
 //! at 2^48, and recommends changing keys periodically.

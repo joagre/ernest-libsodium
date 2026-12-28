@@ -1,9 +1,10 @@
 //! Generic hashing, libsodium's `crypto_generichash`, over BLAKE2b.
 //!
 //! A hash stands for a message: the same message always has the same hash, and
-//! no way is known to find two messages with one hash of `hashSize` bytes. Use
-//! it to identify a message, or a file read in parts, by a short value. Under
-//! a key, the hash is one that only the key's holders compute, a MAC or a PRF.
+//! no way is known to find two messages with one hash of `hashSize` bytes or
+//! more. Use it to identify a message, or a file read in parts, by a short
+//! value. Under a key, the hash is one that only the key's holders compute, a
+//! MAC or a PRF.
 //!
 //! A program that calls the module needs the binding's `ebin` on its load
 //! path, as the page of `Libsodium` says. A program that names the library in

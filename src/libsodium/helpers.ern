@@ -42,19 +42,20 @@
 //! **A nonce kept as a counter.** A party that numbers its messages keeps its
 //! nonce as such a number: `increment` gives each message the next nonce. A
 //! counter that starts again after a restart repeats its nonces. So a program
-//! stores each nonce before it seals under it, or draws a new key when it
-//! starts.
+//! stores each nonce before it seals under it, and after a restart it goes on
+//! from the nonce after the stored one. Or it draws a new key when it starts.
 //!
-//! **Two parties that count.** Two parties who count under one key would use
-//! the same nonces, so a program gives each direction a key of its own. Where
-//! both directions must share one key, one party sets the highest bit of the
-//! nonce's last byte and the other leaves it clear. Each then refuses a nonce
-//! that carries its own mark, since its own message sent back to it would
-//! open.
+//! **A key to each direction.** Two parties who count under one key use the
+//! same nonces, so each direction has a key of its own.
+//! `Libsodium.KeyExchange` gives two such keys, and `Libsodium.KeyDerivation`
+//! derives two from one key that the parties share. A message sent back to its
+//! sealer then does not open.
 //!
-//! **A message sent again.** The receiver stores the last nonce it opened, for
-//! its own restart too. It refuses a message whose nonce `compareNumbers` does
-//! not find above that one.
+//! **A message sent again.** The receiver takes the first message under a key
+//! whatever its nonce. From then on it refuses each message whose nonce
+//! `compareNumbers` does not find above the last one it opened. It stores that
+//! nonce before it acts on the message, so that the rule outlives a restart. A
+//! message that a later one overtook is refused too.
 //!
 //! ## Examples
 //!
