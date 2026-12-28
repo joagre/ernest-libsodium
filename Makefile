@@ -9,9 +9,10 @@
 #                 package package.conf names
 #   make test     in a checkout: the layout, the tests of every module, test/
 #                 where it exists, make examples where there is a program to
-#                 build, a dependent's build of the program, and then the
-#                 documents, the design's citations, and the project's history
-#                 kept out of the comments and what a user reads
+#                 build, a dependent's build of the program, run too where
+#                 ERL_DEPS names an application, and then the documents, the
+#                 design's citations, and the project's history kept out of
+#                 the comments and what a user reads
 #   make examples each program of examples/ built and run, what it writes
 #                 under build/examples/; where examples/ holds no program, it
 #                 says so and succeeds
@@ -151,6 +152,15 @@ PLACE_GIVEN   = $(and $(LIBRARY),$(filter command line environment%,$(origin PRE
 
 all: lib build
 
+# An ern that cannot be run refused by a target, before that target runs one:
+# the file ERN names where it holds a /, and otherwise the one on PATH. Its line
+# names the release package.conf names and the remedy, as the launcher's does.
+found = $(if $(findstring /,$(ERN)),test -f $(ERN) && test -x $(ERN),command -v "$(ERN)" >/dev/null) || \
+	{ echo "cannot run $(ERN): make needs Ernest" \
+	    "$$(sed -n 's/.*"ernest" *: *"\([^"]*\)".*/\1/p' package.conf) or later," \
+	    "from https://ernest-lang.org; put ern on PATH, or name it with ERN=path/to/ern"; exit 1; }
+
+# An ern that cannot be run is refused first, for every target that builds.
 # ern unpack refuses an ern earlier than the release package.conf names, from
 # 0.14.0 on, and names each archive that is not under lib/, and the URL to
 # download it from where package.conf gives one; from 0.14.1 on it makes lib/
@@ -175,6 +185,7 @@ all: lib build
 # install under sudo, writes nothing there. Elsewhere, as in an unpacked
 # archive, nothing at the top is removed or written.
 lib:
+	@$(found)
 	$(ERN) unpack
 	@test ! -e .git && test ! -d erl || for app in $(ERL_DEPS); do \
 	    test -f erl/$$app/Makefile || { \
@@ -334,6 +345,7 @@ doc: all
 # ern format writes a module through a link.
 format:
 	@$(call listed,format)
+	@$(found)
 	$(strip $(ERN) format src $(wildcard tools test) $(if $(EXAMPLES),examples))
 
 # What find selects under the directory $(1) copied into the directory $(2)
@@ -496,25 +508,25 @@ readable = chmod -R u+rwX,go+rX,go-w
 # test runs: emptied first, and removed once the archive is written, with
 # stage/ where nothing else stands in it.
 #
-# Its refusals come first, before make test runs, under make -j too: outside
-# a checkout, where tools/ or .git does not stand, before anything else; a
+# Its refusals come first, before make test runs, under make -j too: outside a
+# checkout, where tools/ or .git does not stand, before anything else; a
 # VERSION that ends in -dev, a version between releases, whose archive no
-# package.conf can name (report §11.9); a development build of ern, whose
-# version text has -dev or +commit after the version (report §11.7); a PATH
-# that finds no sha256sum, which writes the archive's checksum, and then,
-# where ERL_PRIV names anything, one that finds no strip; a checkout where
-# git does not list the files it tracks, and what else listed refuses; a
-# tracked file changed and not committed, or a file the archive would carry
-# that git does not track, ignored or not: one under src/, whose module ern
-# build would compile, a document of DOCS, package.conf, VERSION, the
-# Makefile, the launcher, and the ebin/ and priv/ at the top where ERL_DEPS
-# is empty; another application's priv/ under erl/; and a path ERL_PRIV names
-# that leaves priv/, absolute or through a .. component, or that holds a name
-# that begins with a dot. Once make test has built erl/, and before the stage
-# is written, it refuses an empty ERL_PRIV where erl/NAME has a priv/, one
-# that names a path where it has none or where ERL_DEPS names no application
-# NAME, ERL_DEPS empty among them, and a path it names that the build did not
-# make.
+# package.conf can name (report §11.9); an ern that cannot be run, and a
+# development build of ern, whose version text has -dev or +commit after the
+# version (report §11.7); a PATH that finds no sha256sum, which writes the
+# archive's checksum, and then, where ERL_PRIV names anything, one that finds
+# no strip; a checkout where git does not list the files it tracks, and what
+# else listed refuses; a tracked file changed and not committed, or a file the
+# archive would carry that git does not track, ignored or not: one under src/,
+# whose module ern build would compile, a document of DOCS, package.conf,
+# VERSION, the Makefile, the launcher, and the ebin/ and priv/ at the top
+# where ERL_DEPS is empty; another application's priv/ under erl/; and a path
+# ERL_PRIV names that leaves priv/, absolute or through a .. component, or
+# that holds a name that begins with a dot. Once make test has built erl/, and
+# before the stage is written, it refuses an empty ERL_PRIV where erl/NAME has
+# a priv/, one that names a path where it has none or where ERL_DEPS names no
+# application NAME, ERL_DEPS empty among them, and a path it names that the
+# build did not make.
 #
 # Where ERL_DEPS names an application, stripped strips each .beam of the
 # stage's ebin/ to what the loader reads and the module's attributes, by
@@ -538,6 +550,7 @@ release:
 	        "and VERSION holds $(VERSION)"; \
 	    exit 1 ;; \
 	esac
+	@$(found)
 	@version=$$($(ERN) --version) || exit 1; \
 	case $$version in *-dev|*+*) \
 	    echo "a release is not made with a development build of ern," \
@@ -745,11 +758,13 @@ endif
 # deepest first, each where it is empty, whoever made it; PREFIX itself
 # stays.
 #
-# A library's uninstall refuses a PREFIX or a DESTDIR given, and then takes the
-# package out of the installation of the ern that runs, by ern uninstall NAME.
+# A library's uninstall refuses a PREFIX or a DESTDIR given, and an ern that
+# cannot be run, and then takes the package out of the installation of the ern
+# that runs, by ern uninstall NAME.
 uninstall:
 ifeq ($(LIBRARY),yes)
 	@$(placed)
+	@$(found)
 	$(ERN) uninstall $(NAME)
 else
 	@test -e $(TREE) || test -L $(TREE) || \

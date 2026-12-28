@@ -8,7 +8,7 @@ Read *Where we are* first, then the milestones to come, in order, where there ar
 
 The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 9 are built, and release 0.2.0 was published on 2026-12-23.
 
-The library is now written for Ernest 0.17.0, over ernest-template v0.17.2, its code unchanged since 0.2.0. The risen floor makes the next release a minor one, 0.3.0, and no milestone is open. Its release commit takes the template's README paragraph on a `VERSION` that ends in `-dev`, and the commit after its tag sets the first such `VERSION`, as [`release.md`](release.md) says.
+Release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, is made and not yet published. Its commit, its tag and its archive wait for the user's word. No milestone is open.
 
 ## Milestones
 

@@ -2,11 +2,15 @@
 
 Each release's note, newest first, from the first release on. Between releases, the first section says what the next release will change. In the repository, `docs/release.md` says what a section holds and when it is written.
 
-## 0.3.0, unreleased
+## 0.3.0, 2026-12-28
+
+The library brought to Ernest 0.17.0, and mended after a review of the whole. Two functions refuse what they took before, a key no longer keeps the message it was cut from, and the pages say plainly what a program does beside what the library does for it. No function is new and none is gone.
 
 - The library needs `ern 0.17.0` or later, where 0.2.0 needed 0.16.0. A program that names it is brought to Ernest 0.17.0 as the 0.17.0 section of `share/doc/ernest/CHANGES.md` in Ernest's installation says, and an older `ern` stops `make` with a line that names both releases: README, *Building*.
 - `make install` and `make uninstall` refuse a `DESTDIR`, as they refuse a `PREFIX`, before anything is built. They passed over it without a word, and worked on the installation of the `ern` that runs: README, *Building*.
+- `make` where no `ern` can be run names the release it needs, where Ernest is found and `ERN=`. It ended in `make: ern: No such file or directory`: README, *Building*.
 - `make install` enters the library from a checkout made under a mask that hides files from other users, 077, where `ern install` refused each file: README, *Building*.
+- Every file of the archive names root as its owner. Each file of the 0.1.0 and 0.2.0 archives names the user 1000, often a machine's first, and the group 1001. Where root unpacked one with `tar`, that user and that group could change the files, the NIF among them. `ls -l` in the directory shows the owner. Where it is a user you would not let act as root, remove the directory. Where the library was installed from it, run `ern uninstall libsodium` as root and then `ern install` of this release's archive. No install undoes what a changed file did when it ran. Files that `ern unpack`, or `ern install` of the archive, wrote are the user's who ran it, and there is nothing to do.
 - `Libsodium.KeyEncapsulation.publicKeyFromBytes` answers `None` for a public key whose last 32 bytes, its X25519 part, `Libsodium.Box.publicKeyFromBytes` refuses. It took such a key, a second encoding of another, and the sender and the recipient then got two keys. No key pair of libsodium's has such a key: design §12.
 - `Libsodium.PasswordHash.needsRehash` answers `true` for a text of more lanes than the one `hash` writes. It passed over the lanes, so a text written by another party could cost `matches` about four times what the limits allow. A program that matches texts of more lanes, hashed elsewhere, only after `needsRehash` now refuses them: design §8.
 - A public key of `KeyEncapsulation` or `MlKem768` and a key of the three HMAC modules hold their own bytes alone. Such a key of more than 64 bytes kept in memory the whole message it was cut from, whose size its sender chose: design §4.

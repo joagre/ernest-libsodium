@@ -16,7 +16,7 @@ In a checkout the program's Erlang applications stand under `erl/`, each built t
 
 **The build.** `all` fills `lib/` by `ern unpack` and builds each Erlang application `ERL_DEPS` names by its own `make`, in a checkout and wherever `erl/` stands, with `CC` in that make's environment, the compiler make names with `-ffile-prefix-map=<checkout>=.`, so that the C it builds names no path of the checkout. An application whose own make sets `CC` keeps its own. One with no `Makefile` is refused, naming `git submodule update --init` in a checkout, and elsewhere, as in GitHub's download of a tag, which leaves a submodule empty, `git clone --recursive`. `all` then lays the applications out at the top, refusing first another application's `priv/` and `ERL_PRIV` as `release` does, and then runs `ern build src`. That builds each package's `src/` into its own `build/` with the consumer's own `ern`, and then the program's `src/`. `build` follows `lib`, under `make -j` too.
 
-**The least release.** `package.conf`'s `ernest` is the least release the program is written for. An earlier `ern` is refused in its own words: from 0.14.0 by every job that reads `package.conf`, `ern unpack` first under `make`, and before it by `ern build` alone (§11.9). A development build passes where its three numbers do, since the applications are written against Ernest's unreleased builds to drive the language.
+**The least release.** `package.conf`'s `ernest` is the least release the program is written for. An `ern` that cannot be run, as where none is on `PATH`, is refused in a line that names that release, where Ernest is found, and `ERN=`. `lib` refuses it first, and so does every target that builds, and `format`, `release` and a library's `uninstall` refuse it too. An earlier `ern` is refused in its own words: from 0.14.0 by every job that reads `package.conf`, `ern unpack` first under `make`, and before it by `ern build` alone (§11.9). A development build passes where its three numbers do, since the applications are written against Ernest's unreleased builds to drive the language.
 
 **The pages.** `doc` writes the module pages, CommonMark, under `build/doc/` with their listing, `build/doc/_index.md`, and then the manual pages, roff, in one directory, `build/man/man3/`, where `man -M build/man` finds them, by `ern doc`'s `--doc-root` (§11.4).
 
@@ -55,7 +55,7 @@ It forwards a leading `--config-dir dir`, the one option an operator gives, and 
 
 1. a directory that is no checkout, where `tools/` or `.git` does not stand;
 2. a `VERSION` that ends in `-dev`, a version between releases, whose archive no `package.conf` can name (§11.9);
-3. a development build of `ern`, whose version text has `-dev` or `+<commit>` after the version (§11.7);
+3. an `ern` that cannot be run, and a development build of `ern`, whose version text has `-dev` or `+<commit>` after the version (§11.7);
 4. a `PATH` that finds no `sha256sum`, which writes the archive's checksum, and one that finds no `strip`, where `ERL_PRIV` names anything;
 5. each case of *The tracked files*;
 6. a tracked file not committed, and a file git does not track, ignored or not, under `src/` or among `package.conf`, `VERSION`, the `Makefile`, the launcher and the documents at the top and `docs/design.md`, or in the top `ebin/` and `priv/` where `ERL_DEPS` is empty;

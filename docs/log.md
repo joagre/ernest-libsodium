@@ -520,3 +520,15 @@ ernest-template's tags v0.17.0, v0.17.1 and v0.17.2 are taken over v0.16.9 at on
 - C15, K10 and K11 were decided before, or are published. K3 and D17 are the template's words, and D11 its placeholder.
 - C18 and C108 would trade a family's one shape, or an example that reads alone, for fewer lines. C25 and D15 would take a paragraph from 52 pages that two cold readers had asked for on the page they had open.
 - C115 would draw a key by `randombytes` where libsodium gives each construction a function of its own. S12 is the host's to share: no call holds a scheduler long by itself.
+
+## Release 0.3.0's reading
+
+*2026-12-28.* On the user's word, release 0.3.0 runs `docs/release.md` after the full review of `88f175c`, whose readers are the release's. C and S each read their whole area at that commit, and the next C and S read what changed since it.
+
+**Template v0.17.3** is the newest tag and is taken over v0.17.2. The Makefile, but for its variables, and `docs/build.md` are taken whole. `make` where no `ern` can be run now names the release it needs, which was tried. Of what the tag has a copy change, the README already had two: *Building* names `make format` among the targets that need git, and its row of `make test` a dependent's run. The line of the known issues on `make format` under an older `ern` is not taken again. Here 0.13.0, 0.14.0 and 0.15.0 each end with an error at a `use` they cannot read and change no module, and 0.16.0 refuses the checkout.
+
+**The NIF** is an x86-64 shared object that needs glibc 2.33 and links libc and its loader alone, so the README's sentence holds. No exported declaration appeared since 0.2.0, so no page takes a `since` of its own. The README takes the template's paragraph on `-dev`, as decided when v0.17.0 was taken.
+
+**The owner of the old archives' files.** 0.1.0 and 0.2.0 were packed under the numbers of the user who made them, 1000 and 1001, each file writable by both, as Ernest's own archives were before 0.17.1. The Makefile has since named root. Tried as root under `fakeroot`, `tar` alone keeps the numbers, and `ern unpack` and `ern install` write root's files. So the note speaks of a directory that root unpacked with `tar`, and of a library installed from one, which that user could change first.
+
+**Ernest's answers.** Its #196 is planned for 0.17.2, and #197 waits for its 0.18.0. #198 is declined and its line goes: a page that made a parameter's name up from its type would show one the source does not hold. The library keeps its `as`.

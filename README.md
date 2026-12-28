@@ -40,7 +40,7 @@ make clean      # removes what the build wrote, and leaves what the binding's ow
 
 Each target that builds the library stops under an `ern` older than the release `package.conf` names, with a line that names both releases.
 
-In a checkout between releases, `VERSION` still names the last release. `make release` there writes an archive under that release's name with other code, and `make install` enters the build under that release's number.
+In a checkout between releases, `VERSION` names the release the checkout works toward, with `-dev` after it, `0.3.0-dev`. `make install` there installs the build as that version. `make release` refuses there, since a `package.conf` can name only a release.
 
 `make release` carries the binding as it is built under `erl/`, and any package that stands under `lib/`. It does not check that git tracks each source under `erl/`, or that `package.conf` names each package. An archive to publish is therefore made in a fresh clone.
 
@@ -87,19 +87,19 @@ Beside it, `examples/box.ern` seals a message from one key pair to another, and 
 
 The library's own page, `build/doc/libsodium.md` once `make doc` has run, or `man Ernest.Libsodium` once it is installed, lists every module and is the page to start from. A page's *Since* line gives this library's version, not the C library's.
 
-`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. While the library is installed, the four commands at this section's start are refused, since `--load-path` and `--libs-dir` would load it a second time. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out. Without a checkout, `ern install libsodium-0.2.0.tar.gz` enters the release's archive, below, into the installation as `make install` does, and `ern uninstall libsodium` takes it out. `ern install` does not check the archive's digest, so run `sha256sum -c libsodium-0.2.0.tar.gz.sha256` beside the archive first.
+`make install` builds the library and enters it and its manual pages into the installation of the `ern` that runs, by `ern install`. A program with no `package.conf` of its own then loads it with no option, `ern build main.ern` and `ern run main.erc`. While the library is installed, the four commands at this section's start are refused, since `--load-path` and `--libs-dir` would load it a second time. `man Ernest.Libsodium.Box` reads a module's page where `man` reads Ernest's own, and `make uninstall` takes the library and its pages out. Without a checkout, `ern install libsodium-0.3.0.tar.gz` enters the release's archive, below, into the installation as `make install` does, and `ern uninstall libsodium` takes it out. `ern install` does not check the archive's digest, so run `sha256sum -c libsodium-0.3.0.tar.gz.sha256` beside the archive first.
 
 A program that names the library in its `package.conf` takes it from the release's archive, which stands with its checksum on the repository's [releases page](https://github.com/joagre/ernest-libsodium/releases), its `sha256` in the `.sha256` file beside it. The program's whole `package.conf`:
 
 ```json
 {
-  "ernest": "0.16.0",
+  "ernest": "0.17.0",
   "packages": [
     {
       "name": "libsodium",
-      "version": "0.2.0",
-      "url": "https://github.com/joagre/ernest-libsodium/releases/download/v0.2.0/libsodium-0.2.0.tar.gz",
-      "sha256": "<the 64 hexadecimal digits of libsodium-0.2.0.tar.gz.sha256>"
+      "version": "0.3.0",
+      "url": "https://github.com/joagre/ernest-libsodium/releases/download/v0.3.0/libsodium-0.3.0.tar.gz",
+      "sha256": "<the 64 hexadecimal digits of libsodium-0.3.0.tar.gz.sha256>"
     }
   ]
 }
