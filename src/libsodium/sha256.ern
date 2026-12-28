@@ -120,6 +120,7 @@ foreign fn rawCryptoHash(message : Bytes) : Bytes =
 export fn startParts() : Parts =
     Parts(rawInit())
 
+// libsodium answers 0 at every start, so the binding never answers -1.
 foreign fn rawInit() : State =
     "libsodium_crypto_hash_sha256:init/0"
 
@@ -142,6 +143,7 @@ foreign fn rawInit() : State =
 export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
     Parts(rawUpdate(state, part))
 
+// libsodium answers 0 for every part, so the binding never answers -1.
 foreign fn rawUpdate(state : State, part : Bytes) : State =
     "libsodium_crypto_hash_sha256:update/2"
 

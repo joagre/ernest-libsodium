@@ -370,6 +370,19 @@ let fromBlockIsTheKeystream =
                      Some(xor(message, nonce, key))))
     })
 
+// design §29: xorFromBlock counts blocks past 2^32: the 128 bytes from block
+// 2^32 − 1 end with the 64 bytes from block 2^32.
+let blocksPastThirtyTwoBits =
+    Test.Case(name = "xorFromBlock counts blocks past 2^32", run = fn() = {
+        let key = randomKey();
+        let nonce = randomNonce();
+        let bothBlocks = xorFromBlock(Bytes.repeat(<<0>>, 128), nonce, 4_294_967_295, key);
+        let laterBlock = xorFromBlock(Bytes.repeat(<<0>>, 64), nonce, 4_294_967_296, key);
+        Test.equal(#(Option.map(bothBlocks, fn(bytes) = Bytes.drop(bytes, 64)),
+                     Option.map(laterBlock, Bytes.size)),
+                   #(laterBlock, Some(64)))
+    })
+
 // design §29: a size of 0 and a size of -1 answer no bytes.
 let sizesBelowOne = Test.Case(name = "keystream answers no bytes for a size below 1", run = fn() = {
     let key = randomKey();

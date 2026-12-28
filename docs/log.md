@@ -511,3 +511,12 @@ ernest-template's tags v0.17.0, v0.17.1 and v0.17.2 are taken over v0.16.9 at on
 **An HMAC key of zeros is stated and not refused.** It gives the MACs of the empty key, which `keyFromBytes` refuses. A refusal of zeros alone would still take every other weak key, and would tell a service's user that a key HMAC takes is none.
 
 **Lines that go to Ernest** are its #196, #197 and #198. Its #165 and #166 held two others already.
+
+**Tests that agreed with themselves.** Each AEAD module's test compared `seal` with the foreign function that `seal` calls. A wrong order of nonce and key, written in both places, so passed in the AEGIS modules, where the two are one size. `Authentication` was held to its own binding in the same way, and passed when it was bound to HMAC-SHA-256. A published vector, and a sibling that has vectors, stand outside the code they judge. The example nonces now count from the end that `Helpers.increment` counts from. No nonce repeated before, but the example was not the counter its page describes.
+
+**The count.** Of the 95 findings, 64 are fixed, the user's three decisions among them. Four went to Ernest as three issues, and two were on its tracker already. One is a line of the known issues. Two, on a `VERSION` that names the last release, are answered by the commit after 0.3.0's tag, as this log's entry on template v0.17.0 to v0.17.2 has it. The other 22 are dropped:
+
+- Ernest has answered these on its tracker: C19 in #14, C20 to C22, C117 and C118 in #13, #49, #98 and #99, K14 in #75 and #129, and K16 in #134. C120 and K17 are rules of its report.
+- C15, K10 and K11 were decided before, or are published. K3 and D17 are the template's words, and D11 its placeholder.
+- C18 and C108 would trade a family's one shape, or an example that reads alone, for fewer lines. C25 and D15 would take a paragraph from 52 pages that two cold readers had asked for on the page they had open.
+- C115 would draw a key by `randombytes` where libsodium gives each construction a function of its own. S12 is the host's to share: no call holds a scheduler long by itself.

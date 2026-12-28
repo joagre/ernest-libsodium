@@ -114,6 +114,7 @@ foreign fn rawCryptoHash(message : Bytes) : Bytes =
 export fn startParts() : Parts =
     Parts(rawInit())
 
+// libsodium answers 0 at every start, so the binding never answers -1.
 foreign fn rawInit() : State =
     "libsodium_crypto_hash_sha3256:init/0"
 
@@ -194,9 +195,9 @@ let partsHash =
                    #(true, true, true))
     })
 
-// design §26: addPart leaves the parts it took as they were, so an earlier
-// Parts hashes as it did, twice too, and takes more parts after it was
-// hashed, each Parts made from it its own message.
+// design §26: addPart and hashParts leave the parts they take as they were. So
+// an earlier Parts, hashed once, still takes more parts, and hashed again it
+// gives the digest it gave. Each Parts made from it hashes its own message.
 let partsPersist =
     Test.Case(name = "an earlier Parts hashes as it did after addPart", run = fn() = {
         let first = addPart(startParts(), <<1, 2>>);

@@ -149,6 +149,8 @@ foreign fn rawCryptoAuth(message : Bytes, keyBytes : Bytes) : Bytes =
 export fn verifies(mac : Bytes, message : Bytes, Key(keyBytes) as key : Key) : Bool =
     Bytes.size(mac) == macSize && rawVerify(mac, message, keyBytes) == 0
 
+// 0 for a MAC that holds and -1 otherwise; the binding raises for a MAC that
+// is not macSize bytes, which verifies answers first.
 foreign fn rawVerify(mac : Bytes, message : Bytes, keyBytes : Bytes) : Int =
     "libsodium_crypto_auth:verify/3"
 
@@ -220,17 +222,18 @@ let verifiesRefuses =
                    [false, false, false, false, false, false])
     })
 
-// design §15: one message and one key give one MAC at every call, the
-// binding's own, and another key another MAC.
+// design §15: one message and one key give one MAC at every call, the MAC
+// that HmacSha512256 answers under that key, and another key another MAC.
 let macIsDeterministic =
-    Test.Case(name = "authenticate answers one MAC at every call, the binding's", run = fn() = {
+    Test.Case(name = "authenticate answers one MAC at every call, HmacSha512256's", run = fn() = {
         let key = randomKey();
         let message = <<4, 5, 6>>;
         let mac = authenticate(message, key);
+        let hmacKey = HmacSha512256.keyFromBytes(keyToBytes(key));
         Test.equal(#(authenticate(message, key) == mac,
-                     rawCryptoAuth(message, keyToBytes(key)) == mac,
+                     Option.map(hmacKey, fn(key) = HmacSha512256.authenticate(message, key)),
                      authenticate(message, randomKey()) == mac),
-                   #(true, true, false))
+                   #(true, Some(mac), false))
     })
 
 // design §15: two keys drawn at random differ, each keySize bytes.

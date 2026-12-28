@@ -84,7 +84,7 @@
 //!
 //! {
 //!     let key = ChaCha20Poly1305Ietf.randomKey();
-//!     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+//!     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)-little>>);
 //!     let header = String.toUtf8("record 1");
 //!     let ciphertext = ChaCha20Poly1305Ietf.seal(String.toUtf8("hello"), header, nonce, key);
 //!     Option.andThen(ChaCha20Poly1305Ietf.open(ciphertext, header, nonce, key), String.fromUtf8)
@@ -214,7 +214,7 @@ fn isMessageSize(size : Int) : Bool =
 ///
 /// {
 ///     let key = ChaCha20Poly1305Ietf.randomKey();
-///     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)-little>>);
 ///     let ciphertext = ChaCha20Poly1305Ietf.seal(<<1, 2, 3>>, <<1>>, nonce, key);
 ///     ChaCha20Poly1305Ietf.open(ciphertext, <<2>>, nonce, key)
 /// }
@@ -259,7 +259,7 @@ fn isCiphertextSize(size : Int) : Bool =
 ///
 /// {
 ///     let key = ChaCha20Poly1305Ietf.randomKey();
-///     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let nonce <- ChaCha20Poly1305Ietf.nonceFromBytes(<<1:size(96)-little>>);
 ///     let #(ciphertext, mac) = ChaCha20Poly1305Ietf.sealDetached(<<1, 2, 3>>, <<>>, nonce, key);
 ///     ChaCha20Poly1305Ietf.openDetached(ciphertext, mac, <<>>, nonce, key)
 /// }
@@ -334,7 +334,7 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// use Libsodium.ChaCha20Poly1305Ietf
 ///
 /// {
-///     let bytes = <<1:size(96)>>;
+///     let bytes = <<1:size(96)-little>>;
 ///     let nonce = ChaCha20Poly1305Ietf.nonceFromBytes(bytes);
 ///     #(Option.map(nonce, ChaCha20Poly1305Ietf.nonceToBytes) == Some(bytes),
 ///       Option.isSome(ChaCha20Poly1305Ietf.nonceFromBytes(<<1>>)))
@@ -351,6 +351,13 @@ export fn nonceToBytes(Nonce(bytes) as nonce : Nonce) : Bytes =
 //
 // Tests, run by `ern test`
 //
+
+// The bytes that hexadecimal text spells, for the published vector.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
 
 // The bytes with their first octet changed, as a forger changes them.
 fn forged(bytes : Bytes) : Bytes =
@@ -460,35 +467,29 @@ let formsInteroperate =
                    #(true, Some(message), Some(message)))
     })
 
-// design §14: for a known key, nonce, message and additional data, seal and
-// sealDetached answer libsodium's own ciphertext and MAC through the binding,
-// and open and openDetached open what the binding seals, so the shims pass
-// each argument in its place.
-let sealIsTheBinding =
-    Test.Case(name = "seal answers the binding's ciphertext for a known key and nonce",
-              run = fn() = {
-                  let keyBytes = Bytes.repeat(<<7>>, keySize);
-                  let nonceBytes = Bytes.repeat(<<1>>, nonceSize);
-                  let message = String.toUtf8("a known message");
-                  let additionalData = String.toUtf8("known additional data");
-                  let key = Key(keyBytes);
-                  let nonce = Nonce(nonceBytes);
-                  let bindingCiphertext = rawEncrypt(message, additionalData, nonceBytes, keyBytes);
-                  let #(bindingDetached, bindingMac) =
-                      rawEncryptDetached(message, additionalData, nonceBytes, keyBytes);
-                  Test.equal(#(seal(message, additionalData, nonce, key),
-                               sealDetached(message, additionalData, nonce, key),
-                               open(bindingCiphertext, additionalData, nonce, key),
-                               openDetached(bindingDetached,
-                                            bindingMac,
-                                            additionalData,
-                                            nonce,
-                                            key)),
-                             #(bindingCiphertext,
-                               #(bindingDetached, bindingMac),
-                               Some(message),
-                               Some(message)))
-              })
+// design §14: for RFC 8439's example, its section 2.8.2, seal and sealDetached
+// answer the published ciphertext and MAC, and open and openDetached the
+// message, so each passes every argument in its place.
+let publishedVector = Test.Case(name = "RFC 8439's example of the AEAD", run = fn() = {
+    let key = Key(bytesOf("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"));
+    let nonce = Nonce(bytesOf("070000004041424344454647"));
+    let message =
+        String.toUtf8("Ladies and Gentlemen of the class of '99: If I could offer you "
+                          <> "only one tip for the future, sunscreen would be it.");
+    let additionalData = bytesOf("50515253c0c1c2c3c4c5c6c7");
+    let ciphertext =
+        bytesOf("d31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d6"
+                    <> "3dbea45e8ca9671282fafb69da92728b1a71de0a9e060b2905d6a5b67ecd3b36"
+                    <> "92ddbd7f2d778b8c9803aee328091b58fab324e4fad675945585808b4831d7bc"
+                    <> "3ff4def08e4b7a9de576d26586cec64b6116");
+    let mac = bytesOf("1ae10b594f09e26a7e902ecbd0600691");
+    let combined = <<ciphertext:bytes, mac:bytes>>;
+    Test.equal(#(seal(message, additionalData, nonce, key),
+                 sealDetached(message, additionalData, nonce, key),
+                 open(combined, additionalData, nonce, key),
+                 openDetached(ciphertext, mac, additionalData, nonce, key)),
+               #(combined, #(ciphertext, mac), Some(message), Some(message)))
+})
 
 // design §14: seal faults for a message longer than 274877906880
 // bytes, and takes one of that many, tested through the check of its size,

@@ -251,6 +251,7 @@ export fn startPartsWithKey(Key(keyBytes) as key : Key, size : Int) : Option(Par
 export fn addPart(Parts(=state, =size) as parts : Parts, part : Bytes) : Parts =
     Parts(state = rawUpdate(state, part), =size)
 
+// libsodium answers 0 for every part, so the binding never answers -1.
 foreign fn rawUpdate(state : State, part : Bytes) : State =
     "libsodium_crypto_generichash:update/2"
 

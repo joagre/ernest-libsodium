@@ -198,6 +198,7 @@ export fn verifies(mac : Bytes, message : Bytes, key : Key) : Bool =
 export fn startParts(Key(keyBytes) as key : Key) : Parts =
     Parts(rawInit(keyBytes))
 
+// libsodium answers 0 for every key, so the binding never answers -1.
 foreign fn rawInit(keyBytes : Bytes) : State =
     "libsodium_crypto_auth_hmacsha512:init/1"
 
@@ -222,6 +223,7 @@ foreign fn rawInit(keyBytes : Bytes) : State =
 export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
     Parts(rawUpdate(state, part))
 
+// libsodium answers 0 for every part, so the binding never answers -1.
 foreign fn rawUpdate(state : State, part : Bytes) : State =
     "libsodium_crypto_auth_hmacsha512:update/2"
 

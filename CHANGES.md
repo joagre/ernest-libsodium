@@ -16,6 +16,7 @@ Each release's note, newest first, from the first release on. Between releases, 
 - The pages of `Shake128` and `Shake256` name the domains that other standards take. `Shake256`'s output under the domain 6 begins with the message's SHA3-256 digest, where the page called it libsodium's own: design §20.
 - The page of each function that takes a size says that a host may grant memory it cannot back, and that the node then ends, so a program bounds a size that another party names. The pages promised a fault alone: design §2.
 - The pages of the HMAC modules say which keys give the same MACs. The three ChaCha20-Poly1305 pages state libsodium's cap of 2^48 messages under one key, where they stated none, and the public-key pages that they are not post-quantum secure: design §10, §14 and §15.
+- The example nonces of the seven modules that take a counter are written little-endian, `<<1:size(96)-little>>`, as `Helpers.increment` counts: design §21.
 - `Helpers.fromHex` runs in constant time for a text of digits alone, and the page and the design say so, where they promised it for every text: design §21.
 
 ## 0.2.0, 2026-12-23

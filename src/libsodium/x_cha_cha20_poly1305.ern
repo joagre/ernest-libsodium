@@ -348,6 +348,13 @@ export fn nonceToBytes(Nonce(bytes) as nonce : Nonce) : Bytes =
 // Tests, run by `ern test`
 //
 
+// The bytes that hexadecimal text spells, for the published vector.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
 // The bytes with their first octet changed, as a forger changes them.
 fn forged(bytes : Bytes) : Bytes =
     match bytes {
@@ -451,35 +458,29 @@ let formsInteroperate =
                    #(true, Some(message), Some(message)))
     })
 
-// design §14: for a known key, nonce, message and additional data, seal and
-// sealDetached answer libsodium's own ciphertext and MAC through the binding,
-// and open and openDetached open what the binding seals, so the shims pass
-// each argument in its place.
-let sealIsTheBinding =
-    Test.Case(name = "seal answers the binding's ciphertext for a known key and nonce",
-              run = fn() = {
-                  let keyBytes = Bytes.repeat(<<7>>, keySize);
-                  let nonceBytes = Bytes.repeat(<<1>>, nonceSize);
-                  let message = String.toUtf8("a known message");
-                  let additionalData = String.toUtf8("known additional data");
-                  let key = Key(keyBytes);
-                  let nonce = Nonce(nonceBytes);
-                  let bindingCiphertext = rawEncrypt(message, additionalData, nonceBytes, keyBytes);
-                  let #(bindingDetached, bindingMac) =
-                      rawEncryptDetached(message, additionalData, nonceBytes, keyBytes);
-                  Test.equal(#(seal(message, additionalData, nonce, key),
-                               sealDetached(message, additionalData, nonce, key),
-                               open(bindingCiphertext, additionalData, nonce, key),
-                               openDetached(bindingDetached,
-                                            bindingMac,
-                                            additionalData,
-                                            nonce,
-                                            key)),
-                             #(bindingCiphertext,
-                               #(bindingDetached, bindingMac),
-                               Some(message),
-                               Some(message)))
-              })
+// design §14: for the XChaCha20 draft's example, its appendix A.3.1, seal and
+// sealDetached answer the published ciphertext and MAC, and open and
+// openDetached the message, so each passes every argument in its place.
+let publishedVector = Test.Case(name = "the XChaCha20 draft's example of the AEAD", run = fn() = {
+    let key = Key(bytesOf("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"));
+    let nonce = Nonce(bytesOf("404142434445464748494a4b4c4d4e4f5051525354555657"));
+    let message =
+        String.toUtf8("Ladies and Gentlemen of the class of '99: If I could offer you "
+                          <> "only one tip for the future, sunscreen would be it.");
+    let additionalData = bytesOf("50515253c0c1c2c3c4c5c6c7");
+    let ciphertext =
+        bytesOf("bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb"
+                    <> "731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b452"
+                    <> "2f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff9"
+                    <> "21f9664c97637da9768812f615c68b13b52e");
+    let mac = bytesOf("c0875924c1c7987947deafd8780acf49");
+    let combined = <<ciphertext:bytes, mac:bytes>>;
+    Test.equal(#(seal(message, additionalData, nonce, key),
+                 sealDetached(message, additionalData, nonce, key),
+                 open(combined, additionalData, nonce, key),
+                 openDetached(ciphertext, mac, additionalData, nonce, key)),
+               #(combined, #(ciphertext, mac), Some(message), Some(message)))
+})
 
 // design §14: seal faults for a message longer than 18446744073709551599
 // bytes, and takes one of that many, tested through the check of its size,

@@ -346,6 +346,13 @@ export fn nonceToBytes(Nonce(bytes) as nonce : Nonce) : Bytes =
 // Tests, run by `ern test`
 //
 
+// The bytes that hexadecimal text spells, for the published vector.
+fn bytesOf(hex : String) : Bytes =
+    match Bytes.fromHex(hex) {
+        Some(bytes) -> bytes
+      | None -> fault("a vector's hexadecimal is not two digits an octet")
+    }
+
 // The bytes with their first octet changed, as a forger changes them.
 fn forged(bytes : Bytes) : Bytes =
     match bytes {
@@ -449,35 +456,23 @@ let formsInteroperate =
                    #(true, Some(message), Some(message)))
     })
 
-// design §14: for a known key, nonce, message and additional data, seal and
-// sealDetached answer libsodium's own ciphertext and MAC through the binding,
-// and open and openDetached open what the binding seals, so the shims pass
-// each argument in its place.
-let sealIsTheBinding =
-    Test.Case(name = "seal answers the binding's ciphertext for a known key and nonce",
-              run = fn() = {
-                  let keyBytes = Bytes.repeat(<<7>>, keySize);
-                  let nonceBytes = Bytes.repeat(<<1>>, nonceSize);
-                  let message = String.toUtf8("a known message");
-                  let additionalData = String.toUtf8("known additional data");
-                  let key = Key(keyBytes);
-                  let nonce = Nonce(nonceBytes);
-                  let bindingCiphertext = rawEncrypt(message, additionalData, nonceBytes, keyBytes);
-                  let #(bindingDetached, bindingMac) =
-                      rawEncryptDetached(message, additionalData, nonceBytes, keyBytes);
-                  Test.equal(#(seal(message, additionalData, nonce, key),
-                               sealDetached(message, additionalData, nonce, key),
-                               open(bindingCiphertext, additionalData, nonce, key),
-                               openDetached(bindingDetached,
-                                            bindingMac,
-                                            additionalData,
-                                            nonce,
-                                            key)),
-                             #(bindingCiphertext,
-                               #(bindingDetached, bindingMac),
-                               Some(message),
-                               Some(message)))
-              })
+// design §14: for a vector of libsodium's aead_aegis128l test, seal and
+// sealDetached answer the published ciphertext and MAC, and open and
+// openDetached the message, so each passes every argument in its place.
+let publishedVector = Test.Case(name = "libsodium's vector of AEGIS-128L", run = fn() = {
+    let key = Key(bytesOf("e343d75de99e6d73543968437d3dcf6a"));
+    let nonce = Nonce(bytesOf("317a5808ed5debf6f527a780e0896b2d"));
+    let message = bytesOf("247045cb40dea9c514a885444c526ac867b1b80e4728a23b63f596");
+    let additionalData = bytesOf("323094c01e");
+    let ciphertext = bytesOf("18cb5d2fc5e27bdda5ba16f1320da42049759368548e5bd96f2dbc");
+    let mac = bytesOf("5d3e88816daf20f11018456b58b2614050b93b222f03be079b39a9bb2de49f47");
+    let combined = <<ciphertext:bytes, mac:bytes>>;
+    Test.equal(#(seal(message, additionalData, nonce, key),
+                 sealDetached(message, additionalData, nonce, key),
+                 open(combined, additionalData, nonce, key),
+                 openDetached(ciphertext, mac, additionalData, nonce, key)),
+               #(combined, #(ciphertext, mac), Some(message), Some(message)))
+})
 
 // design §14: seal faults for a message longer than 2305843009213693951
 // bytes, and takes one of that many, tested through the check of its size,

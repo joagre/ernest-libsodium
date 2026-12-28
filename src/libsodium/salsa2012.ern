@@ -56,7 +56,7 @@
 //!
 //! {
 //!     let key = Salsa2012.randomKey();
-//!     let nonce <- Salsa2012.nonceFromBytes(<<1:size(64)>>);
+//!     let nonce <- Salsa2012.nonceFromBytes(<<1:size(64)-little>>);
 //!     let ciphertext = Salsa2012.xor(String.toUtf8("hello"), nonce, key);
 //!     String.fromUtf8(Salsa2012.xor(ciphertext, nonce, key))
 //! }
@@ -156,7 +156,7 @@ foreign fn rawKeygen() : Bytes =
 ///
 /// {
 ///     let key = Salsa2012.randomKey();
-///     let nonce <- Salsa2012.nonceFromBytes(<<1:size(64)>>);
+///     let nonce <- Salsa2012.nonceFromBytes(<<1:size(64)-little>>);
 ///     let bytes = Salsa2012.keystream(64, nonce, key);
 ///     Some(#(Bytes.size(bytes),
 ///            Salsa2012.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
@@ -219,7 +219,7 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// use Libsodium.Salsa2012
 ///
 /// {
-///     let bytes = <<1:size(64)>>;
+///     let bytes = <<1:size(64)-little>>;
 ///     let nonce = Salsa2012.nonceFromBytes(bytes);
 ///     #(Option.map(nonce, Salsa2012.nonceToBytes) == Some(bytes),
 ///       Option.isSome(Salsa2012.nonceFromBytes(<<1>>)))

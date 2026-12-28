@@ -200,6 +200,7 @@ foreign fn rawVerify(mac : Bytes, message : Bytes, keyBytes : Bytes) : Int =
 export fn startParts(Key(keyBytes) as key : Key) : Parts =
     Parts(rawInit(keyBytes))
 
+// libsodium answers 0 for every key, so the binding never answers -1.
 foreign fn rawInit(keyBytes : Bytes) : State =
     "libsodium_crypto_onetimeauth:init/1"
 
@@ -224,6 +225,7 @@ foreign fn rawInit(keyBytes : Bytes) : State =
 export fn addPart(Parts(state) as parts : Parts, part : Bytes) : Parts =
     Parts(rawUpdate(state, part))
 
+// libsodium answers 0 for every part, so the binding never answers -1.
 foreign fn rawUpdate(state : State, part : Bytes) : State =
     "libsodium_crypto_onetimeauth:update/2"
 
@@ -324,7 +326,7 @@ let rfc8439 = Test.Case(name = "RFC 8439's example of Poly1305", run = fn() = {
 
 // design §27: verifies and verifiesParts answer true for the MAC, and false
 // for a forged MAC, another message, another key, and a MAC that is not
-// macSize bytes, 15, 17 and 0, which they answer before the binding.
+// macSize bytes, 15, 17 and 0, which they answer before the comparison.
 let verifiesRefuses =
     Test.Case(name = "verifies and verifiesParts answer true for the MAC alone", run = fn() = {
         let key = randomKey();

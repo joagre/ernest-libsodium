@@ -61,7 +61,7 @@
 //!
 //! {
 //!     let key = ChaCha20Ietf.randomKey();
-//!     let nonce <- ChaCha20Ietf.nonceFromBytes(<<1:size(96)>>);
+//!     let nonce <- ChaCha20Ietf.nonceFromBytes(<<1:size(96)-little>>);
 //!     let ciphertext = ChaCha20Ietf.xor(String.toUtf8("hello"), nonce, key);
 //!     String.fromUtf8(ChaCha20Ietf.xor(ciphertext, nonce, key))
 //! }
@@ -158,7 +158,7 @@ foreign fn rawKeygen() : Bytes =
 ///
 /// {
 ///     let key = ChaCha20Ietf.randomKey();
-///     let nonce <- ChaCha20Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let nonce <- ChaCha20Ietf.nonceFromBytes(<<1:size(96)-little>>);
 ///     let bytes = ChaCha20Ietf.keystream(64, nonce, key);
 ///     Some(#(Bytes.size(bytes),
 ///            ChaCha20Ietf.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
@@ -226,7 +226,7 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
 ///
 /// {
 ///     let key = ChaCha20Ietf.randomKey();
-///     let nonce <- ChaCha20Ietf.nonceFromBytes(<<1:size(96)>>);
+///     let nonce <- ChaCha20Ietf.nonceFromBytes(<<1:size(96)-little>>);
 ///     let message = Bytes.repeat(<<7>>, 200);
 ///     let tail = Bytes.drop(ChaCha20Ietf.xor(message, nonce, key), 128);
 ///     Some(#(ChaCha20Ietf.xorFromBlock(tail, nonce, 2, key) == Some(Bytes.drop(message, 128)),
@@ -237,15 +237,13 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
 export fn xorFromBlock(message : Bytes,
                        Nonce(nonceBytes) as nonce : Nonce,
                        block : Int,
-                       Key(keyBytes) as key : Key) : Option(Bytes) = {
-    let size = Bytes.size(message);
-    if !fitsCounter(block, size) then
+                       Key(keyBytes) as key : Key) : Option(Bytes) =
+    if !fitsCounter(block, Bytes.size(message)) then
         None
-    else if size == 0 then
+    else if Bytes.isEmpty(message) then
         Some(<<>>)
     else
         Some(rawXorFromBlock(message, nonceBytes, block, keyBytes))
-}
 
 // The binding answers the bytes without reading libsodium's answer, which is
 // 0 for every message and block within the counter's room.
@@ -303,7 +301,7 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// use Libsodium.ChaCha20Ietf
 ///
 /// {
-///     let bytes = <<1:size(96)>>;
+///     let bytes = <<1:size(96)-little>>;
 ///     let nonce = ChaCha20Ietf.nonceFromBytes(bytes);
 ///     #(Option.map(nonce, ChaCha20Ietf.nonceToBytes) == Some(bytes),
 ///       Option.isSome(ChaCha20Ietf.nonceFromBytes(<<1>>)))

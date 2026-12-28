@@ -179,7 +179,8 @@ export fn deriveWithConstant(input : Bytes,
         None
 
 // libsodium's function answers 0 always, and the binding answers the output
-// without reading it, raising only for the lengths derive refuses first.
+// without reading it, raising only for the lengths deriveWithConstant refuses
+// first.
 foreign fn rawHChaCha20(input : Bytes, keyBytes : Bytes, constant : Bytes) : Bytes =
     "libsodium_crypto_core_hchacha20:crypto_core_hchacha20/3"
 

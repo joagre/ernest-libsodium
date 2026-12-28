@@ -87,11 +87,11 @@
 /// Keccak1600.start() == Keccak1600.start()
 /// // refused: no-equality
 /// ```
-export abstract type State = State(Permutation)
+export abstract type State = State(Resource)
 
-// The state, a resource of the binding's NIF, which no operation changes:
-// each answers a new one.
-foreign type Permutation
+// The resource of the binding's NIF that holds the state, which no operation
+// changes: each answers a new one.
+foreign type Resource
 
 /// The size of the state in bytes, 200, which bounds every offset.
 export let stateSize : Int = 200
@@ -109,7 +109,8 @@ export let stateSize : Int = 200
 export fn start() : State =
     State(rawInit())
 
-foreign fn rawInit() : Permutation =
+// libsodium's start returns nothing, so the binding never answers -1.
+foreign fn rawInit() : Resource =
     "libsodium_crypto_core_keccak1600:init/0"
 
 /// The state with the bytes combined into it by exclusive or, from the offset
@@ -132,15 +133,15 @@ foreign fn rawInit() : Permutation =
 /// }
 /// // => Some(#(Some(<<1, 2>>), Some(<<0, 0>>), false))
 /// ```
-export fn absorb(State(permutation) as state : State, bytes : Bytes, offset : Int) : Option(State) =
+export fn absorb(State(resource) as state : State, bytes : Bytes, offset : Int) : Option(State) =
     if fitsState(offset, Bytes.size(bytes)) then
-        Some(State(rawXorBytes(permutation, bytes, offset)))
+        Some(State(rawXorBytes(resource, bytes, offset)))
     else
         None
 
 // The binding raises for an offset and a size past the state, which absorb
 // refuses first, and answers a new state for every other.
-foreign fn rawXorBytes(permutation : Permutation, bytes : Bytes, offset : Int) : Permutation =
+foreign fn rawXorBytes(resource : Resource, bytes : Bytes, offset : Int) : Resource =
     "libsodium_crypto_core_keccak1600:xor_bytes/3"
 
 /// The state's `size` bytes from the offset on. Bytes that would fall outside
@@ -160,12 +161,12 @@ foreign fn rawXorBytes(permutation : Permutation, bytes : Bytes, offset : Int) :
 /// }
 /// // => #(Some(<<0, 0>>), Some(<<>>), None, None)
 /// ```
-export fn extract(State(permutation) as state : State, offset : Int, size : Int) : Option(Bytes) =
-    if fitsState(offset, size) then Some(rawExtractBytes(permutation, offset, size)) else None
+export fn extract(State(resource) as state : State, offset : Int, size : Int) : Option(Bytes) =
+    if fitsState(offset, size) then Some(rawExtractBytes(resource, offset, size)) else None
 
 // The binding raises for an offset and a size past the state, which extract
 // refuses first, and answers the bytes for every other.
-foreign fn rawExtractBytes(permutation : Permutation, offset : Int, size : Int) : Bytes =
+foreign fn rawExtractBytes(resource : Resource, offset : Int, size : Int) : Bytes =
     "libsodium_crypto_core_keccak1600:extract_bytes/3"
 
 // Whether that many bytes from the offset stay within the state's 200, the
@@ -189,10 +190,11 @@ fn fitsState(offset : Int, size : Int) : Bool =
 /// }
 /// // => Some("e7dde140")
 /// ```
-export fn permute(State(permutation) as state : State) : State =
-    State(rawPermute24(permutation))
+export fn permute(State(resource) as state : State) : State =
+    State(rawPermute24(resource))
 
-foreign fn rawPermute24(permutation : Permutation) : Permutation =
+// libsodium's permutation returns nothing, so the binding never answers -1.
+foreign fn rawPermute24(resource : Resource) : Resource =
     "libsodium_crypto_core_keccak1600:permute_24/1"
 
 /// The state after the 12 rounds of Keccak-p[1600, 12], as TurboSHAKE runs
@@ -215,10 +217,11 @@ foreign fn rawPermute24(permutation : Permutation) : Permutation =
 /// }
 /// // => Some(true)
 /// ```
-export fn permuteReduced(State(permutation) as state : State) : State =
-    State(rawPermute12(permutation))
+export fn permuteReduced(State(resource) as state : State) : State =
+    State(rawPermute12(resource))
 
-foreign fn rawPermute12(permutation : Permutation) : Permutation =
+// libsodium's permutation returns nothing, so the binding never answers -1.
+foreign fn rawPermute12(resource : Resource) : Resource =
     "libsodium_crypto_core_keccak1600:permute_12/1"
 
 //

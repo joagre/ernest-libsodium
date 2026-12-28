@@ -54,7 +54,7 @@
 //!
 //! {
 //!     let key = Salsa20.randomKey();
-//!     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)>>);
+//!     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)-little>>);
 //!     let ciphertext = Salsa20.xor(String.toUtf8("hello"), nonce, key);
 //!     String.fromUtf8(Salsa20.xor(ciphertext, nonce, key))
 //! }
@@ -153,7 +153,7 @@ foreign fn rawKeygen() : Bytes =
 ///
 /// {
 ///     let key = Salsa20.randomKey();
-///     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)>>);
+///     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)-little>>);
 ///     let bytes = Salsa20.keystream(64, nonce, key);
 ///     Some(#(Bytes.size(bytes),
 ///            Salsa20.xor(Bytes.repeat(<<0>>, 64), nonce, key) == bytes,
@@ -200,7 +200,7 @@ foreign fn rawXor(message : Bytes, nonceBytes : Bytes, keyBytes : Bytes) : Bytes
 ///
 /// {
 ///     let key = Salsa20.randomKey();
-///     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)>>);
+///     let nonce <- Salsa20.nonceFromBytes(<<1:size(64)-little>>);
 ///     let message = Bytes.repeat(<<7>>, 200);
 ///     let tail = Bytes.drop(Salsa20.xor(message, nonce, key), 128);
 ///     Some(#(Salsa20.xorFromBlock(tail, nonce, 2, key) == Some(Bytes.drop(message, 128)),
@@ -274,7 +274,7 @@ export fn keyToBytes(Key(bytes) as key : Key) : Bytes =
 /// use Libsodium.Salsa20
 ///
 /// {
-///     let bytes = <<1:size(64)>>;
+///     let bytes = <<1:size(64)-little>>;
 ///     let nonce = Salsa20.nonceFromBytes(bytes);
 ///     #(Option.map(nonce, Salsa20.nonceToBytes) == Some(bytes),
 ///       Option.isSome(Salsa20.nonceFromBytes(<<1>>)))
@@ -364,6 +364,19 @@ let fromBlockIsTheKeystream =
                      xorFromBlock(message, nonce, 0, key)),
                    #(Some(Bytes.slice(keystream(200, nonce, key), 64, 200)),
                      Some(xor(message, nonce, key))))
+    })
+
+// design §29: xorFromBlock counts blocks past 2^32: the 128 bytes from block
+// 2^32 − 1 end with the 64 bytes from block 2^32.
+let blocksPastThirtyTwoBits =
+    Test.Case(name = "xorFromBlock counts blocks past 2^32", run = fn() = {
+        let key = randomKey();
+        let nonce = drawnNonce();
+        let bothBlocks = xorFromBlock(Bytes.repeat(<<0>>, 128), nonce, 4_294_967_295, key);
+        let laterBlock = xorFromBlock(Bytes.repeat(<<0>>, 64), nonce, 4_294_967_296, key);
+        Test.equal(#(Option.map(bothBlocks, fn(bytes) = Bytes.drop(bytes, 64)),
+                     Option.map(laterBlock, Bytes.size)),
+                   #(laterBlock, Some(64)))
     })
 
 // design §29: a size of 0 and a size of -1 answer no bytes.
