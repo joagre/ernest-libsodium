@@ -554,3 +554,9 @@ The ten on clarity are fixed too. A program that takes over password texts of mo
 *2026-12-28.* Ernest's session checked the release commit, the tag and the archive, and passed them with nothing to stop the release. The tracked files match the tag, every entry names root, the NIF needs glibc 2.33 at most, and no file names a home directory. The library's tests passed on the archive's own build. On the user's word, `main` and the signed tag `v0.3.0`, on `a7a9ec1`, were pushed together, since the log and the note say what someone could use against 0.1.0 and 0.2.0.
 
 Release 0.3.0 was published on GitHub with `libsodium-0.3.0.tar.gz`, made by `make release` in a fresh clone of the tag, and its `.sha256`, the notes being `CHANGES.md`'s section. The archive downloaded from the release matches its checksum, GitHub marks the tag verified, and a program naming the archive in its `package.conf` unpacked, built and ran on it. No open issue of the tracker waited on the release. Milestone 10 is done.
+
+## Ernest 0.17.2
+
+*2026-12-29.* Ernest 0.17.2 is a patch of 0.17, and the library's tests pass under it as they stand. It answers ernest-language/ernest#196, which was tried with release 0.3.0 installed in a copy of it. The refusal of an application held by both `--libs-dir` and an installed package now calls the package installed and says to leave the option out. So the line leaves `language_feedback.md`, where #197 and #166 stay open.
+
+The floor stays 0.17.0, since the library needs nothing that 0.17.2 brings. The three holes it closes are in `Fs` and in `Tcp.connectTls`, and the library calls neither. Its report states what the constructors of the longer keys stand on, that `Bytes.repeat(part, 1)` answers the octets in memory of their own (Appendix E.20). Nothing changes for a user, so `CHANGES.md` gains no line.
