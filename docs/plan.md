@@ -8,6 +8,8 @@ Read *Where we are* first, then the milestones to come, in order, where there ar
 
 The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 10 are built, and release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, was published on 2026-12-28. No milestone is open.
 
+The next release goes out once Ernest 0.18.0 is out. The lines of [`language_feedback.md`](language_feedback.md) that Ernest 0.18.0 answers are taken up with it.
+
 ## Milestones
 
 | | What | Done | Where its reasons are |
