@@ -639,3 +639,7 @@ The session read these fixes back, and a third round waits on the user's word.
 Release 0.4.0 was published on GitHub with `libsodium-0.4.0.tar.gz`, made by `make release` in a fresh clone of the tag, and its `.sha256`, the notes being `CHANGES.md`'s section. The archive downloaded from the release matches its checksum, GitHub marks the tag verified, and a program naming the archive in its `package.conf` unpacked, built and ran on it. No open issue of the tracker waited on the release. Milestone 11 is done.
 
 Ernest has answered the four issues of the reading: ernest-language/ernest#212, #213 and #214 go into its 1.0.1, and #216 into its 1.1.0. Their lines stay in `language_feedback.md` until a release carries each answer.
+
+## Template v1.0.3 and v1.0.4 taken
+
+*2026-12-31.* Both tags are taken over v1.0.2 at once, by the template's commit `7c63ce0`. The Makefile, but for its variables, `docs/build.md` and `tools/docs.ern` are taken whole, and no other file a copy takes has changed. `make test` now ends with the line `make test passed`, which answers this library's ernest-language/ernest-template#75. What the checker of the documents finds and writes is unchanged. The README keeps its own words for the two sentences the template mended, since they say the same. The floor stays Ernest 1.0.0. Nothing changes for a user, so `CHANGES.md` gains no line.

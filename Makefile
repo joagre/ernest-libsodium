@@ -313,6 +313,7 @@ test:
 	cd "$$dependent" && $(ERN_THERE) build src \
 	    $(if $(strip $(ERL_DEPS)),&& $(ERN_THERE) run build/$(NAME)_dependent.erc)
 	$(ERN) run tools/build/docs.erc
+	@echo "make test passed"
 
 # Each program of examples/ built with the program on its load path, then run
 # with one argument, build/examples/NAME followed by EXAMPLE_SUFFIX, which it

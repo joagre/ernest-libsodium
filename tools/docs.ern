@@ -1330,9 +1330,10 @@ fn undated(day : DayFile) : List(String) =
                        if String.startsWith(entry.opening, "*\{day.day}.")
                            || String.startsWith(entry.opening, "*\{day.day},") then
                            None
-                       else
-                           Some("\{placeOf(day.file, entry.lineNumber)}the entry opens with no "
-                                    <> "*\{day.day}.*"))
+                       else {
+                           let place = placeOf(day.file, entry.lineNumber);
+                           Some("\{place}the entry opens with no *\{day.day}.*")
+                       })
 
 // The entries of a day's file: each heading "## ", with its anchor among the
 // file's headings and the first line after it that is not blank.
@@ -1477,9 +1478,10 @@ fn unindexed(day : DayFile, indexLines : List(IndexLine)) : List(String) = {
                    fn(entry) =
                        if List.any(links, fn(link) = linksTo(link, day, entry)) then
                            None
-                       else
-                           Some("\{placeOf(day.file, entry.lineNumber)}*\{entry.title}* is not in "
-                                    <> "the index on \{day.day}'s line"))
+                       else {
+                           let place = placeOf(day.file, entry.lineNumber);
+                           Some("\{place}*\{entry.title}* is not in the index on \{day.day}'s line")
+                       })
 }
 
 // Each link of the index line that names no entry of its day's file, and
@@ -1492,10 +1494,10 @@ fn linkFaults(indexLine : IndexLine, days : List(DayFile)) : List(String) = {
                      fn(day) =
                          day.day == indexLine.day
                              && List.any(day.entries, fn(entry) = linksTo(link, day, entry)));
-    let shown =
-        fn(link : Link, what : String) =
-            "\{placeOf(logIndex, indexLine.lineNumber)}[\{link.title}]"
-                <> "(\{link.file}#\{link.anchor}) \{what}";
+    let shown = fn(link : Link, what : String) = {
+        let place = placeOf(logIndex, indexLine.lineNumber);
+        "\{place}[\{link.title}](\{link.file}#\{link.anchor}) \{what}"
+    };
     List.filterMap(List.indexed(indexLine.links),
                    fn(#(index, link)) =
                        if !named(link) then
@@ -1513,19 +1515,20 @@ fn disordered(indexLines : List(IndexLine)) : List(String) =
                    fn(#(indexLine, before)) =
                        if indexLine.day < before.day then
                            None
-                       else
-                           Some("\{placeOf(logIndex, indexLine.lineNumber)}the index's days stand "
-                                    <> "newest first, each once"))
+                       else {
+                           let place = placeOf(logIndex, indexLine.lineNumber);
+                           Some("\{place}the index's days stand newest first, each once")
+                       })
 
 // Each index line that stands on the line after another index line, with no
 // blank line between, as a line for standard error.
 fn adjacent(indexLines : List(IndexLine)) : List(String) =
     List.filterMap(List.zip(List.drop(indexLines, 1), indexLines),
                    fn(#(indexLine, before)) =
-                       if indexLine.lineNumber == before.lineNumber + 1 then
-                           Some("\{placeOf(logIndex, indexLine.lineNumber)}the index's days stand "
-                                    <> "a blank line apart")
-                       else
+                       if indexLine.lineNumber == before.lineNumber + 1 then {
+                           let place = placeOf(logIndex, indexLine.lineNumber);
+                           Some("\{place}the index's days stand a blank line apart")
+                       } else
                            None)
 
 //
