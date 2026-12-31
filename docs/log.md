@@ -560,3 +560,9 @@ Release 0.3.0 was published on GitHub with `libsodium-0.3.0.tar.gz`, made by `ma
 *2026-12-29.* Ernest 0.17.2 is a patch of 0.17, and the library's tests pass under it as they stand. It answers ernest-language/ernest#196, which was tried with release 0.3.0 installed in a copy of it. The refusal of an application held by both `--libs-dir` and an installed package now calls the package installed and says to leave the option out. So the line leaves `language_feedback.md`, where #197 and #166 stay open.
 
 The floor stays 0.17.0, since the library needs nothing that 0.17.2 brings. The three holes it closes are in `Fs` and in `Tcp.connectTls`, and the library calls neither. Its report states what the constructors of the longer keys stand on, that `Bytes.repeat(part, 1)` answers the octets in memory of their own (Appendix E.20). Nothing changes for a user, so `CHANGES.md` gains no line.
+
+## Milestone 11 opened, on Ernest 1.0.0
+
+*2026-12-31.* The next release was to follow Ernest 0.18.0. Ernest published 1.0.0 after 0.17.2 instead, and it closed the two issues that the library waited on, ernest-language/ernest#166 and #197. The library does not build on it: a name of a module that stands beside the one that writes it is refused, `Box` in `src/libsodium/x25519.ern`. A program on Ernest 1.0.0 so has no release of the library to use. The user decided that the next release stands on Ernest 1.0.0, and that the library moves to it before the release's reading starts.
+
+The release is 0.4.0, since a risen floor makes a minor one, as at 0.2.0 and 0.3.0.

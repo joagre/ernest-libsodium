@@ -6,9 +6,14 @@ Read *Where we are* first, then the milestones to come, in order, where there ar
 
 ## Where we are
 
-The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 10 are built, and release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, was published on 2026-12-28. No milestone is open.
+The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 10 are built, and release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, was published on 2026-12-28. Milestone 11, the next release, 0.4.0, on Ernest 1.0.0, is open.
 
-The next release goes out once Ernest 0.18.0 is out. The lines of [`language_feedback.md`](language_feedback.md) that Ernest 0.18.0 answers are taken up with it.
+## Milestone 11: release 0.4.0
+
+1. **Ernest 1.0.0 and ernest-template v1.0.2**: `package.conf` names Ernest 1.0.0, each module names the modules beside it as Ernest 1.0.0 reads a name, and `make test` passes on it. Each change that Ernest 1.0.0 makes without a refusal is looked for in the sources.
+2. **Ernest's answers**: the two lines of [`language_feedback.md`](language_feedback.md) are tried on Ernest 1.0.0, and the code takes what they give.
+3. **The style**: the sources, the examples and the README are written as the `guide/style.md` of Ernest 1.0.0 has it.
+4. **Release 0.4.0**, as [`release.md`](release.md) says, on the user's word.
 
 ## Milestones
 
