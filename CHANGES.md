@@ -2,6 +2,8 @@
 
 Each release's note, newest first, from the first release on. Between releases, the first section says what the next release will change. In the repository, `docs/release.md` says what a section holds and when it is written.
 
+## 0.4.1, unreleased
+
 ## 0.4.0, 2026-12-31
 
 The library brought to Ernest 1.0.0, and its pages mended after a security review. Every function answers what it answered in 0.3.0. No function is new and none is gone. The pages say what a program must do for itself where they were silent or wrong. A program already written may have to change, and each line below says which.
