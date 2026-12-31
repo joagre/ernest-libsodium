@@ -333,7 +333,7 @@ foreign fn rawStrVerify(hash : String, password : Bytes) : Int =
 // they ask.
 fn isHashText(text : String) : Bool =
     match String.toUtf8(text) {
-        <<36, 55, 36, setting:bytes-size(54), 36, hashed:bytes-size(43)>> ->
+        <<"$7$":utf8, setting:bytes-size(54), "$":utf8, hashed:bytes-size(43)>> ->
             List.all(Bytes.toList(<<setting:bytes, hashed:bytes>>), isEncoding)
       | _ ->
             false
