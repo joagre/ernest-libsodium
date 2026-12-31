@@ -26,9 +26,12 @@
 //! gives each use its own domain.
 //!
 //! **Domains.** A domain separator is a number from 1 to 127 that keeps one
-//! use of the function apart from another. One message gives unrelated
-//! outputs under two domains. `startPartsInDomain` starts a message under a
-//! domain, and `hash` and `startParts` use the standard domain, 31.
+//! use of the function apart from another. One message gives unrelated outputs
+//! under two domains. `startPartsInDomain` starts a message under a domain,
+//! and `hash` and `startParts` use the standard domain, 31. KT256, the hash
+//! function that RFC 9861 builds on this one, takes 6, 7 and 11. A program
+//! that keeps a use of its own apart takes a number other than 6, 7, 11 and
+//! 31.
 //!
 //! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
 //! message given a part at a time, such as a file read in chunks. Where the

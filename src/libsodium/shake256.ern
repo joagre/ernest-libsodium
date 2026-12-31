@@ -32,7 +32,7 @@
 //! take other numbers. Under 6 the first 32 bytes are the message's SHA3-256
 //! digest, and under 1 its digest by the original Keccak-256. FIPS 202 takes 7
 //! for RawSHAKE256, and NIST's cSHAKE256 and KMAC256 take 4. A program that
-//! keeps a use of its own apart takes none of these four.
+//! keeps a use of its own apart takes a number other than 1, 4, 6, 7 and 31.
 //!
 //! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
 //! message given a part at a time, such as a file read in chunks. Where the

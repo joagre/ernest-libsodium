@@ -21,7 +21,7 @@
 //! as libsodium advises: at 24 bytes, two drawn nonces do not repeat in
 //! practice.
 //!
-//! **At either end, and again.** A box that opens was sealed by one of the two
+//! **Sent back, or sent twice.** A box that opens was sealed by one of the two
 //! parties, and nothing in it says which, or when. One sent back to its sealer
 //! opens there, and one sent twice opens twice. So a program names the sender
 //! in the message, and it numbers its messages. In place of the name, each

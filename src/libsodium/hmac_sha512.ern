@@ -19,6 +19,11 @@
 //! message, and the message stays readable by anyone who sees it. To keep it
 //! secret as well, seal it with `Libsodium.SecretBox`.
 //!
+//! **Sent back, or sent twice.** Nothing in a MAC says when it was made, or by
+//! which holder of the key. A message and its MAC sent back to their maker
+//! verify there, and sent twice they verify twice. So a program checks what
+//! the service puts in the message against this, such as a time or a number.
+//!
 //! **Deterministic.** One message and one key always give the same MAC, the
 //! MAC that every implementation of HMAC-SHA-512 gives.
 //!

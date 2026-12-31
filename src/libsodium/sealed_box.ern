@@ -19,6 +19,11 @@
 //! **What does not open.** `open` answers `None` for a ciphertext that was
 //! forged, cut short or sealed to another public key, whatever its length.
 //!
+//! **Sent twice.** Nothing in a ciphertext says when it was sealed, and one
+//! sent twice opens twice. A recipient who must act on a message once has the
+//! sender put a number drawn at random in each, and refuses a number it has
+//! seen.
+//!
 //! **Not post-quantum.** libsodium notes that sealed boxes, over X25519, are
 //! not secure against a quantum computer. For a new protocol it names key
 //! encapsulation, `Libsodium.KeyEncapsulation`.

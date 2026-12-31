@@ -22,11 +22,12 @@
 //! which compares in constant time, or make a MAC with
 //! `Libsodium.Authentication`, whose `verifies` compares in constant time too.
 //!
-//! **The size.** Each hash takes the size of the hash it answers, in bytes,
-//! from `minimumHashSize`, 16, to `maximumHashSize`, 64, and answers `None`
-//! for any other. `hashSize`, 32, is libsodium's recommended least. A hash of
-//! one size is no prefix of a hash of another, so a program keeps one size
-//! for one purpose.
+//! **The size.** A program names the size of the hash in bytes, to `hash` and
+//! `hashWithKey` or as it starts a message in parts. The size is from
+//! `minimumHashSize`, 16, to `maximumHashSize`, 64, and any other answers
+//! `None`. `hashSize`, 32, is libsodium's recommended least. A hash of one
+//! size is no prefix of a hash of another, so a program keeps one size for one
+//! purpose.
 //!
 //! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
 //! message given a part at a time, such as a file read in chunks. Where the

@@ -23,6 +23,15 @@
 //! keys for another construction takes their bytes through
 //! `Libsodium.SecretBox.keyToBytes`.
 //!
+//! **The same keys at every call.** Two key pairs give the same session keys
+//! at every call. So parties that keep their key pairs and exchange again, as
+//! after a restart, get the keys they had. A nonce counted from zero then
+//! repeats, and a message of an earlier session opens again. For new keys,
+//! each party draws a new key pair for the session, and shows the peer that
+//! the new public key is its own, as by a signature of `Libsodium.Signature`.
+//! A party that keeps its key pair takes an earlier public key of the peer's,
+//! sent again, for a new one, and gets the keys of that session.
+//!
 //! **Not post-quantum.** libsodium notes that its key exchange is not secure
 //! against a quantum computer, and that a new protocol should use key
 //! encapsulation instead.
@@ -215,8 +224,9 @@ export fn publicKey(SecretKey(secretBytes) as secretKey : SecretKey) : PublicKey
     PublicKey(rawScalarmultBase(secretBytes))
 
 /// The session keys the client shares with the server, from the client's
-/// secret key and the server's public key. The server's own, from
-/// `serverSessionKeys`, hold the same two keys the other way around.
+/// secret key and the server's public key, the same at every call. The
+/// server's own, from `serverSessionKeys`, hold the same two keys the other
+/// way around.
 ///
 /// ### Examples
 ///
@@ -243,8 +253,9 @@ foreign fn rawClientSessionKeys(clientBytes : Bytes,
     "libsodium_crypto_kx:client_session_keys/3"
 
 /// The session keys the server shares with the client, from the server's
-/// secret key and the client's public key. The server's `incoming` is the
-/// client's `outgoing`, and its `outgoing` the client's `incoming`.
+/// secret key and the client's public key, the same at every call. The
+/// server's `incoming` is the client's `outgoing`, and its `outgoing` the
+/// client's `incoming`.
 ///
 /// ### Examples
 ///

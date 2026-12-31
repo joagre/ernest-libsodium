@@ -16,8 +16,8 @@
 //! **Hexadecimal.** `toHex` writes bytes in hexadecimal in a time that depends
 //! on the size alone, so that writing a key out tells nothing of it by the
 //! time it takes. `fromHex` reads a text of digits alone in such a time too,
-//! and stops at the first character it refuses. For any other bytes, Ernest's
-//! `Bytes.toHex` and `Bytes.fromHex` serve as well.
+//! and answers `None` at the first character it refuses. For any other bytes,
+//! Ernest's `Bytes.toHex` and `Bytes.fromHex` serve as well.
 //!
 //! **Base64.** `toBase64` and `fromBase64` write and read bytes in one of the
 //! four variants of `Base64`. Base64 hides nothing: anyone who sees the text
@@ -49,7 +49,9 @@
 //! same nonces, so each direction has a key of its own.
 //! `Libsodium.KeyExchange` gives two such keys, and `Libsodium.KeyDerivation`
 //! derives two from one key that the parties share. A message sent back to its
-//! sealer then does not open.
+//! sealer then does not open. Both give the same keys again from what they
+//! were given before, so new keys take new key pairs, as the page of
+//! `Libsodium.KeyExchange` says, or a new shared key.
 //!
 //! **A message sent again.** The receiver takes the first message under a key
 //! whatever its nonce. From then on it refuses each message whose nonce
@@ -118,7 +120,7 @@
 export type Base64 = Original | OriginalNoPadding | UrlSafe | UrlSafeNoPadding
 
 /// Whether two byte strings are equal, compared in a time that depends on
-/// their length alone. Byte strings of two lengths answer `false`.
+/// their length alone. Byte strings of different lengths answer `false`.
 ///
 /// ### Examples
 ///
@@ -206,9 +208,9 @@ foreign fn rawBin2base64(bytes : Bytes, variant : Foreign.Term) : String =
 /// The bytes that a text of a variant of Base64 writes. It skips each
 /// character of `ignore` outside the variant's alphabet, and reads one inside
 /// it as Base64; `""` skips none. `=` is in no alphabet, so an `ignore` that
-/// holds it skips the padding. A padded text then reads under a variant
-/// without padding, and answers `None` under a padded one, which finds its
-/// padding missing.
+/// holds it skips the padding. With an `ignore` of `"="`, `Zm9vYmE=` reads
+/// under `OriginalNoPadding`, and answers `None` under `Original`, which finds
+/// its padding missing.
 ///
 /// A text that is no Base64 of the variant answers `None`. Such a text holds a
 /// character outside the variant's alphabet, or its padding is missing, extra
@@ -275,7 +277,7 @@ foreign fn rawIncrement(number : Bytes) : Bytes =
     "libsodium_utils:increment/1"
 
 /// The sum of two numbers of one length, wrapping around past the largest
-/// number of that length. Numbers of two lengths answer `None`.
+/// number of that length. Numbers of different lengths answer `None`.
 ///
 /// ### Examples
 ///
@@ -294,8 +296,8 @@ foreign fn rawAdd(first : Bytes, second : Bytes) : Bytes =
     "libsodium_utils:add/2"
 
 /// The first number less the second, of one length, wrapping around below
-/// zero to the largest number of that length. Numbers of two lengths answer
-/// `None`.
+/// zero to the largest number of that length. Numbers of different lengths
+/// answer `None`.
 ///
 /// ### Examples
 ///
@@ -312,7 +314,7 @@ foreign fn rawSub(first : Bytes, second : Bytes) : Bytes =
     "libsodium_utils:sub/2"
 
 /// How the first number orders against the second, of one length: `Less`,
-/// `Equal` or `Greater`. Numbers of two lengths answer `None`.
+/// `Equal` or `Greater`. Numbers of different lengths answer `None`.
 ///
 /// ### Examples
 ///

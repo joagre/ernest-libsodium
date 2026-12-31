@@ -12,13 +12,13 @@ The module pages stand at [ernest-lang.org/packages/ernest-libsodium/](https://e
 
 ## Building
 
-It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one with the same major number. A release with a higher major number may refuse the library or change what it does: use it once a release of the library names it. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts. In a checkout, `make test`, `make format`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
+It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one with the same major number. A release with a higher major number may refuse the library or change what it does. Wait there for a release of the library that names it. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts. In a checkout, `make test`, `make format`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
 
 Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and copies its `ebin` and `priv` to the top, `ebin/` and `priv/`, from where `make install` and the archive take them. The tests, and a program run against the checkout, take the binding's own under `erl/`, by `--libs-dir`. `lib/` would hold the packages `package.conf` names. It names none, so there is no `lib/`.
 
 The binding's build needs a C compiler, make, autoconf, automake and libtool, on Debian and Ubuntu the packages `gcc`, `make`, `autoconf`, `automake` and `libtool`. The binding's checkout holds libsodium's source without its `configure` script, which the binding's build makes with autoconf, automake and libtool. The binding is built with the Erlang/OTP that Ernest runs on, and needs no other. The build prints warnings from libsodium's `configure` and from libtool, which are expected.
 
-Where only root may write, as under `/usr/local`, run `make` as yourself first, then `sudo env PATH="$PATH" make install`, so that nothing in the checkout is compiled again and its files stay yours. Run `make uninstall` as `sudo env PATH="$PATH" make uninstall`. `env PATH="$PATH"` gives root your `ern` and `erl`, which its own `PATH` may lack. Where you built with `ERN=path/to/ern`, each `sudo` line ends with the same `ERN=path/to/ern`. Both take no `PREFIX` and no `DESTDIR`, and stop where one is given, since they work on the installation of the `ern` that runs.
+Where only root may write, as under `/usr/local`, run `make` as yourself first, then `sudo env PATH="$PATH" make install`, so that nothing in the checkout is compiled again and its files stay yours. Run `make uninstall` as `sudo env PATH="$PATH" make uninstall`. `env PATH="$PATH"` gives root your `ern` and `erl`, which its own `PATH` may lack. Where you built with `ERN=path/to/ern`, each `sudo` line ends with the same `ERN=path/to/ern`. `make install` and `make uninstall` take no `PREFIX` and no `DESTDIR`, and stop where one is given, since they work on the installation of the `ern` that runs.
 
 ```
 make            # builds: the binding under erl/ by its own make, then the library compiled
@@ -40,7 +40,7 @@ make clean      # removes what the build wrote, and leaves what the binding's ow
 
 Each target that builds the library stops under an `ern` older than the release `package.conf` names, with a line that names both releases.
 
-In a checkout between releases, `VERSION` names the release the checkout works toward, with `-dev` after it, `0.3.0-dev`. `make install` there installs the build as that version. `make release` refuses there, since a `package.conf` can name only a release.
+In a checkout between releases, `VERSION` names the release the checkout works toward, with `-dev` after it, `0.3.0-dev`. `make install` there installs the build as that version. `make release` refuses there, since a program's `package.conf` can name only a release.
 
 `make release` carries the binding as it is built under `erl/`, and any package that stands under `lib/`. It does not check that git tracks each source under `erl/`, or that `package.conf` names each package. An archive to publish is therefore made in a fresh clone.
 
@@ -48,7 +48,7 @@ In a checkout between releases, `VERSION` names the release the checkout works t
 
 ## Using it
 
-A program outside this repository puts the library's build on its load path when it is compiled and when it is run. When it is run, the binding's `ebin` stands there too: `--libs-dir` names the directory that holds the binding. Below, `<repo>` stands for this repository's path once `make` has built it:
+A program outside this repository puts the library's build on its load path when it is compiled and when it is run. When it is run, the binding's `ebin` stands there too: `--libs-dir` names the directory that holds the binding. Below, `<repo>` stands for this repository's path once `make` has built it, and `main.ern` for the program, as which a copy of `examples/secret_box.ern` serves:
 
 ```
 ern build --load-path <repo>/build main.ern
@@ -57,7 +57,7 @@ ern test --load-path <repo>/build --libs-dir <repo>/erl main.erc
 ern shell --load-path <repo>/build --libs-dir <repo>/erl
 ```
 
-In the shell, `:load Libsodium.SecretBox` loads the module, and `use Libsodium.SecretBox` then lets a line name it `SecretBox`.
+In the shell, `:load Libsodium.SecretBox` loads the module, and `use Libsodium.SecretBox` then lets a line name it `SecretBox`. After `:load Libsodium`, `:doc Libsodium` shows the library's own page.
 
 A program that uses the library must have no module `Crypto` of its own. Eight of the library's modules name Ernest's `Crypto`, which such a module would hide: `ChaCha20`, `ChaCha20Ietf`, `Salsa20`, `Salsa2012`, `SecretStream`, `Sha256`, `XChaCha20` and `XSalsa20`. A program that names one of the eight is then refused, by its build or only by its run, in words that differ with how it reaches the library. The remedy is to give the program's `Crypto` another name.
 
@@ -104,7 +104,9 @@ A program that names the library in its `package.conf` takes it from the release
 }
 ```
 
-`ern unpack` downloads nothing. Run first, it names the file under `lib/` to download the archive to, and stops. Run again once the archive stands there, it checks the archive's digest and unpacks it. The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later. Neither `ern unpack` nor `ern install` checks the machine. On any other machine, `ern unpack`, `ern build` and `ern install` succeed without a word. When the program runs, the host warns that the NIF did not load, and the first call that reaches the C faults. Where the C builds, a checkout of the release's tag serves that machine. There `make install` enters the library into the installation, or `make release` writes an archive for that machine, which a program names in its `package.conf` by that archive's own digest.
+`ern unpack` downloads nothing. Run first, it names the file under `lib/` to download the archive to, and stops. Run again once the archive stands there, it checks the archive's digest and unpacks it. Then `ern build src` builds the program, whose `main.ern` stands in `src`, and `ern run build/main.erc` runs it.
+
+The archive's NIF loads on Linux on x86-64, with glibc 2.33 or later. Neither `ern unpack` nor `ern install` checks the machine. On any other machine, `ern unpack`, `ern build` and `ern install` succeed without a word. When the program runs, the host warns that the NIF did not load, and the first call that reaches the C faults. Where the C builds, a checkout of the release's tag serves that machine. There `make install` enters the library into the installation, or `make release` writes an archive for that machine, which a program names in its `package.conf` by that archive's own digest.
 
 ## The documents
 

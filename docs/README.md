@@ -12,7 +12,7 @@ What each document of this repository is. [`README.md`](../README.md) says what 
 - **[`agents.md`](agents.md)**: how a session works with its agents: the brief, an agent's report, what is checked before and after, and the model each job gets, the template's.
 - **[`writing.md`](writing.md)**: how a document a person reads is written, the template's.
 - **`proposals/`**: what is designed and not built, a directory for each proposal, from the first one on.
-- **`language_feedback.md`**, from its first line: what writing Ernest felt against the principles, carried to Ernest as `CLAUDE.md`'s *The work* says.
+- **[`language_feedback.md`](language_feedback.md)**: what writing Ernest felt against the principles, carried to Ernest as `CLAUDE.md`'s *The work* says.
 - **[`binding_defects.md`](binding_defects.md)**: what the Erlang binding at `erl/libsodium` does wrong, a line each, kept to be carried to its maintainer on the user's word.
 - **[`known_issues.md`](known_issues.md)**: what is known to be wrong or missing and not planned, a line each under its family's heading, until it leaves by its kind, as the file says.
 - **`findings.md`**, while a review's findings are open: the findings, a line each.

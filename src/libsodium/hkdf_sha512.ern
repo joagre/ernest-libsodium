@@ -22,9 +22,15 @@
 //! `maximumSize`. One key gives other bytes for each context, so one
 //! extraction serves a program's many purposes.
 //!
-//! **The salt.** A salt is any bytes and need not be secret. It makes the key
-//! differ from the key the material gives under any other salt. An empty salt
-//! stands for none, as RFC 5869 has it.
+//! **The salt.** A salt is any bytes and need not be secret. It sets the key
+//! apart from the key the material gives under another salt, but for two
+//! cases. HMAC, which takes the salt as its key, fills it with zeros to 128
+//! bytes, so zeros added at a salt's end change no key up to that size. It
+//! hashes a longer salt first, so that salt and its SHA-512 digest give one
+//! key. A program therefore draws a salt at random, or keeps its salts to one
+//! size of at most 128 bytes. What another party chooses, such as a name, goes
+//! into the context of `expand`, which gives other bytes for each. An empty
+//! salt stands for none, as RFC 5869 has it.
 //!
 //! **A uniform key needs no extraction.** A key of `keySize` bytes drawn at
 //! random is already a pseudorandom key: `keyFromBytes` takes it, and

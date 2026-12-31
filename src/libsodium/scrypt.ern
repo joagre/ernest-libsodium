@@ -35,15 +35,20 @@
 //! login on a website bears about a second, an application that asks once a
 //! session about five, and a backup restored seldom more.
 //!
-//! **Long passwords.** A password of 65 bytes or more is hashed as its SHA-256.
-//! A program that also keeps unsalted SHA-256 hashes of passwords, in another
-//! store or to upgrade them, gives an attacker who reads one a password that
-//! `matches` takes in place of the long one.
+//! **Passwords that hash alike.** A password of 65 bytes or more is hashed as
+//! its SHA-256. A program that also keeps unsalted SHA-256 hashes of
+//! passwords, in another store or to upgrade them, gives an attacker who reads
+//! one a password that `matches` takes in place of the long one. Zero bytes
+//! added at the end of a shorter password, up to 64 bytes in all, change no
+//! hash.
 //!
 //! **Time and memory.** `hash`, `matches` and the two derivations take the
 //! time and the memory that the limits or the parameters ask, by design. Each
 //! runs on a dirty scheduler of the host, so the node's other processes keep
-//! running while it works.
+//! running while it works. The host has one dirty scheduler for each
+//! processor, and the library's other long calls run there too. So a program
+//! keeps the passwords it hashes at once below that number, since each long
+//! call past it waits.
 //!
 //! **Stored text.** The text `hash` answers holds scrypt's parameters and a
 //! salt drawn for it, so `matches` needs nothing beside it. Once `matches` has
@@ -52,15 +57,16 @@
 //!
 //! **A text chooses what `matches` spends.** `matches` runs scrypt under the
 //! N, r and p that its text records, so a text can ask for hours of work, or
-//! for more memory than the host has. A program matches a text that another
-//! party could write only after `needsRehash(hash, limits)` answers `false`
-//! under limits it accepts, as the examples show. No function reads the limits
-//! a text records, so `needsRehash` tells only whether they are the limits it
-//! is given. A program that raises its limits keeps accepting the limits it
-//! used before, and also matches a text where `needsRehash` answers `false`
-//! under one of them. Once the password matches, it hashes the password again
-//! under the new limits and stores the new text. `matches` answers `false`
-//! where the host refuses the memory a text asks.
+//! for more memory than the host has. Before a program matches a text that
+//! another party could have written, it checks that
+//! `needsRehash(hash, limits)` answers `false` under limits it accepts, as the
+//! examples show. No function reads the limits a text records, so
+//! `needsRehash` tells only whether they are the limits it is given. A program
+//! that raises its limits keeps a list of all the limits it has used, and
+//! matches a text where `needsRehash` answers `false` under any of them. Once
+//! the password matches, it hashes the password again under the new limits and
+//! stores the new text. `matches` answers `false` where the host refuses the
+//! memory a text asks.
 //!
 //! **Derived keys.** A key is derived again only from the same password, the
 //! same salt and the same limits. A program stores the salt, by
@@ -301,10 +307,10 @@ let limitsRefusedCause = "the host refused the memory the limits ask"
 /// Whether the text verifies the password. A text that is no hash answers
 /// `false`.
 ///
-/// It runs scrypt under the N, r and p that the text records, so a program
-/// matches a text that another party could write only after `needsRehash`
-/// answers `false` under limits it accepts. Where the host refuses the memory
-/// the text asks, it answers `false`.
+/// It runs scrypt under the N, r and p that the text records, so before a
+/// program matches a text that another party could have written, it checks
+/// that `needsRehash` answers `false` under limits it accepts. Where the host
+/// refuses the memory the text asks, it answers `false`.
 ///
 /// ### Examples
 ///
@@ -346,12 +352,16 @@ fn isEncoding(octet : Int) : Bool =
 let encodingAlphabet : Bytes =
     String.toUtf8("./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
 
-/// Whether the text was hashed under other limits. A program asks once
-/// `matches` has accepted the password, and hashes the password again where
-/// the answer is `true`. Of a text that another party could write, it asks
-/// before `matches`, and matches the text only where the answer is `false`.
-/// Limits that libsodium turns into the same N, r and p answer `false`. A text
-/// that is no hash answers `true`.
+/// Whether the text was hashed under other limits. Limits that libsodium turns
+/// into the same N, r and p answer `false`. A text that is no hash answers
+/// `true`.
+///
+/// After `matches` has accepted the password, a program asks whether to hash
+/// the password again, and does so where the answer is `true`.
+///
+/// A text that another party could have written is asked about first, and
+/// matched only where the answer is `false`, since the text chooses what
+/// `matches` spends.
 ///
 /// ### Examples
 ///
@@ -414,7 +424,7 @@ export fn deriveKey(password : Bytes,
         let answer = rawPwhash(size, password, saltBytes, operations, memory);
         match Foreign.toBytes(answer) {
             None -> fault(limitsRefusedCause)
-          | key -> key
+          | answered -> answered
         }
     } else
         None
@@ -480,7 +490,7 @@ export fn deriveKeyWithParameters(password : Bytes,
         Some(<<>>)
     else match Foreign.toBytes(rawLl(password, salt, cost, blockSize, parallelism, size)) {
         None -> fault(parametersRefusedCause)
-      | key -> key
+      | answered -> answered
     }
 
 // Whether N is a power of 2 from 2 to 2^31, as libsodium's escrypt_kdf
@@ -541,7 +551,7 @@ let fastLimits : Limits = Limits(operations = 32_768, memory = 16_777_216)
 let hashTextSize : Int = 101
 
 // The index of the `$` after the parameters and the salt in a hash's text.
-let settingSize : Int = 57
+let separatorIndex : Int = 57
 
 // The bytes that hexadecimal text spells, for the published vectors.
 fn bytesOf(hex : String) : Bytes =
@@ -671,7 +681,7 @@ let matchesRefuses =
                   let password = String.toUtf8("a password");
                   let text = hash(password, fastLimits);
                   let shorter = String.slice(text, 0, hashTextSize - 1);
-                  let garbled = String.slice(text, 0, settingSize + 1) <> String.repeat("*", 43);
+                  let garbled = String.slice(text, 0, separatorIndex + 1) <> String.repeat("*", 43);
                   let notHashes =
                       ["",
                        "not a hash",
@@ -681,8 +691,8 @@ let matchesRefuses =
                        "\{text}AA",
                        "\{shorter}\u{0}",
                        garbled,
-                       replaced(text, settingSize, "A"),
-                       replaced(text, settingSize - 1, "*")];
+                       replaced(text, separatorIndex, "A"),
+                       replaced(text, separatorIndex - 1, "*")];
                   Test.equal(#(matches(text, String.toUtf8("another password")),
                                matches(text, <<>>),
                                List.filter(notHashes, fn(notHash) = matches(notHash, password))),
@@ -699,15 +709,15 @@ let rehashUnderOtherLimits =
     Test.Case(name = "needsRehash answers true under other limits and for a text that is no hash",
               run = fn() = {
                   let text = hash(String.toUtf8("a password"), fastLimits);
-                  let garbled = String.slice(text, 0, settingSize + 1) <> String.repeat("*", 43);
+                  let garbled = String.slice(text, 0, separatorIndex + 1) <> String.repeat("*", 43);
                   let notHashes =
                       ["",
                        "not a hash",
                        "\{text}A",
                        "\{text}AA",
                        garbled,
-                       replaced(text, settingSize, "A"),
-                       replaced(text, settingSize - 1, "*")];
+                       replaced(text, separatorIndex, "A"),
+                       replaced(text, separatorIndex - 1, "*")];
                   Test.equal(#([needsRehash(text, fastLimits),
                                 needsRehash(text, Limits(operations = 32_769, memory = 16_777_216)),
                                 needsRehash(text, Limits(operations = 65_536, memory = 16_777_216)),

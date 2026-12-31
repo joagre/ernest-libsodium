@@ -37,6 +37,10 @@
 //! nothing. So a key from `decapsulate` proves nothing until a secret box
 //! opens under it, and the message is used only then.
 //!
+//! **Sent twice.** A ciphertext sent twice gives the same key twice, and the
+//! messages sealed under the key open again. A recipient who must act on a
+//! message once refuses a ciphertext it has taken before.
+//!
 //! **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
 //! module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from
 //! outside bytes. `publicKeyFromBytes` refuses a public key that libsodium
@@ -271,7 +275,7 @@ fn secretBoxKey(bytes : Bytes) : SecretBox.Key =
 /// // => #(true, None)
 /// ```
 export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) = {
-    let x25519Part = Bytes.drop(bytes, publicKeySize - Box.publicKeySize);
+    let x25519Part = Bytes.drop(bytes, x25519Start);
     if Bytes.size(bytes) == publicKeySize && Option.isSome(Box.publicKeyFromBytes(x25519Part)) then
         match Foreign.toInt(rawEncapsulateDeterministic(bytes, probeSeed)) {
             Some(_) -> None
@@ -281,6 +285,10 @@ export fn publicKeyFromBytes(bytes : Bytes) : Option(PublicKey) = {
     else
         None
 }
+
+// The index of a public key's X25519 part, the last of its bytes, after its
+// ML-KEM768 part.
+let x25519Start : Int = publicKeySize - Box.publicKeySize
 
 // The seed of the encapsulation that publicKeyFromBytes tries on a key.
 // libsodium refuses a key whose ML-KEM part is out of range, or whose X25519
@@ -432,7 +440,6 @@ let publicKeyConverts =
               run = fn() = {
                   let #(pairPublic, _) = keyPair();
                   let bytes = publicKeyToBytes(pairPublic);
-                  let x25519Start = publicKeySize - 32;
                   let x25519Zeroed =
                       <<Bytes.slice(bytes, 0, x25519Start):bytes, Bytes.repeat(<<0>>, 32):bytes>>;
                   let mlKemOutOfRange =
@@ -457,7 +464,7 @@ let secondEncodingsRefused =
               run = fn() = {
                   let #(pairPublic, _) = keyPair();
                   let bytes = publicKeyToBytes(pairPublic);
-                  let mlKemPart = Bytes.slice(bytes, 0, publicKeySize - 32);
+                  let mlKemPart = Bytes.slice(bytes, 0, x25519Start);
                   let ones = Bytes.repeat(<<255>>, 30);
                   let belowPrime = <<mlKemPart:bytes, 235, ones:bytes, 127>>;
                   Test.equal(#(publicKeyFromBytes(bytes),

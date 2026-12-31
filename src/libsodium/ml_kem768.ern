@@ -23,7 +23,7 @@
 //! **No sender.** ML-KEM768 authenticates no sender. Anyone who holds the
 //! public key can encapsulate to it, so the recipient learns nothing of who
 //! sent a ciphertext. A program that must know the sender signs as well, with
-//! `Libsodium.Signature`.
+//! `Libsodium.Signature`, whose signatures are not post-quantum secure.
 //!
 //! **A secret box's key, fresh for each message.** `encapsulate` answers a
 //! `Libsodium.SecretBox.Key`, another at each call, which seals and opens with
@@ -37,6 +37,10 @@
 //! changed, or encapsulated to another public key, gives a key that opens
 //! nothing. So a key from `decapsulate` proves nothing until a secret box
 //! opens under it, and the message is used only then.
+//!
+//! **Sent twice.** A ciphertext sent twice gives the same key twice, and the
+//! messages sealed under the key open again. A recipient who must act on a
+//! message once refuses a ciphertext it has taken before.
 //!
 //! **A secret key is its seed.** A secret key's bytes are the seed of
 //! `secretKeySize` bytes that its key pair is made from, FIPS 203's `d`

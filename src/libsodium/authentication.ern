@@ -20,6 +20,12 @@
 //! holder of the key made the message: where a verifier must not be able to
 //! make one itself, sign with `Libsodium.Signature`.
 //!
+//! **Sent back, or sent twice.** Nothing in a MAC says when it was made, or by
+//! which holder of the key. A message and its MAC sent back to their maker
+//! verify there, and sent twice they verify twice. So a program has a key for
+//! each direction, or names the sender in the message, and it numbers its
+//! messages.
+//!
 //! **Deterministic.** One message and one key always give the same MAC, and
 //! `authenticate` draws nothing at random.
 //!

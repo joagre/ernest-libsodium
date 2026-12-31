@@ -78,9 +78,11 @@
 //!
 //! **Long calls.** A call over more than 64 KiB of bytes, and each call that
 //! hashes a password, runs on a dirty scheduler of the host, so the node's
-//! other processes keep running meanwhile. An `addPart` of a large part gives
-//! way to them between pieces. `Libsodium.Padding.pad` is the exception: it
-//! counts its message and not its block, so a small message padded to a large
+//! other processes keep running meanwhile. The host has one dirty scheduler
+//! for each processor, and a long call past that number waits for one. An
+//! `addPart` of a large part gives way to the other processes between pieces.
+//! `Libsodium.Padding.pad` is the exception. The size of its message, and not
+//! of its block, decides where it runs, so a small message padded to a large
 //! block holds a scheduler, and a process that waits for that scheduler waits
 //! as long.
 //!

@@ -30,8 +30,8 @@
 //! under two domains. `startPartsInDomain` starts a message under a domain,
 //! and `hash` and `startParts` use the standard domain, 31. Other standards
 //! take other numbers. FIPS 202 takes 7 for RawSHAKE128, and NIST's cSHAKE128
-//! and KMAC128 take 4. A program that keeps a use of its own apart takes
-//! neither.
+//! and KMAC128 take 4. A program that keeps a use of its own apart takes a
+//! number other than 4, 7 and 31.
 //!
 //! **Messages in parts.** `startParts`, `addPart` and `hashParts` hash a
 //! message given a part at a time, such as a file read in chunks. Where the

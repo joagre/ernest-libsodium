@@ -18,10 +18,12 @@
 //! A run against a checkout of the library names the checkout's `erl` by
 //! `--libs-dir`.
 //!
-//! **Nonces.** Seal at most one message with a nonce under a key.
-//! `randomNonce` draws a nonce at random, which libsodium calls safe for up to
-//! 2^48 messages under one key. A counter serves too, since a nonce must be
-//! unique under its key and need not be unpredictable. The page of
+//! **Nonces.** Seal at most one message with a nonce under a key. A nonce used
+//! twice can give someone who sees both ciphertexts the cipher's state, and
+//! the messages sealed under that nonce are then neither secret nor safe from
+//! forgery. `randomNonce` draws a nonce at random, which libsodium calls safe
+//! for up to 2^48 messages under one key. A counter serves too, since a nonce
+//! must be unique under its key and need not be unpredictable. The page of
 //! `Libsodium.Helpers` says how to keep one.
 //!
 //! **Messages under one key.** Under nonces from a counter, libsodium sets no
