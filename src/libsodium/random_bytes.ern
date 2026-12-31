@@ -14,8 +14,9 @@
 //!
 //! **The generator.** `draw` and `drawInt` draw from the operating system's
 //! generator, `getrandom` on Linux, which is libsodium's default. A call of
-//! `draw` or `bytesFromSeed` for more than 64 KiB runs on a dirty scheduler of
-//! the host, so the node's other processes keep running while it works.
+//! `draw` or `bytesFromSeed` for more than 64 KiB runs on a scheduler that the
+//! host keeps for long calls, so the node's other processes keep running while
+//! it works.
 //!
 //! **Ernest's own.** Ernest's `Crypto.randomBytes` answers random bytes too,
 //! from the host's strong random source, and needs no libsodium. This module

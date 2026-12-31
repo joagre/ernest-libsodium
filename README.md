@@ -12,7 +12,7 @@ The module pages stand at [ernest-lang.org/packages/ernest-libsodium/](https://e
 
 ## Building
 
-It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one with the same major number. A release with a higher major number may refuse the library or change what it does. Wait there for a release of the library that names it. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts. In a checkout, `make test`, `make format`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
+It needs [Ernest](https://ernest-lang.org) on your `PATH`: the release this repository's `package.conf` names, or a later one with the same major number. A release with a higher major number may refuse the library or change what it does. Under such a release, wait for a release of the library that names it. `ERN=path/to/ern make` names another `ern`, and its directory stands first on `PATH` for everything the build starts. In a checkout, `make test`, `make format`, `make install` and `make release` need git too, and `make release` needs `sha256sum` and `strip`.
 
 Clone with `--recursive`: the binding is a git submodule under `erl/`. `make lib` builds it there with the binding's own `make`, which compiles its NIF too, and copies its `ebin` and `priv` to the top, `ebin/` and `priv/`, from where `make install` and the archive take them. The tests, and a program run against the checkout, take the binding's own under `erl/`, by `--libs-dir`. `lib/` would hold the packages `package.conf` names. It names none, so there is no `lib/`.
 
@@ -48,7 +48,7 @@ In a checkout between releases, `VERSION` names the release the checkout works t
 
 ## Using it
 
-A program outside this repository puts the library's build on its load path when it is compiled and when it is run. When it is run, the binding's `ebin` stands there too: `--libs-dir` names the directory that holds the binding. Below, `<repo>` stands for this repository's path once `make` has built it, and `main.ern` for the program, as which a copy of `examples/secret_box.ern` serves:
+A program outside this repository puts the library's build on its load path when it is compiled and when it is run. When it is run, the binding's `ebin` stands there too: `--libs-dir` names the directory that holds the binding. Below, `<repo>` stands for this repository's path once `make` has built it, and `main.ern` for the program. A copy of `examples/secret_box.ern` serves as one:
 
 ```
 ern build --load-path <repo>/build main.ern

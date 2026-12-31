@@ -25,7 +25,8 @@
 //! **Sent twice, or sent on.** Nothing in a signature says when it was made,
 //! or for whom. A signed message sent twice verifies twice, and one sent on to
 //! another verifier verifies there. So a signer whose verifiers act on a
-//! message numbers it, and names in it whom it is for.
+//! message numbers it, and names in it whom it is for. A verifier refuses a
+//! name that is not its own, and a number that it has taken.
 //!
 //! **Signing is deterministic.** One message and one secret key always give
 //! the same signature, and signing draws nothing at random.

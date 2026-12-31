@@ -39,7 +39,7 @@
 //!
 //! **Sent twice.** A ciphertext sent twice gives the same key twice, and the
 //! messages sealed under the key open again. A recipient who must act on a
-//! message once refuses a ciphertext it has taken before.
+//! message once refuses a ciphertext whose key has opened a message before.
 //!
 //! **Keys.** A `PublicKey` and a `SecretKey` are abstract types that only this
 //! module's functions make, `publicKeyFromBytes` and `secretKeyFromBytes` from

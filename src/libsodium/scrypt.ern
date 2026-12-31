@@ -39,16 +39,18 @@
 //! its SHA-256. A program that also keeps unsalted SHA-256 hashes of
 //! passwords, in another store or to upgrade them, gives an attacker who reads
 //! one a password that `matches` takes in place of the long one. Zero bytes
-//! added at the end of a shorter password, up to 64 bytes in all, change no
-//! hash.
+//! added at the end of a shorter password, up to 64 bytes in all, change
+//! nothing: `matches` takes either password for the other, and both derive one
+//! key. This reaches a program whose passwords are bytes that may end in
+//! zeros.
 //!
 //! **Time and memory.** `hash`, `matches` and the two derivations take the
 //! time and the memory that the limits or the parameters ask, by design. Each
-//! runs on a dirty scheduler of the host, so the node's other processes keep
-//! running while it works. The host has one dirty scheduler for each
-//! processor, and the library's other long calls run there too. So a program
-//! keeps the passwords it hashes at once below that number, since each long
-//! call past it waits.
+//! runs on a scheduler that the host keeps for long calls, so the node's other
+//! processes keep running while it works. The host has one such scheduler for
+//! each processor, and the library's other long calls, which the page of
+//! `Libsodium` names, run there too. So a program keeps the passwords it
+//! hashes at once below that number, since each long call past it waits.
 //!
 //! **Stored text.** The text `hash` answers holds scrypt's parameters and a
 //! salt drawn for it, so `matches` needs nothing beside it. Once `matches` has
@@ -62,11 +64,11 @@
 //! `needsRehash(hash, limits)` answers `false` under limits it accepts, as the
 //! examples show. No function reads the limits a text records, so
 //! `needsRehash` tells only whether they are the limits it is given. A program
-//! that raises its limits keeps a list of all the limits it has used, and
-//! matches a text where `needsRehash` answers `false` under any of them. Once
-//! the password matches, it hashes the password again under the new limits and
-//! stores the new text. `matches` answers `false` where the host refuses the
-//! memory a text asks.
+//! that asks `needsRehash` before `matches`, and raises its limits, keeps a
+//! list of all the limits it has used, and matches a text where `needsRehash`
+//! answers `false` under any of them. Once the password matches, it hashes the
+//! password again under the new limits and stores the new text. `matches`
+//! answers `false` where the host refuses the memory a text asks.
 //!
 //! **Derived keys.** A key is derived again only from the same password, the
 //! same salt and the same limits. A program stores the salt, by
@@ -108,9 +110,9 @@
 //! // => #(true, false)
 //! ```
 //!
-//! A text that another party could write, matched only where it was hashed
-//! under the program's own limits, so that a text whose p is 2^20 is never
-//! matched:
+//! A text that another party could have written, matched only where it was
+//! hashed under the program's own limits, so that a text whose p is 2^20 is
+//! never matched:
 //!
 //! ```ernest
 //! use Libsodium.Scrypt

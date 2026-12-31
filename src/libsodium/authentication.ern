@@ -24,7 +24,8 @@
 //! which holder of the key. A message and its MAC sent back to their maker
 //! verify there, and sent twice they verify twice. So a program has a key for
 //! each direction, or names the sender in the message, and it numbers its
-//! messages.
+//! messages. The receiver refuses a number that is not above the last one it
+//! took.
 //!
 //! **Deterministic.** One message and one key always give the same MAC, and
 //! `authenticate` draws nothing at random.

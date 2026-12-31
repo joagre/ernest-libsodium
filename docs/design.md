@@ -231,7 +231,7 @@ A point is the canonical encoding of an element of the group, the identity among
 
 `randomSalt()` answers a salt drawn at random, and `saltFromBytes` checks the length alone. `deriveKey(password, salt, limits, size)` answers the key of `size` bytes that the password and the salt give under the limits, the same at every call, and `None` for a size outside 16 to 137438953440. `deriveKeyWithParameters(password, salt, cost, blockSize, parallelism, size)` answers the key that RFC 7914's scrypt gives under its N, r and p and a salt of any length, and no bytes for a size below 1. It answers `None`, whatever the size, for an N that is no power of 2 from 2 to 2^31, an r or a p below 1, r × p of 2^30 or more, and a size past (2^32 − 1) × 32.
 
-`hash`, `deriveKey` and `deriveKeyWithParameters` fault where the host refuses the memory the limits, the parameters or the size ask. A password of 65 bytes or more is hashed as its SHA-256, and zeros added at the end of a shorter one, up to 64 bytes, change no hash. The module's page states both.
+`hash`, `deriveKey` and `deriveKeyWithParameters` fault where the host refuses the memory the limits, the parameters or the size ask. A password of 65 bytes or more is hashed as its SHA-256, and zeros added at the end of a shorter one, up to 64 bytes, change nothing. The module's page states both.
 
 ## 26. SHA-2 and SHA-3
 

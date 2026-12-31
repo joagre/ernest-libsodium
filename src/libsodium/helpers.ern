@@ -49,8 +49,9 @@
 //! same nonces, so each direction has a key of its own.
 //! `Libsodium.KeyExchange` gives two such keys, and `Libsodium.KeyDerivation`
 //! derives two from one key that the parties share. A message sent back to its
-//! sealer then does not open. Both give the same keys again from what they
-//! were given before, so new keys take new key pairs, as the page of
+//! sealer then does not open. `Libsodium.KeyExchange` gives the same keys
+//! again from the same key pairs, and `Libsodium.KeyDerivation` from the same
+//! shared key. So new keys take new key pairs, as the page of
 //! `Libsodium.KeyExchange` says, or a new shared key.
 //!
 //! **A message sent again.** The receiver takes the first message under a key

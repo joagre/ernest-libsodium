@@ -77,14 +77,15 @@
 //! binding ends the node, and not only the call.
 //!
 //! **Long calls.** A call over more than 64 KiB of bytes, and each call that
-//! hashes a password, runs on a dirty scheduler of the host, so the node's
-//! other processes keep running meanwhile. The host has one dirty scheduler
-//! for each processor, and a long call past that number waits for one. An
-//! `addPart` of a large part gives way to the other processes between pieces.
-//! `Libsodium.Padding.pad` is the exception. The size of its message, and not
-//! of its block, decides where it runs, so a small message padded to a large
-//! block holds a scheduler, and a process that waits for that scheduler waits
-//! as long.
+//! hashes a password, runs on a scheduler that the host keeps for long calls,
+//! a dirty scheduler in Erlang's words. So the node's other processes keep
+//! running meanwhile. The host has one such scheduler for each processor, and
+//! a long call past that number waits for one. An `addPart` of a large part
+//! gives way to the other processes between pieces. `Libsodium.Padding.pad` is
+//! the exception. The size of its message, and not of its block, decides where
+//! it runs. So a small message padded to a large block holds one of the node's
+//! ordinary schedulers, and a process that waits for that scheduler waits as
+//! long.
 //!
 //! **Memory.** A call that answers bytes, such as a seal, asks the host for
 //! their memory. Where the host refuses it, the call faults with a cause that
