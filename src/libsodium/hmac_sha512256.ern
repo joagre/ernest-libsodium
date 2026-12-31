@@ -25,9 +25,11 @@
 //!
 //! **Sent back, or sent twice.** Nothing in a MAC says when it was made, or by
 //! which holder of the key. A message and its MAC sent back to their maker
-//! verify there, and sent twice they verify twice. So a program that acts on a
-//! message once checks what the service puts in the message for this. It
-//! refuses a time that is too old, and a number that it has seen.
+//! verify there, and sent twice they verify twice. So a program that must act
+//! on a message once checks the time or the number that the service puts in
+//! it. Of the messages that verify, it refuses one whose time is too old, and
+//! one whose number it has taken. Where there is a time alone, it also refuses
+//! a MAC that it has taken within that time.
 //!
 //! **Deterministic.** One message and one key always give the same MAC, the
 //! first 32 bytes of the MAC that every implementation of HMAC-SHA-512 gives.

@@ -52,7 +52,8 @@
 //! sealer then does not open. `Libsodium.KeyExchange` gives the same keys
 //! again from the same key pairs, and `Libsodium.KeyDerivation` from the same
 //! shared key. So new keys take new key pairs, as the page of
-//! `Libsodium.KeyExchange` says, or a new shared key.
+//! `Libsodium.KeyExchange` says, a new shared key, or an id that the shared
+//! key has not been used with.
 //!
 //! **A message sent again.** The receiver takes the first message under a key
 //! whatever its nonce. From then on it refuses each message whose nonce

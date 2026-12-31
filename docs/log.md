@@ -623,3 +623,11 @@ The seven example programs change most: each writes its lines and its error thro
 - The note offered a stored nonce in place of new key pairs, and named the sealer's alone. The receiver stores the last nonce it opened as well, or a message of an earlier session opens again.
 
 The note claimed that AEGIS loses more by a repeated nonce than the other AEAD modules, which AES-GCM contradicts, and that two programs may have to change, where its lines name more. Both sentences are mended. The rest are of clarity and are taken, but for one: what `ern uninstall` leaves of the installation's package is as Ernest's report has it (§11.9). A sealed box and an encapsulated key sent twice are now refused by the ciphertext, which needs no help from the sender. Design §25 says that the zeros at a password's end change nothing, since a derived key is the same too. ernest-language/ernest#216 asks for a function that answers how many schedulers a program has, which a bound on password hashes needs.
+
+**The second round**, K on Fable, read the lines the first round's fixes wrote, from `85eb83c` to `f5b020e`. It wrote the exchange of the page of `KeyExchange` from its words, with a third party who sends old messages again and passes signatures on, and each attempt failed. With the name left out of the signature one succeeds, so the name stays. No change of one bit to a ciphertext of a sealed box or of the two key encapsulations opens to the same message or gives the same key, so refusing the same bytes is enough. It found three defects and six sentences to clear, all fixed:
+
+- The note bound the harm of kept key pairs to nonces counted from zero. A message of an earlier session opens again under drawn nonces as well, and the note says so first.
+- The page sent every party that keeps its key pair to the rule of the last nonce, which refuses nearly every good message whose nonce is drawn. Such a party counts its nonces, and the page says so.
+- The HMAC pages refused a number once seen, by which a forged message blocks the good one, and a time that is too old, which lets a message through twice before it is. They refuse a number that a verified message has brought, and where there is a time alone, a MAC taken within it.
+
+The session read these fixes back, and a third round waits on the user's word.

@@ -27,18 +27,23 @@
 //! at every call. So parties that keep their key pairs and exchange again, as
 //! after a restart, get the keys they had. A nonce counted from zero then
 //! repeats, and a message of an earlier session opens again. Parties that keep
-//! their key pairs therefore store the last nonce they sealed under and the
-//! last they opened, as the page of `Libsodium.Helpers` says.
+//! their key pairs therefore count their nonces, and store the last they
+//! sealed under and the last they opened, as the page of `Libsodium.Helpers`
+//! says. Nonces drawn at random do not repeat, but have no order by which a
+//! party could refuse a message of an earlier session.
 //!
 //! **New keys for each session.** For new keys, each party draws a new key
 //! pair for the session, and proves to the peer that the new public key is its
-//! own and made for this session. A signature over the new public key alone
-//! does not prove it, since anyone can send that signature again in a later
-//! session. One over the new public key, the peer's new public key and the
-//! peer's name does, by `Libsodium.Signature`. Both parties draw anew. A party
-//! that keeps its key pair cannot tell an earlier public key of the peer's,
-//! sent again by anyone, from a new one, and computes that session's keys
-//! again.
+//! own and made for this session. Each keeps a signing key pair of
+//! `Libsodium.Signature`, whose public key the peer already trusts. With it a
+//! party signs its new public key, the peer's new public key and the peer's
+//! name, such as the peer's public key for signatures. A signature over the
+//! new public key alone does not show the session, since anyone can send it
+//! again in a later one.
+//!
+//! Both parties draw a new key pair. One that keeps its own cannot tell an
+//! earlier public key of the peer's, sent again by anyone, from a new one, and
+//! computes that session's keys again.
 //!
 //! **Not post-quantum.** libsodium notes that its key exchange is not secure
 //! against a quantum computer, and that a new protocol should use key

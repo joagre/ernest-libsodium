@@ -40,7 +40,9 @@
 //!
 //! **Sent twice.** A ciphertext sent twice gives the same key twice, and the
 //! messages sealed under the key open again. A recipient who must act on a
-//! message once refuses a ciphertext whose key has opened a message before.
+//! message once refuses a ciphertext whose key has opened a message before. It
+//! stores each for as long as it keeps the key pair, so that the rule outlives
+//! a restart.
 //!
 //! **A secret key is its seed.** A secret key's bytes are the seed of
 //! `secretKeySize` bytes that its key pair is made from, FIPS 203's `d`

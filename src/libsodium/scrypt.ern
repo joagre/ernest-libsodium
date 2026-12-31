@@ -41,8 +41,8 @@
 //! one a password that `matches` takes in place of the long one. Zero bytes
 //! added at the end of a shorter password, up to 64 bytes in all, change
 //! nothing: `matches` takes either password for the other, and both derive one
-//! key. This reaches a program whose passwords are bytes that may end in
-//! zeros.
+//! key. A program whose passwords are bytes that may end in zeros adds a byte
+//! other than zero at each password's end before it hashes.
 //!
 //! **Time and memory.** `hash`, `matches` and the two derivations take the
 //! time and the memory that the limits or the parameters ask, by design. Each

@@ -21,7 +21,8 @@
 //!
 //! **Sent twice.** Nothing in a ciphertext says when it was sealed, and one
 //! sent twice opens twice. A recipient who must act on a message once refuses
-//! a ciphertext that it has opened before.
+//! a ciphertext that it has opened before. It stores each for as long as it
+//! keeps the key pair, so that the rule outlives a restart.
 //!
 //! **Not post-quantum.** libsodium notes that sealed boxes, over X25519, are
 //! not secure against a quantum computer. For a new protocol it names key
