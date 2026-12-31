@@ -6,14 +6,7 @@ Read *Where we are* first, then the milestones to come, in order, where there ar
 
 ## Where we are
 
-The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 10 are built, and release 0.3.0, on Ernest 0.17.0 and ernest-template v0.17.3, was published on 2026-12-28. Milestone 11, the next release, 0.4.0, on Ernest 1.0.0, is open.
-
-## Milestone 11: release 0.4.0
-
-1. **Ernest 1.0.0 and ernest-template v1.0.2**, built on 2026-12-31: `package.conf` names Ernest 1.0.0, each module names the modules beside it as Ernest 1.0.0 reads a name, and `make test` passes on it. The sources hold none of the changes that Ernest 1.0.0 makes without a refusal.
-2. **Ernest's answers**, built on 2026-12-31: the two lines of `language_feedback.md` were tried on Ernest 1.0.0 and are gone. `Scrypt` writes the prefix `$7$` as a string, and an address is still written by the binding.
-3. **The style**, built on 2026-12-31: the sources, the examples and the README are written as the `guide/style.md` of Ernest 1.0.0 has it, but for the test vectors in hexadecimal, which stay split by whole octets.
-4. **Release 0.4.0**, as [`release.md`](release.md) says: read, tagged and archived on 2026-12-31. It is pushed and published on the user's word.
+The library binds every section of libsodium's documentation that the binding covers, but for what the design says it leaves unbound. Milestones 1 to 11 are built, and release 0.4.0, on Ernest 1.0.0 and ernest-template v1.0.2, was published on 2026-12-31. No milestone is open.
 
 ## Milestones
 
@@ -29,3 +22,4 @@ The library binds every section of libsodium's documentation that the binding co
 | Milestone 8 | the first release: Ernest 0.15.0, the examples, and release 0.1.0 | 2026-12-20 | *Examples decided*, *Examples built*, *Three more examples decided*, *Ernest 0.15.0*, *Release 0.1.0's reading*, *Release 0.1.0 published* |
 | Milestone 9 | release 0.2.0 on Ernest 0.16.0: the floor, `use` in the examples, and the release | 2026-12-23 | *Ernest 0.16.0 and template v0.16.2*, *`use` in the examples*, *Release 0.2.0's reading*, *Release 0.2.0 published* |
 | Milestone 10 | release 0.3.0 on Ernest 0.17.0: the floor, the full review of `88f175c`, and the release | 2026-12-28 | *Ernest 0.17.0 and template v0.17.0, v0.17.1 and v0.17.2*, *The full review of 88f175c*, *Release 0.3.0's reading*, *Release 0.3.0 published* |
+| Milestone 11 | release 0.4.0 on Ernest 1.0.0: the floor, Ernest's answers, the style, and the release | 2026-12-31 | *Milestone 11 opened, on Ernest 1.0.0*, *Ernest 1.0.0 and template v1.0.0, v1.0.1 and v1.0.2*, *Ernest's answers to #166 and #197*, *The style of Ernest 1.0.0*, *Release 0.4.0's reading*, *Release 0.4.0 published* |

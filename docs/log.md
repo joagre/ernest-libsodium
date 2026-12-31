@@ -631,3 +631,11 @@ The note claimed that AEGIS loses more by a repeated nonce than the other AEAD m
 - The HMAC pages refused a number once seen, by which a forged message blocks the good one, and a time that is too old, which lets a message through twice before it is. They refuse a number that a verified message has brought, and where there is a time alone, a MAC taken within it.
 
 The session read these fixes back, and a third round waits on the user's word.
+
+## Release 0.4.0 published
+
+*2026-12-31.* Ernest's session checked the release commit, the tag and the archive, and passed them with nothing to stop the release. The tracked files match the tag, every entry names root, and no file names a path of the machine. The tests passed in its own clone of the tag, and the archive made there has the same members. The modules differ in their debug information alone, in the order the host gives a map. On the user's word, `main` and the signed tag `v0.4.0`, on `25fb1af`, were pushed together, since the log and the note say what someone could use against 0.3.0.
+
+Release 0.4.0 was published on GitHub with `libsodium-0.4.0.tar.gz`, made by `make release` in a fresh clone of the tag, and its `.sha256`, the notes being `CHANGES.md`'s section. The archive downloaded from the release matches its checksum, GitHub marks the tag verified, and a program naming the archive in its `package.conf` unpacked, built and ran on it. No open issue of the tracker waited on the release. Milestone 11 is done.
+
+Ernest has answered the four issues of the reading: ernest-language/ernest#212, #213 and #214 go into its 1.0.1, and #216 into its 1.1.0. Their lines stay in `language_feedback.md` until a release carries each answer.
