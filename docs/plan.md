@@ -12,7 +12,7 @@ The library binds every section of libsodium's documentation that the binding co
 
 1. **Ernest 1.0.0 and ernest-template v1.0.2**, built on 2026-12-31: `package.conf` names Ernest 1.0.0, each module names the modules beside it as Ernest 1.0.0 reads a name, and `make test` passes on it. The sources hold none of the changes that Ernest 1.0.0 makes without a refusal.
 2. **Ernest's answers**, built on 2026-12-31: the two lines of `language_feedback.md` were tried on Ernest 1.0.0 and are gone. `Scrypt` writes the prefix `$7$` as a string, and an address is still written by the binding.
-3. **The style**: the sources, the examples and the README are written as the `guide/style.md` of Ernest 1.0.0 has it.
+3. **The style**, built on 2026-12-31: the sources, the examples and the README are written as the `guide/style.md` of Ernest 1.0.0 has it, but for the test vectors in hexadecimal, which stay split by whole octets.
 4. **Release 0.4.0**, as [`release.md`](release.md) says, on the user's word.
 
 ## Milestones

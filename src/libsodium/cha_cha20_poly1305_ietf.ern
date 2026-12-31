@@ -473,8 +473,8 @@ let publishedVector = Test.Case(name = "RFC 8439's example of the AEAD", run = f
     let key = Key(bytesOf("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"));
     let nonce = Nonce(bytesOf("070000004041424344454647"));
     let message =
-        String.toUtf8("Ladies and Gentlemen of the class of '99: If I could offer you "
-                          <> "only one tip for the future, sunscreen would be it.");
+        String.toUtf8("Ladies and Gentlemen of the class of '99: If I could offer you only one tip "
+                          <> "for the future, sunscreen would be it.");
     let additionalData = bytesOf("50515253c0c1c2c3c4c5c6c7");
     let ciphertext =
         bytesOf("d31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d6"

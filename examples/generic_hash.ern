@@ -38,10 +38,9 @@ fn hashAndCheck() : List(String) = {
     let message = String.toUtf8(text);
     let changed = String.toUtf8("meet me at one");
     let hash = hashOf(message);
-    let hashText = Bytes.toHex(hash);
     let key = GenericHash.randomKey();
     let keyed = keyedHashOf(message, key);
-    ["the hash of \"\{text}\": \{hashText}",
+    ['the hash of "\{text}": \{Bytes.toHex(hash)}',
      checked("the same message has the same hash at every call", hashOf(message) == hash),
      checked("another message has another hash", hashOf(changed) != hash),
      checked("under a key, the message has another hash", !Helpers.areEqual(keyed, hash)),
@@ -85,12 +84,11 @@ fn outputPath(arguments : List(String)) : Option(Path) =
 
 // Writes the lines to the path, and ends with status 1 where it cannot.
 fn write(path : Path, lines : List(String)) : Unit =
-    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+    match Fs.write(path, String.toUtf8("\{String.join(lines, '\n')}\n"), 5000) {
         Right(Unit) ->
             Unit
       | Left(error) -> {
-            let errorText = Io.errorText(error);
-            Io.printlnError("generic_hash: cannot write \{path}: \{errorText}");
+            Io.printlnError("generic_hash: cannot write \{path}: \{Io.errorText(error)}");
             Os.exit(1)
         }
     }

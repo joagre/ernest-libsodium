@@ -584,3 +584,11 @@ The release is 0.4.0, since a risen floor makes a minor one, as at 0.2.0 and 0.3
 **A string in a bitstring** (ernest-language/ernest#166). `Scrypt` matches the prefix of a hash text as `"$7$":utf8`, where it wrote three octets.
 
 **The text of an address** (ernest-language/ernest#197). `Tcp.ipAddressText` writes the text of an address's bytes, and the modules of `IpCrypt` still write it by the binding's `bin2ip`. The two were compared over ten chosen addresses and 20,001 drawn ones, half of whose groups are zero. They differ in two forms alone. An IPv4-mapped address is `192.0.2.1` by libsodium and `::ffff:192.0.2.1` by Ernest, and an address whose first 96 bits are zero is `::102:304` by libsodium and `::1.2.3.4` by Ernest. Design §16 has `decrypt` answer the address as libsodium writes one, so that an IPv4 address comes back as IPv4. Ernest's function would need a clause for the IPv4-mapped address and one for the `None` that cannot come, in each of the four modules, where the binding's is one declaration. The simplest thing that holds the promise decided. No design section changes, and nothing changes for a user.
+
+## The style of Ernest 1.0.0
+
+*2026-12-31.* The `guide/style.md` of Ernest 1.0.0 writes a chain of `<>` that holds a string between quotes as one interpolation, a `let` read once in a hole in the hole itself, and a string that holds a `"` and no `'` between single quotes. The sources and the examples are swept for the three.
+
+The seven example programs change most: each writes its lines and its error through a hole, and the README quotes the first of them anew. They print the lines they printed. In the library, seven strings of the tests of `PasswordHash` and `Scrypt` become interpolations. Three tests split the sentence of their published vector at the last space that fits the line, as the guide asks of a long text.
+
+**The test vectors in hexadecimal stay split**, 51 of them, each at a whole count of octets. The guide has a word too long for its line stand alone on it, and by that rule a digest of 64 bytes would be one line of more than 128 columns, and a keystream of XChaCha20 one of 384. The rule is made for a sentence's words. A vector is read against its publication, octet by octet, and the split serves that. No rule of the report or of `ern format` asks otherwise.

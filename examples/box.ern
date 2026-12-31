@@ -40,9 +40,8 @@ fn sealToBob() : List(String) = {
     let message = String.toUtf8(text);
     let ciphertext = Box.seal(message, nonce, bobPublic, aliceSecret);
     let opened = Box.open(ciphertext, nonce, alicePublic, bobSecret);
-    let messageSize = Bytes.size(message);
-    let ciphertextSize = Bytes.size(ciphertext);
-    ["Alice sealed a message of \{messageSize} bytes to Bob, a ciphertext of \{ciphertextSize}",
+    ["Alice sealed a message of \{Bytes.size(message)} bytes to Bob, a ciphertext "
+         <> "of \{Bytes.size(ciphertext)}",
      checked("Bob opened it with Alice's public key: \{text}", opened == Some(message)),
      checked("Eve's secret key does not open it",
              Box.open(ciphertext, nonce, alicePublic, eveSecret) == None)]
@@ -68,12 +67,11 @@ fn outputPath(arguments : List(String)) : Option(Path) =
 
 // Writes the lines to the path, and ends with status 1 where it cannot.
 fn write(path : Path, lines : List(String)) : Unit =
-    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+    match Fs.write(path, String.toUtf8("\{String.join(lines, '\n')}\n"), 5000) {
         Right(Unit) ->
             Unit
       | Left(error) -> {
-            let errorText = Io.errorText(error);
-            Io.printlnError("box: cannot write \{path}: \{errorText}");
+            Io.printlnError("box: cannot write \{path}: \{Io.errorText(error)}");
             Os.exit(1)
         }
     }

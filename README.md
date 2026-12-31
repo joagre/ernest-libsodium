@@ -74,9 +74,8 @@ fn sealAndOpen() : List(String) = {
     let ciphertext = SecretBox.seal(message, nonce, key);
     let opened = SecretBox.open(ciphertext, nonce, key);
     let changed = flipFirstBit(ciphertext);
-    let messageSize = Bytes.size(message);
-    let ciphertextSize = Bytes.size(ciphertext);
-    ["sealed a message of \{messageSize} bytes into a ciphertext of \{ciphertextSize}",
+    ["sealed a message of \{Bytes.size(message)} bytes into a ciphertext "
+         <> "of \{Bytes.size(ciphertext)}",
      checked("opened under the same key and nonce: \{text}", opened == Some(message)),
      checked("a ciphertext changed in one bit does not open",
              SecretBox.open(changed, nonce, key) == None)]

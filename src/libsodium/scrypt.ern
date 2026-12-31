@@ -677,9 +677,9 @@ let matchesRefuses =
                        "not a hash",
                        forged(text),
                        shorter,
-                       text <> "A",
-                       text <> "AA",
-                       shorter <> "\u{0}",
+                       "\{text}A",
+                       "\{text}AA",
+                       "\{shorter}\u{0}",
                        garbled,
                        replaced(text, settingSize, "A"),
                        replaced(text, settingSize - 1, "*")];
@@ -703,8 +703,8 @@ let rehashUnderOtherLimits =
                   let notHashes =
                       ["",
                        "not a hash",
-                       text <> "A",
-                       text <> "AA",
+                       "\{text}A",
+                       "\{text}AA",
                        garbled,
                        replaced(text, settingSize, "A"),
                        replaced(text, settingSize - 1, "*")];

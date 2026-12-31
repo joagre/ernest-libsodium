@@ -465,8 +465,8 @@ let publishedVector = Test.Case(name = "the XChaCha20 draft's example of the AEA
     let key = Key(bytesOf("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f"));
     let nonce = Nonce(bytesOf("404142434445464748494a4b4c4d4e4f5051525354555657"));
     let message =
-        String.toUtf8("Ladies and Gentlemen of the class of '99: If I could offer you "
-                          <> "only one tip for the future, sunscreen would be it.");
+        String.toUtf8("Ladies and Gentlemen of the class of '99: If I could offer you only one tip "
+                          <> "for the future, sunscreen would be it.");
     let additionalData = bytesOf("50515253c0c1c2c3c4c5c6c7");
     let ciphertext =
         bytesOf("bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb"

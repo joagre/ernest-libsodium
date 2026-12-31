@@ -36,8 +36,7 @@ fn signAndVerify() : List(String) = {
     let message = String.toUtf8(text);
     let signature = Signature.signDetached(message, secretKey);
     let changed = String.toUtf8("pay Bob 1000 euros");
-    let signatureSize = Bytes.size(signature);
-    ["signed \"\{text}\": a signature of \{signatureSize} bytes",
+    ['signed "\{text}": a signature of \{Bytes.size(signature)} bytes',
      checked("the public key verifies it", Signature.verifies(signature, message, publicKey)),
      checked("the signature does not verify a changed message",
              !Signature.verifies(signature, changed, publicKey))]
@@ -63,12 +62,11 @@ fn outputPath(arguments : List(String)) : Option(Path) =
 
 // Writes the lines to the path, and ends with status 1 where it cannot.
 fn write(path : Path, lines : List(String)) : Unit =
-    match Fs.write(path, String.toUtf8(String.join(lines, "\n") <> "\n"), 5000) {
+    match Fs.write(path, String.toUtf8("\{String.join(lines, '\n')}\n"), 5000) {
         Right(Unit) ->
             Unit
       | Left(error) -> {
-            let errorText = Io.errorText(error);
-            Io.printlnError("signature: cannot write \{path}: \{errorText}");
+            Io.printlnError("signature: cannot write \{path}: \{Io.errorText(error)}");
             Os.exit(1)
         }
     }
