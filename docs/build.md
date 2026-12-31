@@ -78,6 +78,8 @@ The program's Erlang stands at the archive's top, as a package's does: every app
 
 An archive carries the user's documents alone, each where it exists: `README.md`, `LICENSE`, `THIRD_PARTY_LICENSES`, `ACKNOWLEDGMENTS.md`, `CHANGES.md`, `docs/design.md`, `examples/`, `deploy/`, what an operator of the program reads and uses, and `assets/`, whose pictures the documents may show. Of `assets/` it leaves out `social.png`, the social preview, which GitHub takes from the repository's settings. Every other document stays in the repository. `release` writes the archive's checksum beside it, `build/<name>-<version>.tar.gz.sha256`, and the two are published together.
 
+Last, `release` has `ern unpack` take the archive, in a temporary directory whose `package.conf` names it with its digest, so that an archive that breaks a rule of Ernest's is found before it is published (§11.9). Where `ern unpack` refuses it, `release` removes the archive and its checksum and leaves the stage as it is.
+
 A library's archive also carries its pages, which `ern doc` writes from the committed sources into the stage, so that no page an earlier `ern` left under `build/` is carried: the module pages under `docs/modules/` at their paths, their listing as the README, and the manual pages under `docs/man/man3/`, one directory, where `man -M` finds them. A dependent's `lib/` then holds the pages of the release it stands on. An application's archive carries neither.
 
 ## The installation

@@ -84,6 +84,8 @@
 //!
 //! since 0.1.0
 
+use Libsodium.SecretBox
+
 /// A public key, the half of a key pair that a recipient gives to senders.
 /// Two public keys are equal where their bytes are.
 ///
@@ -149,7 +151,7 @@ export let seedSize : Int = 64
 
 /// A key pair drawn at random, its public key first.
 export fn keyPair() : #(PublicKey, SecretKey) =
-    keyPairOf(RandomBytes.draw(seedSize))
+    keyPairOf(Libsodium.RandomBytes.draw(seedSize))
 
 // The key pair of a seed of seedSize bytes, its secret key holding the seed
 // and the expanded key that libsodium makes of it.

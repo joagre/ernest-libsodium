@@ -253,7 +253,7 @@ foreign fn rawFinal(state : State) : Bytes =
 /// // => true
 /// ```
 export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
-    Helpers.areEqual(mac, authenticateParts(parts))
+    Libsodium.Helpers.areEqual(mac, authenticateParts(parts))
 
 /// The key that bytes hold, of any length, as HMAC takes one. Empty bytes
 /// answer `None`, since a MAC under an empty key is one anyone makes.

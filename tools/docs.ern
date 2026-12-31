@@ -257,7 +257,7 @@ let sentenceMeasure : Int = 45
 
 // The marks that may close a sentence after its stop: a closing quote, a
 // parenthesis or a bracket.
-let closingMarks : List(Char) = ['"', '\'', ')', ']', '\u{201d}', '\u{2019}']
+let closingMarks : List(Char) = [$", $', $), $], $\u{201d}, $\u{2019}]
 
 // The time git's listing and a file's reading are given, which no other
 // party bounds.
@@ -382,8 +382,7 @@ fn readOf(file : String, answer : Either(Io.Error, a)) : a =
         Right(value) ->
             value
       | Left(error) -> {
-            let errorText = Io.errorText(error);
-            Io.printlnError("docs: cannot read \{file}: \{errorText}");
+            Io.printlnError("docs: cannot read \{file}: \{Io.errorText(error)}");
             Os.exit(1)
         }
     }
@@ -500,10 +499,8 @@ fn unheldOf(file : String, paths : List(#(Int, String)), held : Held) : List(Str
                    fn(#(lineNumber, path)) =
                        if Set.contains(held.paths, path) then
                            None
-                       else {
-                           let place = placeOf(file, lineNumber);
-                           Some("\{place}`\{path}` names nothing")
-                       })
+                       else
+                           Some("\{placeOf(file, lineNumber)}`\{path}` names nothing"))
 
 // The place a finding's line on standard error begins with: the file, the
 // line's number, from 1, and ": ".
@@ -523,7 +520,7 @@ fn pathsIn(text : String, tops : List(String)) : List(#(Int, String)) =
 // its text with the number of its block's first line.
 fn spansIn(text : String) : List(#(Int, String)) =
     List.flatMap(Markdown.located(text),
-                 fn(#(lineNumber, block)) =
+                 fn(Markdown.Located(line = lineNumber, =block)) =
                      List.map(spansOf(inlinesOf(block)), fn(span) = #(lineNumber, span)))
 
 // The inlines of a block that holds text: a heading block's, a paragraph's,
@@ -580,20 +577,21 @@ fn isCurrent(file : String) : Bool =
 // item or a block quote is one too.
 fn paragraphsOf(file : String, text : String) : List(Passage) = {
     let lines = String.lines(text);
-    List.filterMap(Markdown.located(text), fn(#(lineNumber, block)) = match block {
-        Markdown.Paragraph(inlines) -> {
-            let count = List.size(String.words(Markdown.text(inlines)));
-            if count > paragraphMeasure then
-                Some(Passage(=file,
-                             =lineNumber,
-                             =count,
-                             beginning = beginning(lineAt(lines, lineNumber))))
-            else
-                None
-        }
-      | _ ->
-            None
-    })
+    List.filterMap(Markdown.located(text),
+                   fn(Markdown.Located(line = lineNumber, =block)) = match block {
+                       Markdown.Paragraph(inlines) -> {
+                           let count = List.size(String.words(Markdown.text(inlines)));
+                           if count > paragraphMeasure then
+                               Some(Passage(=file,
+                                            =lineNumber,
+                                            =count,
+                                            beginning = beginning(lineAt(lines, lineNumber))))
+                           else
+                               None
+                       }
+                     | _ ->
+                           None
+                   })
 }
 
 // The line's first bytes as a finding shows them, a character they cut short
@@ -603,10 +601,8 @@ fn beginning(line : String) : String = {
     text
 }
 
-fn shown(passage : Passage) : String = {
-    let place = placeOf(passage.file, passage.lineNumber);
-    "\{place}\{passage.count} words  \{passage.beginning}"
-}
+fn shown(passage : Passage) : String =
+    "\{placeOf(passage.file, passage.lineNumber)}\{passage.count} words  \{passage.beginning}"
 
 //
 // The sentences
@@ -655,8 +651,8 @@ fn isLibrary(names : List(String)) : Bool =
 
 // The sentences of the blocks' paragraphs past their measure, each at its
 // paragraph's line, since a paragraph's inlines tell no line of their own.
-fn longSentencesOf(file : String, blocks : List(#(Int, Markdown.Block))) : List(Passage) =
-    List.flatMap(blocks, fn(#(lineNumber, block)) = match block {
+fn longSentencesOf(file : String, blocks : List(Markdown.Located)) : List(Passage) =
+    List.flatMap(blocks, fn(Markdown.Located(line = lineNumber, =block)) = match block {
         Markdown.Paragraph(inlines) ->
             List.filterMap(sentencesIn(lettersOf(inlines)),
                            fn(sentence) = longSentence(file, lineNumber, sentence))
@@ -682,11 +678,11 @@ fn lettersOf(inlines : List(Markdown.Inline)) : List(Letter) =
       | Markdown.Emphasis(inner) -> lettersOf(inner)
       | Markdown.Strong(inner) -> lettersOf(inner)
       | Markdown.Link(=text) -> lettersOf(text)
-      | Markdown.Break -> [Plain(' ')]
+      | Markdown.Break -> [Plain($\s)]
     })
 
 fn proseLetter(char : Char) : Letter =
-    if char == '.' || char == '?' || char == '!' then Stop(char) else Plain(char)
+    if char == $. || char == $? || char == $! then Stop(char) else Plain(char)
 
 // The sentences of the letters, in order: each ends at a stop of prose, with
 // the closing marks after it, where whitespace or the letters' end follows
@@ -735,10 +731,11 @@ fn charOf(letter : Letter) : Char =
 // The Markdown blocks of a doc block, each with the number of the module's
 // line its text's line came from, the last line left out where it is `since`
 // and a version.
-fn blocksOf(docBlock : Code.DocBlock) : List(#(Int, Markdown.Block)) = {
+fn blocksOf(docBlock : Code.DocBlock) : List(Markdown.Located) = {
     let numbers = List.map(docBlock.lines, fn(#(lineNumber, _)) = lineNumber);
     let text = docText(List.map(docBlock.lines, fn(#(_, text)) = text));
-    List.map(Markdown.located(text), fn(#(line, block)) = #(moduleLine(numbers, line), block))
+    List.map(Markdown.located(text),
+             fn(found) = Markdown.Located(..found, line = moduleLine(numbers, found.line)))
 }
 
 // The number of the module's line that a line of a doc block's text, from 1,
@@ -896,15 +893,15 @@ fn unquotedPart(file : String, part : Part, sources : List(String)) : Option(Str
     if List.any(sources, fn(source) = String.contains(source, framed(part.lines))) then
         None
     else
-        Some(placeOf(file, part.lineNumber)
-                 <> "a part of an Ernest block stands in no tracked module; quote it from "
-                 <> "one under src/, test/ or examples/, its code or a doc block")
+        Some("\{placeOf(file, part.lineNumber)}a part of an Ernest block stands in no tracked "
+                 <> "module; quote it from one under src/, test/ or examples/, its code or a doc "
+                 <> "block")
 
 // The lines as one text with a line break before and after, so that one
 // framed text holds another only where the other's lines stand whole and
 // consecutive among its own.
 fn framed(lines : List(String)) : String =
-    "\n" <> String.join(lines, "\n") <> "\n"
+    "\n\{String.join(lines, '\n')}\n"
 
 fn uncommented(lines : List(String)) : List(String) =
     List.filter(lines, fn(line) = !isComment(line))
@@ -973,10 +970,8 @@ fn unknownIn(module : String, lines : List(String), sections : List(Int)) : List
     List.map(unknown, fn(citation) = shownUnknown(module, citation))
 }
 
-fn shownUnknown(module : String, citation : Citation) : String = {
-    let place = placeOf(module, citation.lineNumber);
-    "\{place}design §\{citation.section} is no section of \{design}"
-}
+fn shownUnknown(module : String, citation : Citation) : String =
+    "\{placeOf(module, citation.lineNumber)}design §\{citation.section} is no section of \{design}"
 
 fn untested(section : Int, tested : List(Int)) : Option(String) =
     if List.contains(tested, section) then
@@ -1026,7 +1021,7 @@ fn commentWords(lines : List(String)) : List(Word) =
 fn wordsAt(lineNumber : Int, line : String) : List(Word) = {
     let trimmed = String.trimStart(line);
     if isComment(line) then {
-        let #(_, comment) = List.splitWhile(String.toList(trimmed), fn(char) = char == '/');
+        let #(_, comment) = List.splitWhile(String.toList(trimmed), fn(char) = char == $/);
         List.map(String.words(String.fromList(comment)), fn(word) = Word(=lineNumber, text = word))
     } else
         []
@@ -1122,13 +1117,8 @@ fn naming(file : String,
           namer : String,
           forms : List(Form)) : List(String) =
     List.flatMap(lines, fn(#(lineNumber, line)) = {
-        let place = placeOf(file, lineNumber);
-        List.filterMap(forms,
-                       fn(#(kind, pattern)) =
-                           if Regex.contains(line, pattern) then
-                               Some("\{place}\{namer} names \{kind}")
-                           else
-                               None)
+        let named = List.filter(forms, fn(#(_, pattern)) = Regex.contains(line, pattern));
+        List.map(named, fn(#(kind, _)) = "\{placeOf(file, lineNumber)}\{namer} names \{kind}")
     })
 
 // The module's comment lines by number, each without `the log's *Title*`, a
@@ -1340,10 +1330,9 @@ fn undated(day : DayFile) : List(String) =
                        if String.startsWith(entry.opening, "*\{day.day}.")
                            || String.startsWith(entry.opening, "*\{day.day},") then
                            None
-                       else {
-                           let place = placeOf(day.file, entry.lineNumber);
-                           Some("\{place}the entry opens with no *\{day.day}.*")
-                       })
+                       else
+                           Some("\{placeOf(day.file, entry.lineNumber)}the entry opens with no "
+                                    <> "*\{day.day}.*"))
 
 // The entries of a day's file: each heading "## ", with its anchor among the
 // file's headings and the first line after it that is not blank.
@@ -1400,13 +1389,13 @@ fn numbered(taken : Map(String, Int), slug : String) : #(Map(String, Int), Strin
 fn slugOf(title : String) : String =
     String.fromList(List.filterMap(String.toList(String.toLower(title)),
                                    fn(char) =
-                                       if char == ' ' then
-                                           Some('-')
+                                       if char == $\s then
+                                           Some($-)
                                        else if Char.isAlpha(char)
                                            || Char.isMark(char)
                                            || Char.isDigit(char)
-                                           || char == '_'
-                                           || char == '-' then
+                                           || char == $_
+                                           || char == $- then
                                            Some(char)
                                        else
                                            None))
@@ -1437,9 +1426,8 @@ fn indexFaults(lines : List(#(Int, String)), days : List(DayFile)) : List(String
         Some(_) ->
             None
       | None ->
-            Some(placeOf(logIndex, lineNumber)
-                     <> "the line is no index line, **YYYY-MM-DD.** [Title](YYYY-MM-DD.md#anchor); "
-                     <> "…")
+            Some("\{placeOf(logIndex, lineNumber)}the line is no index line, "
+                     <> "**YYYY-MM-DD.** [Title](YYYY-MM-DD.md#anchor); …")
     });
     List.flatMap(days, fn(day) = unindexed(day, indexLines))
         <> List.flatMap(indexLines, fn(indexLine) = linkFaults(indexLine, days))
@@ -1489,10 +1477,9 @@ fn unindexed(day : DayFile, indexLines : List(IndexLine)) : List(String) = {
                    fn(entry) =
                        if List.any(links, fn(link) = linksTo(link, day, entry)) then
                            None
-                       else {
-                           let place = placeOf(day.file, entry.lineNumber);
-                           Some("\{place}*\{entry.title}* is not in the index on \{day.day}'s line")
-                       })
+                       else
+                           Some("\{placeOf(day.file, entry.lineNumber)}*\{entry.title}* is not in "
+                                    <> "the index on \{day.day}'s line"))
 }
 
 // Each link of the index line that names no entry of its day's file, and
@@ -1505,10 +1492,10 @@ fn linkFaults(indexLine : IndexLine, days : List(DayFile)) : List(String) = {
                      fn(day) =
                          day.day == indexLine.day
                              && List.any(day.entries, fn(entry) = linksTo(link, day, entry)));
-    let shown = fn(link : Link, what : String) = {
-        let place = placeOf(logIndex, indexLine.lineNumber);
-        "\{place}[\{link.title}](\{link.file}#\{link.anchor}) \{what}"
-    };
+    let shown =
+        fn(link : Link, what : String) =
+            "\{placeOf(logIndex, indexLine.lineNumber)}[\{link.title}]"
+                <> "(\{link.file}#\{link.anchor}) \{what}";
     List.filterMap(List.indexed(indexLine.links),
                    fn(#(index, link)) =
                        if !named(link) then
@@ -1527,8 +1514,8 @@ fn disordered(indexLines : List(IndexLine)) : List(String) =
                        if indexLine.day < before.day then
                            None
                        else
-                           Some(placeOf(logIndex, indexLine.lineNumber)
-                                    <> "the index's days stand newest first, each once"))
+                           Some("\{placeOf(logIndex, indexLine.lineNumber)}the index's days stand "
+                                    <> "newest first, each once"))
 
 // Each index line that stands on the line after another index line, with no
 // blank line between, as a line for standard error.
@@ -1536,8 +1523,8 @@ fn adjacent(indexLines : List(IndexLine)) : List(String) =
     List.filterMap(List.zip(List.drop(indexLines, 1), indexLines),
                    fn(#(indexLine, before)) =
                        if indexLine.lineNumber == before.lineNumber + 1 then
-                           Some(placeOf(logIndex, indexLine.lineNumber)
-                                    <> "the index's days stand a blank line apart")
+                           Some("\{placeOf(logIndex, indexLine.lineNumber)}the index's days stand "
+                                    <> "a blank line apart")
                        else
                            None)
 
@@ -1550,12 +1537,13 @@ fn adjacent(indexLines : List(IndexLine)) : List(String) =
 // indented one and an underlined one are none.
 fn headingsOf(text : String) : List(Heading) = {
     let lines = String.lines(text);
-    List.filterMap(Markdown.located(text), fn(#(lineNumber, block)) = match block {
-        Markdown.Heading(=text) ->
-            headingOf(lineNumber, lineAt(lines, lineNumber), Markdown.text(text))
-      | _ ->
-            None
-    })
+    List.filterMap(Markdown.located(text),
+                   fn(Markdown.Located(line = lineNumber, =block)) = match block {
+                       Markdown.Heading(=text) ->
+                           headingOf(lineNumber, lineAt(lines, lineNumber), Markdown.text(text))
+                     | _ ->
+                           None
+                   })
 }
 
 let headingLine : Regex.Pattern = compiled(`(?s)\A(#{1,6}) (.*)`)
@@ -1577,12 +1565,13 @@ fn lineAt(lines : List(String), lineNumber : Int) : String =
 
 // The code blocks of the text.
 fn codeBlocksOf(text : String) : List(CodeBlock) =
-    List.filterMap(Markdown.located(text), fn(#(lineNumber, block)) = match block {
-        Markdown.Code(=info, =lines) ->
-            Some(CodeBlock(=lineNumber, language = languageOf(info), =lines))
-      | _ ->
-            None
-    })
+    List.filterMap(Markdown.located(text),
+                   fn(Markdown.Located(line = lineNumber, =block)) = match block {
+                       Markdown.Code(=info, =lines) ->
+                           Some(CodeBlock(=lineNumber, language = languageOf(info), =lines))
+                     | _ ->
+                           None
+                   })
 
 // A code block's language: the first word of its info string, empty where
 // there is none.
@@ -1682,13 +1671,13 @@ fn sentencesOfText(text : String) : List(String) =
 // code span ends none, nor do a colon, a semicolon and a dash.
 let splitsSentences = Test.Case(name = "splits a paragraph into its sentences", run = fn() = {
     let text =
-        "Rise to 0.14.0 in docs.ern now. A `x. y` span holds. It ends (here.) Then \"so.\" "
+        'Rise to 0.14.0 in docs.ern now. A `x. y` span holds. It ends (here.) Then "so." '
             <> "Next: one; two - three \u{2014} four? Yes!\nLast";
     Test.equal(sentencesOfText(text),
                ["Rise to 0.14.0 in docs.ern now.",
                 "A x. y span holds.",
                 "It ends (here.)",
-                "Then \"so.\"",
+                'Then "so."',
                 "Next: one; two - three \u{2014} four?",
                 "Yes!",
                 "Last"])
@@ -1970,7 +1959,7 @@ let readsDesignBare = Test.Case(name = "reads the word design bare", run = fn() 
         ["// Design §1",
          "// design's §2",
          "// design: §3",
-         "// \"design §4\"",
+         '// "design §4"',
          "// (the design's, §5)",
          "// design §6 and §7, and",
          "// §8 and report §9",
@@ -2019,23 +2008,23 @@ let readsNoQuotedSection = Test.Case(name = "reads no section in a block quote",
 let findsTested = Test.Case(name = "finds the sections the tests cite", run = fn() = {
     let text =
         "// design §1, §2: one test.\n"
-            <> "let first = Test.Case(name = \"a\", =run)\n\n"
+            <> 'let first = Test.Case(name = "a", =run)\n\n'
             <> "// The formatter's split,\n"
             <> "// design §3: a second.\n"
             <> "let second =\n"
-            <> "    Test.Case(name = \"b\", =run)\n\n"
+            <> '    Test.Case(name = "b", =run)\n\n'
             <> "/// design §4: a doc block.\n"
-            <> "let third = Test.Case(name = \"c\", =run)\n\n"
+            <> 'let third = Test.Case(name = "c", =run)\n\n'
             <> "// design §5: no test.\n"
             <> "let value = 5\n\n"
             <> "// design §6: exported.\n"
-            <> "export let fourth = Test.Case(name = \"d\", =run)\n\n"
+            <> 'export let fourth = Test.Case(name = "d", =run)\n\n'
             <> "// design §7: a blank line below.\n\n"
-            <> "let fifth = Test.Case(name = \"e\", =run)\n\n"
+            <> 'let fifth = Test.Case(name = "e", =run)\n\n'
             <> "//! design §8: a module's doc block.\n"
-            <> "let sixth = Test.Case(name = \"f\", =run)\n\n"
+            <> 'let sixth = Test.Case(name = "f", =run)\n\n'
             <> "//// design §9: an ordinary comment.\n"
-            <> "let seventh = Test.Case(name = \"g\", =run)\n";
+            <> 'let seventh = Test.Case(name = "g", =run)\n';
     Test.equal(testedIn(String.lines(text)), [1, 2, 3, 6, 9])
 })
 
@@ -2058,13 +2047,13 @@ let findsHistory = Test.Case(name = "finds the history a comment names", run = f
             <> "// [2026-11-07]\n"
             <> "// Milestone [2]\n";
     let allowed =
-        "let y = \"Milestone 2, 2026-11-07\" // step 3\n"
+        'let y = "Milestone 2, 2026-11-07" // step 3\n'
             <> "// type Milestone = the plan, the stops and the legs\n"
             <> "// at 2026-11-07T10:00:00Z, the MVPs 4, (A4), the reader now\n"
             <> "/// since the epoch, 1970-01-01, the log's *Milestone 2, 2026-11-07*, as said\n"
             <> "// feedback line 4, a review's E4, the plan item, steps ahead, myplan.md\n"
             <> "// (step 3) of it, item 2, days(milestone, 3), Milestone(3)\n"
-            <> "/// Day.parse(\"2026-11-07\"), docs/2026-11-07.md, [\"2026-11-07\"]\n";
+            <> '/// Day.parse("2026-11-07"), docs/2026-11-07.md, ["2026-11-07"]\n';
     Test.equal(#(naming("m.ern", commentsOf(String.lines(refused)), "a comment", commentForms),
                  naming("m.ern", commentsOf(String.lines(allowed)), "a comment", commentForms)),
                #(["m.ern:1: a comment names a milestone",
@@ -2089,10 +2078,10 @@ let findsMilestones = Test.Case(name = "finds a milestone a user reads", run = f
         ["as Milestone 2 has it",
          "built in MVP4.",
          "as **MVP** 4 has it",
-         "    Io.println(\"Milestone 3 brings the windows\")",
+         '    Io.println("Milestone 3 brings the windows")',
          "[Milestones 3 and 4](x)",
          "the milestones, an MVP, the MVPs 4, xMVP4, mvp4, type Milestone = x",
-         "days(milestone, 3) + Milestone(3), milestone = 3, {\"milestone\": 3}",
+         'days(milestone, 3) + Milestone(3), milestone = 3, {"milestone": 3}',
          "Each step 10 ms long shows item 2"];
     Test.equal(naming("README.md", numberedFrom(1, lines), "the line", [milestone]),
                ["README.md:1: the line names a milestone",
@@ -2127,8 +2116,8 @@ let readsDays = Test.Case(name = "reads a day", run = fn() = {
 // its comments read alone, and a document its every line.
 let readsACommentOnce = Test.Case(name = "reads a comment of a module once", run = fn() = {
     let modules =
-        [#("src/a.ern", ["// Milestone 2 added this.", "let x = \"Milestone 3\""]),
-         #("tools/t.ern", ["// Milestone 2", "let x = \"Milestone 3\""])];
+        [#("src/a.ern", ["// Milestone 2 added this.", 'let x = "Milestone 3"']),
+         #("tools/t.ern", ["// Milestone 2", 'let x = "Milestone 3"'])];
     Test.equal(historyIn([#("README.md", "as Milestone 4 has it")], modules),
                ["src/a.ern:1: a comment names a milestone",
                 "tools/t.ern:1: a comment names a milestone",
@@ -2156,7 +2145,7 @@ let findsNotes = Test.Case(name = "finds what a release's note leaves out", run 
             <> "- As finding C7 found: §5.\n"
             <> "- Ordered by `docs/plan.md`: §6.\n"
             <> "- Named in docs/findings.md: §7.\n"
-            <> "- `Time.parse(\"2026-11-07T10:00:00Z\")`, the response readers, preview: §8.\n"
+            <> '- `Time.parse("2026-11-07T10:00:00Z")`, the response readers, preview: §8.\n'
             <> "- As the log's *Begun from the template* says: §9.\n"
             <> "- The log's *An Entry* holds it: §10.\n"
             <> "- As docs/log.md says, *Begun from the template*.\n"
@@ -2209,7 +2198,7 @@ let findsCommands = Test.Case(name = "finds a command's description not after #"
             <> "    --load-path build  # the path\n"
             <> "bin/name\n"
             <> "    what it is\n"
-            <> "sudo env PATH=\"$PATH\" make install   into /usr/local\n"
+            <> 'sudo env PATH="$PATH" make install   into /usr/local\n'
             <> "make test\tthe layout\n"
             <> "make test\t# the layout\n"
             <> "./bin/name x  the program\n"
@@ -2300,20 +2289,20 @@ let holdsQuotedComments =
 // into another, or stands in an ordinary comment, is found.
 let holdsQuotedDocs = Test.Case(name = "holds a part quoted from a doc block", run = fn() = {
     let documented =
-        ["//! Tally.size(\"a b\")",
+        ['//! Tally.size("a b")',
          "//!   |> Int.toString",
          "",
-         "    /// Tally.words(\"a b\")",
+         '    /// Tally.words("a b")',
          "fn words(text) = text",
-         "/// // => [\"a\", \"b\"]",
+         '/// // => ["a", "b"]',
          "//// Tally.gone()"];
     let text =
         "```ernest\n"
-            <> "Tally.size(\"a b\")\n"
+            <> 'Tally.size("a b")\n'
             <> "  |> Int.toString\n\n"
-            <> "Tally.words(\"a b\")\n\n"
-            <> "Tally.words(\"a b\")\n"
-            <> "// => [\"a\", \"b\"]\n\n"
+            <> 'Tally.words("a b")\n\n'
+            <> 'Tally.words("a b")\n'
+            <> '// => ["a", "b"]\n\n'
             <> "Tally.gone()\n"
             <> "```\n";
     Test.equal(unquoted("README.md", text, [documented]),
@@ -2578,12 +2567,8 @@ fn ranIn(directory : Path,
                    environment = Os.Only(#("PATH", path) :: variables),
                    workingDirectory = directory);
     match Os.run(command, stepMs) {
-        Right(finished) ->
-            #(finished.status, String.lines(String.fromUtf8Lossy(finished.stderr)))
-      | Left(error) -> {
-            let errorText = Io.errorText(error);
-            fault("\{program}: \{errorText}")
-        }
+        Right(finished) -> #(finished.status, String.lines(String.fromUtf8Lossy(finished.stderr)))
+      | Left(error) -> fault("\{program}: \{Io.errorText(error)}")
     }
 }
 
@@ -2695,10 +2680,10 @@ let brokenLibrary : List(#(String, String)) =
            <> "/// M.size(1)\n"
            <> "export fn size(count : Int) : Int =\n"
            <> "    count\n\n"
-           <> "fn said() = \"Milestone 3\"\n"),
+           <> 'fn said() = "Milestone 3"\n'),
      #("test/t.ern", "// design §5, Milestone 2\n\n// design §1\nlet t = Test.Case(=name, =run)\n"),
      #("examples/e.ern", "// design §6, 2026-01-02\n"),
-     #("tools/t.ern", "// design §7, docs/plan.md and docs/findings.md\nlet t = \"Milestone 3\"\n")]
+     #("tools/t.ern", '// design §7, docs/plan.md and docs/findings.md\nlet t = "Milestone 3"\n')]
 
 // The program over that library, as make test runs it: every line it writes
 // on standard error, and its status.

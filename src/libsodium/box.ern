@@ -95,6 +95,8 @@
 //!
 //! since 0.1.0
 
+use Libsodium.Signature
+
 /// A public key, the half of a key pair that a party gives to others. Two
 /// public keys are equal where their bytes are.
 ///
@@ -256,7 +258,7 @@ foreign fn rawScalarmultBase(secretBytes : Bytes) : Bytes =
 
 /// A nonce drawn at random from libsodium's generator.
 export fn randomNonce() : Nonce =
-    Nonce(RandomBytes.draw(nonceSize))
+    Nonce(Libsodium.RandomBytes.draw(nonceSize))
 
 /// The message sealed from the sender's secret key to the recipient's public
 /// key under the nonce, `macSize` bytes longer than the message.

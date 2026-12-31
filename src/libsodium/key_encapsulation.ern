@@ -81,6 +81,9 @@
 //!
 //! since 0.1.0
 
+use Libsodium.Box
+use Libsodium.SecretBox
+
 /// A public key, the half of a key pair that a recipient gives to senders.
 /// Two public keys are equal where their bytes are.
 ///

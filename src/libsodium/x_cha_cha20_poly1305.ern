@@ -155,7 +155,7 @@ foreign fn rawKeygen() : Bytes =
 
 /// A nonce drawn at random from libsodium's generator.
 export fn randomNonce() : Nonce =
-    Nonce(RandomBytes.draw(nonceSize))
+    Nonce(Libsodium.RandomBytes.draw(nonceSize))
 
 /// The message sealed under the key and the nonce, and authenticated with the
 /// additional data, `macSize` bytes longer than the message.

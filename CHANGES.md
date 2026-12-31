@@ -2,7 +2,10 @@
 
 Each release's note, newest first, from the first release on. Between releases, the first section says what the next release will change. In the repository, `docs/release.md` says what a section holds and when it is written.
 
-## 0.3.1, unreleased
+## 0.4.0, unreleased
+
+- The library needs `ern 1.0.0`, or a later release with the same major number, where 0.3.0 needed 0.17.0 or later. Release 0.3.0 does not build under Ernest 1.0.0. A program that names the library is brought to Ernest 1.0.0 as the section 1.0.0 of `share/doc/ernest/CHANGES.md` in Ernest's installation says, and an older `ern` stops `make` with a line that names both releases: README, *Building*.
+- `make ERN=~/path/to/ern` works in a shell that leaves the `~` as it stands, such as zsh or dash. There `make` built the library, and `make test` and `make release` failed with an error that did not name the cause: README, *Building*.
 
 ## 0.3.0, 2026-12-28
 

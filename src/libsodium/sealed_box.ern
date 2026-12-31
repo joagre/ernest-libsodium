@@ -49,6 +49,8 @@
 //!
 //! since 0.1.0
 
+use Libsodium.Box
+
 /// The size in bytes by which a sealed ciphertext is longer than its message,
 /// 48.
 export let overheadSize : Int = 48

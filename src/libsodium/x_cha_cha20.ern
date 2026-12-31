@@ -128,7 +128,7 @@ foreign fn rawKeygen() : Bytes =
 
 /// A nonce drawn at random from libsodium's generator.
 export fn randomNonce() : Nonce =
-    Nonce(RandomBytes.draw(nonceSize))
+    Nonce(Libsodium.RandomBytes.draw(nonceSize))
 
 /// The first `size` bytes of the keystream that the nonce and the key give, the
 /// same at every call. A shorter size answers the start of a longer one, and a

@@ -304,7 +304,7 @@ fn bytesOf(hex : String) : Bytes =
 // A nonce drawn at random, which the tests take where they need one they did
 // not write, as the module draws none.
 fn drawnNonce() : Nonce =
-    Nonce(RandomBytes.draw(nonceSize))
+    Nonce(Libsodium.RandomBytes.draw(nonceSize))
 
 // design §29: libsodium's own vectors: 160 bytes of the keystream under the
 // key and the nonce of zeros, and 160 bytes of 0x42 combined from block 1

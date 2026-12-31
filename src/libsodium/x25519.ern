@@ -65,6 +65,8 @@
 //!
 //! since 0.1.0
 
+use Libsodium.Box
+
 /// The size of a product in bytes, 32.
 ///
 /// ### Examples
@@ -174,7 +176,7 @@ let bothEndsAgree =
 let neverZero = Test.Case(name = "every key Box makes multiplies to no zeros", run = fn() = {
     let #(pairPublic, pairSecret) = Box.keyPair();
     let #(seedPublic, seedSecret) = seedKeyPair(Bytes.repeat(<<42>>, Box.seedSize));
-    let #(signingPublic, signingSecret) = Signature.keyPair();
+    let #(signingPublic, signingSecret) = Libsodium.Signature.keyPair();
     let zeroSecret = secretKeyOf(Bytes.repeat(<<0>>, Box.secretKeySize));
     let publicKeys =
         [pairPublic,

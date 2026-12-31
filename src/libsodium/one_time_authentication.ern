@@ -262,7 +262,7 @@ foreign fn rawFinal(state : State) : Bytes =
 /// // => true
 /// ```
 export fn verifiesParts(mac : Bytes, parts : Parts) : Bool =
-    Helpers.areEqual(mac, authenticateParts(parts))
+    Libsodium.Helpers.areEqual(mac, authenticateParts(parts))
 
 /// The key that bytes hold. Bytes that are not `keySize` long answer `None`,
 /// and any others are a key.

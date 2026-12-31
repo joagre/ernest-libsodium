@@ -375,7 +375,7 @@ fn forged(bytes : Bytes) : Bytes =
 // A nonce drawn at random, which the tests take where they need two that
 // differ, as the module draws none.
 fn drawnNonce() : Nonce =
-    Nonce(RandomBytes.draw(nonceSize))
+    Nonce(Libsodium.RandomBytes.draw(nonceSize))
 
 // design §14: a sealed message opens under the key, the nonce and the
 // additional data, with additional data and with none, the empty message too,

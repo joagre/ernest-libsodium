@@ -121,7 +121,7 @@ let defaultConstant : Bytes = String.toUtf8("expand 32-byte k")
 
 /// A key drawn at random from libsodium's generator.
 export fn randomKey() : Key =
-    Key(RandomBytes.draw(keySize))
+    Key(Libsodium.RandomBytes.draw(keySize))
 
 /// The function's `outputSize` bytes for the input under the key, with
 /// libsodium's default constant, the same at every call. An input that is not

@@ -64,6 +64,8 @@
 //!
 //! since 0.1.0
 
+use Libsodium.HmacSha512256
+
 /// A secret key, which a program keeps and which authenticates and verifies
 /// its messages. It has no equality.
 ///

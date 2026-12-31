@@ -88,6 +88,8 @@
 //!
 //! since 0.1.0
 
+use Libsodium.RandomBytes
+
 /// A point of the main subgroup other than the identity, in libsodium's
 /// canonical encoding. Two points are equal where their bytes are.
 ///
@@ -804,7 +806,7 @@ let uniformVectors = Test.Case(name = "libsodium's vectors of pointFromUniform",
     let #(_, seeds) =
         List.mapFold(List.range(1, 15),
                      Bytes.repeat(<<0xdb>>, RandomBytes.seedSize),
-                     fn(seed, _) = #(Helpers.increment(seed), seed));
+                     fn(seed, _) = #(Libsodium.Helpers.increment(seed), seed));
     Test.equal(List.map(seeds,
                         fn(seed) =
                             bytesOfPoint(Option.andThen(RandomBytes.bytesFromSeed(seed,

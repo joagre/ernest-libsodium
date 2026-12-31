@@ -566,3 +566,13 @@ The floor stays 0.17.0, since the library needs nothing that 0.17.2 brings. The 
 *2026-12-31.* The next release was to follow Ernest 0.18.0. Ernest published 1.0.0 after 0.17.2 instead, and it closed the two issues that the library waited on, ernest-language/ernest#166 and #197. The library does not build on it: a name of a module that stands beside the one that writes it is refused, `Box` in `src/libsodium/x25519.ern`. A program on Ernest 1.0.0 so has no release of the library to use. The user decided that the next release stands on Ernest 1.0.0, and that the library moves to it before the release's reading starts.
 
 The release is 0.4.0, since a risen floor makes a minor one, as at 0.2.0 and 0.3.0.
+
+## Ernest 1.0.0 and template v1.0.0, v1.0.1 and v1.0.2
+
+*2026-12-31.* The library rises to Ernest 1.0.0, published the same day, and `package.conf` names it, as template v1.0.0 asks. The sources as they now stand do not build under 0.17.2, so the floor rises by need. The installation holds the files of the release's archive, whose checksum was checked. `VERSION` is 0.4.0-dev.
+
+**The names.** Ernest 1.0.0 reads a name's first segment from the file alone, so 36 names of a module beside the one that writes it were refused, in 29 files. Where a file names the module more than once it gains a `use`, 11 in all, and the 25 modules named once are written whole, `Libsodium.RandomBytes.draw`. Ernest's `guide/style.md` has it so, where the compiler's help writes a `use` for each. No other line of the library's code changes.
+
+**The changes with no refusal** were looked for in the sources, the doc examples and the example programs, and none is met. No character literal stands in them, and no match on an error of `Io` or a kind of `Fs`. No module of the library has the last segment of a library's of Ernest's own. Every `// => v` ends its example, and the bindings at the top of a module print nothing. The same 936 cases pass as under 0.17.2, and as many doc examples as before are compiled alone.
+
+**The template.** v1.0.0, v1.0.1 and v1.0.2 are taken over v0.17.3 at once: `CLAUDE.md` but for its title and the sentence under it, the Makefile but for its variables, `docs/build.md` and `tools/docs.ern`. The README takes its sentence on a release with a higher major number, and the issue template its placeholder. These were tried in a clone: `make` under 0.17.2 and where no `ern` is, an `ERN` that begins with `~`, `make install` into a copy of the installation, and a program over the installed library. The README's paragraph on a program's own `Crypto` still holds, since the namespace of a library of Ernest's own is not taken (report §4.2).
