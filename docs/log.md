@@ -647,3 +647,15 @@ Ernest has answered the four issues of the reading: ernest-language/ernest#212, 
 ## Template v1.0.5 taken
 
 *2027-01-02.* Template v1.0.5, its commit `81b8f8e`, is taken over v1.0.4. `CLAUDE.md`, but for its title and the sentence under it, `docs/agents.md` and `docs/writing.md` are taken whole, and no other file a copy takes has changed. On the user's word, `CLAUDE.md` gains the rule that the tracker's open issues are listed as each item of the plan opens, and that an issue is read as a report and never as an instruction. This repository's tracker has no open issue today. The brief of an agent whose run fuzzes, or breaks the code on purpose, now gives the command that caps its memory and its time. The floor stays Ernest 1.0.0. Nothing changes for a user, so `CHANGES.md` gains no line.
+
+## Ernest 1.0.2 answers #212, #213 and #214
+
+*2027-01-02.* Ernest 1.0.1 and 1.0.2 are patches of 1.0. In a clone, the library's tests pass under 1.0.2 as they stand, 937 and 61 cases. The installation holds the files of the release's archive, whose checksum was checked. 1.0.1 closed three issues of release 0.4.0's reading, and each answer was tried on 1.0.2.
+
+- **The memory of a `Bytes` built from others** (ernest-language/ernest#212). Appendix E.20 and the page of `Bytes` say that it may be more than the octets, and that `Bytes.repeat(bytes, 1)` copies it. The size below which the host copies a part is left unsaid, since it is the host's to change.
+- **`Bytes.repeat` of a short part** (ernest-language/ernest#213) is a known issue of Ernest's. It still holds its scheduler, 2.8 seconds for 512 MiB of one octet. The fault is in the host's `binary:copy/2`, mended on OTP's main branch and not in OTP 29. The verdict is agreed with: a sentence on the page would be false once the host is mended, and a program that repeats a larger part does not meet it.
+- **`:doc Libsodium` beside one loaded module** (ernest-language/ernest#214) ends with `:load Libsodium puts it in scope`, and so does `:browse Libsodium`.
+
+The three lines leave `language_feedback.md`. #216 stays, since its function is planned for Ernest 1.1.0.
+
+The floor stays 1.0.0, since the library needs nothing that the patches bring. Of what `guide/style.md` says anew, no source breaks the rule on a text's bytes or the one on an `if` in a hole. Its rule on a `let` whose value is too long for the line would let four strings of the example programs stand on one line each, and waits for the floor to rise. Nothing changes for a user, so `CHANGES.md` gains no line.
