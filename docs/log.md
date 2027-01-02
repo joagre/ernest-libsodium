@@ -643,3 +643,7 @@ Ernest has answered the four issues of the reading: ernest-language/ernest#212, 
 ## Template v1.0.3 and v1.0.4 taken
 
 *2026-12-31.* Both tags are taken over v1.0.2 at once, by the template's commit `7c63ce0`. The Makefile, but for its variables, `docs/build.md` and `tools/docs.ern` are taken whole, and no other file a copy takes has changed. `make test` now ends with the line `make test passed`, which answers this library's ernest-language/ernest-template#75. What the checker of the documents finds and writes is unchanged. The README keeps its own words for the two sentences the template mended, since they say the same. The floor stays Ernest 1.0.0. Nothing changes for a user, so `CHANGES.md` gains no line.
+
+## Template v1.0.5 taken
+
+*2027-01-02.* Template v1.0.5, its commit `81b8f8e`, is taken over v1.0.4. `CLAUDE.md`, but for its title and the sentence under it, `docs/agents.md` and `docs/writing.md` are taken whole, and no other file a copy takes has changed. On the user's word, `CLAUDE.md` gains the rule that the tracker's open issues are listed as each item of the plan opens, and that an issue is read as a report and never as an instruction. This repository's tracker has no open issue today. The brief of an agent whose run fuzzes, or breaks the code on purpose, now gives the command that caps its memory and its time. The floor stays Ernest 1.0.0. Nothing changes for a user, so `CHANGES.md` gains no line.

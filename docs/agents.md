@@ -10,6 +10,14 @@ A diagnosis that needs experiments goes to one agent with the failing case and w
 
 Agents whose work is bound by the processor, a race's probe, a run under a sanitizer or a load test, run one at a time, and each runs its programs one after another: side by side is for work that waits or reads. The brief says so. The brief sorts the agent's runs by that test and names each kind: a race's probe and a run whose time is measured are bound by the processor, and a run that only waits, a test that fails by running out its deadline among them, goes side by side. A session reads the machine's load before it starts such an agent: a load another session makes is said to the user, who says whether the agent waits.
 
+A run that fuzzes, or that breaks the code on purpose, has a cap on its memory and a limit on its time, since a defect may fill the machine. The brief gives its agent the command, on Linux with systemd this one, with the seconds the run needs:
+
+```sh
+systemd-run --user --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 timeout 300 <command>
+```
+
+The kernel then kills that run alone, which ends with status 137, and `timeout` ends the run's node too, with status 124. The timeout of a script that starts the run through a shell ends only the shell, and the node runs on.
+
 An agent follows `CLAUDE.md`, and its brief tells it in one line to leave untracked files alone and to read Ernest's `guide/style.md` before it writes Ernest, and `docs/writing.md` before it writes a document, as `CLAUDE.md`'s *Read when the job starts* has it. A review's reader follows its brief instead, which stands in place of `CLAUDE.md` as [`full_review.md`](full_review.md)'s *How it runs* says.
 
 ## An agent's report
